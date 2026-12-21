@@ -111,10 +111,27 @@ public class SROS2Test
 
       Path caKey = privateDir.resolve("ca.key.pem");
       Path caCert = publicDir.resolve("ca.cert.pem");
+      Path caConfig = workDir.resolve("ca.cnf");
+      // Explicit v3 CA config so OpenSSL 1.1.1 (Ubuntu 20.04) and OpenSSL 3.x both emit a self-verifiable CA certificate.
+      Files.writeString(caConfig, """
+            [req]
+            distinguished_name = dn
+            x509_extensions = v3_ca
+            prompt = no
+
+            [dn]
+            CN = sros2testCA
+
+            [v3_ca]
+            basicConstraints = critical, CA:TRUE, pathlen:1
+            keyUsage = critical, digitalSignature, keyCertSign, cRLSign
+            subjectKeyIdentifier = hash
+            authorityKeyIdentifier = keyid:always, issuer
+            """);
       if (!runOpenSsl("genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out", caKey.toString()))
          return false;
-      if (!runOpenSsl("req", "-x509", "-new", "-key", caKey.toString(), "-sha256", "-days", "3650", "-subj", "/CN=sros2testCA",
-                      "-addext", "basicConstraints=critical,CA:TRUE,pathlen:1", "-out", caCert.toString()))
+      if (!runOpenSsl("req", "-x509", "-new", "-key", caKey.toString(), "-sha256", "-days", "3650",
+                      "-config", caConfig.toString(), "-out", caCert.toString()))
          return false;
       Files.copy(caCert, publicDir.resolve("identity_ca.cert.pem"));
       Files.copy(caCert, publicDir.resolve("permissions_ca.cert.pem"));

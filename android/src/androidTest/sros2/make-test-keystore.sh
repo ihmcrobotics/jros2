@@ -46,9 +46,23 @@ mkdir -p "$KEYSTORE/private" "$KEYSTORE/public" "$KEYSTORE/enclaves"
 CA_KEY=$KEYSTORE/private/ca.key.pem
 CA_CERT=$KEYSTORE/public/ca.cert.pem
 
+cat > "$WORK/ca.cnf" <<'EOF'
+[req]
+distinguished_name = dn
+x509_extensions = v3_ca
+prompt = no
+
+[dn]
+CN = sros2testCA
+
+[v3_ca]
+basicConstraints = critical, CA:TRUE, pathlen:1
+keyUsage = critical, digitalSignature, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always, issuer
+EOF
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$CA_KEY" 2> /dev/null
-openssl req -x509 -new -key "$CA_KEY" -sha256 -days 3650 -subj "/CN=sros2testCA" \
-   -addext "basicConstraints=critical,CA:TRUE,pathlen:1" -out "$CA_CERT"
+openssl req -x509 -new -key "$CA_KEY" -sha256 -days 3650 -config "$WORK/ca.cnf" -out "$CA_CERT"
 cp "$CA_CERT" "$KEYSTORE/public/identity_ca.cert.pem"
 cp "$CA_CERT" "$KEYSTORE/public/permissions_ca.cert.pem"
 
