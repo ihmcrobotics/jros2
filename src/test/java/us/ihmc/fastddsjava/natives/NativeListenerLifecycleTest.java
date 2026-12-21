@@ -122,12 +122,23 @@ public class NativeListenerLifecycleTest
       Thread thread = new Thread(() ->
       {
          int seed = 0;
+         ByteBuffer reusableBuffer = abiVersion() >= ABI_V2 ? ByteBuffer.allocateDirect(32) : null;
          while (running.get())
          {
-            int ret = tryWrite(writer, topic, seed++);
+            int ret;
+            if (reusableBuffer != null)
+            {
+               reusableBuffer.clear();
+               reusableBuffer.put(payload(32, seed++));
+               ret = writeBuffer(writer, reusableBuffer, 32);
+            }
+            else
+            {
+               ret = tryWrite(writer, topic, seed++);
+            }
             if (ret != RETCODE_OK && ret != RETCODE_TIMEOUT)
                failures.incrementAndGet();
-            Thread.yield();
+            java.util.concurrent.locks.LockSupport.parkNanos(500_000L);
          }
       }, name);
       thread.start();

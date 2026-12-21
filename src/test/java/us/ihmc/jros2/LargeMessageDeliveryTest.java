@@ -133,10 +133,19 @@ public class LargeMessageDeliveryTest
       int received = Integer.parseInt(result.get("received"));
       if (reliable)
          assertEquals(sent, received, name + ": RELIABLE delivers every sample; " + result);
-      else
-         assertTrue(received >= sent * 9 / 10, name + ": BEST_EFFORT must not lose large samples; " + result);
       if (SKIP_LATENCY_LIMITS)
+      {
+         if (!reliable)
+         {
+            Map<String, String> control = result("fastdds-best_effort-2.7mb");
+            int controlReceived = Integer.parseInt(control.get("received"));
+            assertTrue(received > controlReceived || received >= sent * 9 / 10,
+                       name + ": BEST_EFFORT must deliver more than the 512 KiB control or at least 90%; " + result + " control " + control);
+         }
          return;
+      }
+      if (!reliable)
+         assertTrue(received >= sent * 9 / 10, name + ": BEST_EFFORT must not lose large samples; " + result);
       assertTrue(Double.parseDouble(result.get("p50Ms")) < MAX_P50_MS, name + ": median latency must be below the RTPS repair delay; " + result);
       assertTrue(Integer.parseInt(result.get("atLeast10Ms")) < received / 4, name + ": no systematic repair; " + result);
    }

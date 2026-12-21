@@ -110,7 +110,10 @@ ihmc.sourceSetProject("test").tasks.register<Test>("allocationTest") {
       includeTags("allocation")
    }
    maxParallelForks = 1
-   jvmArgs("-XX:-DoEscapeAnalysis")
+   // Disable escape analysis and C2 Tier 3/4 recompilation so HotSpot neither elides real Java allocations nor
+   // attributes one-time Tier 3/4 compilation bookkeeping (48-248 bytes) to the measured thread. EpsilonGcAllocationTest
+   // spawns a separate child JVM with default C2 settings.
+   jvmArgs("-XX:-DoEscapeAnalysis", "-XX:TieredStopAtLevel=1")
 }
 
 // Code coverage (JaCoCo). The test task of the test project records execution data (src/test/build/jacoco/test.exec);

@@ -66,11 +66,15 @@ public final class LargeMessageDeliveryChild
                                                        "fastdds");
       try
       {
-         run("default-reliable-1mb", defaultPublisherNode, subscriberNode, prefix + "/a", SIZE_1MB, ROS2QoSProfile.RELIABLE);
-         run("default-reliable-2.7mb", defaultPublisherNode, subscriberNode, prefix + "/b", SIZE_2_7MB, ROS2QoSProfile.RELIABLE);
+         // Depth >= MEASURED keeps slow file-backed SHM VMs (macOS Intel) from overwriting unacknowledged RELIABLE
+         // samples in a depth-10 KEEP_LAST writer history during a transient VM stall.
+         ROS2QoSProfile reliableQos = new ROS2QoSProfile(ROS2QoSProfile.RELIABLE);
+         reliableQos.depth(MEASURED);
+         run("default-reliable-1mb", defaultPublisherNode, subscriberNode, prefix + "/a", SIZE_1MB, reliableQos);
+         run("default-reliable-2.7mb", defaultPublisherNode, subscriberNode, prefix + "/b", SIZE_2_7MB, reliableQos);
          run("default-best_effort-2.7mb", defaultPublisherNode, subscriberNode, prefix + "/c", SIZE_2_7MB, ROS2QoSProfile.BEST_EFFORT);
          // Fast-DDS's 512 KiB segment: the RTPS repair delays every RELIABLE sample, BEST_EFFORT loses them
-         run("fastdds-reliable-2.7mb", fastddsPublisherNode, subscriberNode, prefix + "/d", SIZE_2_7MB, ROS2QoSProfile.RELIABLE);
+         run("fastdds-reliable-2.7mb", fastddsPublisherNode, subscriberNode, prefix + "/d", SIZE_2_7MB, reliableQos);
          run("fastdds-best_effort-2.7mb", fastddsPublisherNode, subscriberNode, prefix + "/e", SIZE_2_7MB, ROS2QoSProfile.BEST_EFFORT);
       }
       finally
