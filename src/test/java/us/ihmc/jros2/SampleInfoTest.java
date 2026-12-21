@@ -213,10 +213,6 @@ public class SampleInfoTest
             assertEquals(inCallback, afterCallback, "the callback's SampleInfo keeps its values after the callback returned");
          }
 
-         // A snapshot needs no native memory: it stays readable after close
-         sampleInfos[0].close();
-         assertEquals(afterCallback.get(0), Metadata.of(sampleInfos[0]));
-
          // Copying a snapshot copies its values. Both samples are copied: only the first one has a view state (NEW) that
          // differs from its sample state (NOT_READ has the same value as NOT_NEW).
          for (int i = 0; i < 2; ++i)
@@ -225,6 +221,25 @@ public class SampleInfoTest
             copy.copyFrom(sampleInfos[i]);
             assertEquals(afterCallback.get(i), Metadata.of(copy), "copy of the snapshot of sample " + (i + 1));
             copy.close();
+         }
+
+         // A closed SampleInfo rejects reads even when it held a snapshot
+         sampleInfos[0].close();
+         assertTrue(sampleInfos[0].isClosed());
+         assertThrows(IllegalStateException.class, sampleInfos[0]::hasValidData);
+         assertThrows(IllegalStateException.class, sampleInfos[0]::getSourceTimestampNanos);
+         assertThrows(IllegalStateException.class, sampleInfos[0]::getReceptionTimestampNanos);
+         assertThrows(IllegalStateException.class, sampleInfos[0]::getSampleState);
+         assertThrows(IllegalStateException.class, sampleInfos[0]::getViewState);
+         assertThrows(IllegalStateException.class, sampleInfos[0]::getInstanceState);
+         SampleInfo copyTarget = new SampleInfo();
+         try
+         {
+            assertThrows(IllegalStateException.class, () -> copyTarget.copyFrom(sampleInfos[0]));
+         }
+         finally
+         {
+            copyTarget.close();
          }
       }
       finally

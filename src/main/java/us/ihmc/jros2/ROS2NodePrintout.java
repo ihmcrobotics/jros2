@@ -116,10 +116,19 @@ final class ROS2NodePrintout
    private static void appendTransports(StringBuilder printout, ParticipantProfiles.ParticipantConfiguration configuration)
    {
       TransportDescriptorType[] transportDescriptors = configuration.transports;
-      if (transportDescriptors == null) // Default builtin transports are UDPv4 and SHM
+      if (transportDescriptors == null) // Fast-DDS builtin transports
       {
-         newLine(printout).append("Using builtin transports: UDPv4, SHM (segment ").append(configuration.sharedMemory).append(", Specified by: ")
-                          .append(configuration.sharedMemory.getSource()).append(')');
+         String builtinVar = configuration.builtinTransportsVariable;
+         if (builtinVar != null && !builtinVar.trim().isEmpty())
+         {
+            newLine(printout).append("Using builtin transports (").append(ROS2SharedMemoryConfiguration.FASTDDS_BUILTIN_TRANSPORTS).append('=')
+                             .append(builtinVar.trim()).append(')');
+         }
+         else
+         {
+            newLine(printout).append("Using builtin transports: UDPv4, SHM (segment ").append(configuration.sharedMemory).append(", Specified by: ")
+                             .append(configuration.sharedMemory.getSource()).append(')');
+         }
          return;
       }
 

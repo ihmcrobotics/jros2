@@ -360,16 +360,14 @@ using CallbackPtr = std::shared_ptr<const std::function<void()>>;
 class CallbackSlot
 {
 public:
-   void set(std::function<void()> callback)
+   /** Replaces the callback and returns the previous holder so the caller can release it outside any outer lock. */
+   CallbackPtr swap(std::function<void()> callback)
    {
       CallbackPtr next = callback ? std::make_shared<const std::function<void()>>(std::move(callback)) : nullptr;
-      CallbackPtr previous;
-      {
-         std::lock_guard<std::mutex> lock(mutex_);
-         previous = std::move(slot_);
-         slot_ = std::move(next);
-      }
-      // previous is released here, outside the lock.
+      std::lock_guard<std::mutex> lock(mutex_);
+      CallbackPtr previous = std::move(slot_);
+      slot_ = std::move(next);
+      return previous;
    }
 
    void invoke() const
@@ -399,7 +397,7 @@ class fastddsjava_ListenerCore
 public:
    virtual ~fastddsjava_ListenerCore() = default;
 
-   virtual void clear_callbacks() = 0;
+   virtual void clear_callbacks(std::vector<CallbackPtr>& cleared) = 0;
 
    CallbackGate gate;
    /** Number of entities this listener is currently installed on. */
@@ -415,14 +413,14 @@ public:
 class fastddsjava_DataReaderListener : public fdds::DataReaderListener, public fastddsjava_ListenerCore
 {
 public:
-   void set_on_data_available_callback(std::function<void()> callback)
+   CallbackPtr set_on_data_available_callback(std::function<void()> callback)
    {
-      on_data_callback.set(std::move(callback));
+      return on_data_callback.swap(std::move(callback));
    }
 
-   void set_on_subscription_callback(std::function<void()> callback)
+   CallbackPtr set_on_subscription_callback(std::function<void()> callback)
    {
-      on_subscription_callback.set(std::move(callback));
+      return on_subscription_callback.swap(std::move(callback));
    }
 
    void on_data_available(fdds::DataReader* reader) override
@@ -442,10 +440,12 @@ public:
          on_subscription_callback.invoke();
    }
 
-   void clear_callbacks() override
+   void clear_callbacks(std::vector<CallbackPtr>& cleared) override
    {
-      on_data_callback.set(nullptr);
-      on_subscription_callback.set(nullptr);
+      if (CallbackPtr prev = on_data_callback.swap(nullptr))
+         cleared.push_back(std::move(prev));
+      if (CallbackPtr prev = on_subscription_callback.swap(nullptr))
+         cleared.push_back(std::move(prev));
    }
 
 private:
@@ -456,9 +456,9 @@ private:
 class fastddsjava_DataWriterListener : public fdds::DataWriterListener, public fastddsjava_ListenerCore
 {
 public:
-   void set_on_publication_callback(std::function<void()> callback)
+   CallbackPtr set_on_publication_callback(std::function<void()> callback)
    {
-      on_publication_callback.set(std::move(callback));
+      return on_publication_callback.swap(std::move(callback));
    }
 
    void on_publication_matched(fdds::DataWriter* writer, const fdds::PublicationMatchedStatus& info) override
@@ -470,9 +470,10 @@ public:
          on_publication_callback.invoke();
    }
 
-   void clear_callbacks() override
+   void clear_callbacks(std::vector<CallbackPtr>& cleared) override
    {
-      on_publication_callback.set(nullptr);
+      if (CallbackPtr prev = on_publication_callback.swap(nullptr))
+         cleared.push_back(std::move(prev));
    }
 
 private:
@@ -570,31 +571,25 @@ void delete_listener(fastddsjava_ListenerCore* listener)
    if (listener == nullptr)
       return;
 
-   // Drops the Java callbacks (JNI global references) now; a callback that is still running keeps its own reference.
-   // This happens before delete_requested is set: until then no other thread may free the listener.
-   listener->clear_callbacks();
-
+   // Mark delete_requested and clear callbacks atomically under registry().mutex so no concurrent setter can install a
+   // callback (leaking its JNI global ref) after clearing, then drop the JNI global refs outside the lock.
    bool free_now;
+   std::vector<CallbackPtr> cleared;
    {
       std::lock_guard<std::mutex> lock(registry().mutex);
       if (listener->delete_requested)
          return;
       listener->delete_requested = true;
       listener->gate.disable();
+      listener->clear_callbacks(cleared);
       free_now = listener->entity_refs <= 0;
    }
+   cleared.clear();
 
    // With entity_refs == 0 nothing can attach it again (delete_requested) or free it concurrently.
    if (free_now)
       free_listener(listener);
    // else: freed by the deletion of the last entity it was installed on; it must not be touched here any more.
-}
-
-/** False once the listener was deleted (it may still exist, disabled, until its entities are deleted). */
-bool accepts_callbacks(fastddsjava_ListenerCore* listener)
-{
-   std::lock_guard<std::mutex> lock(registry().mutex);
-   return !listener->delete_requested;
 }
 
 template <typename Entity, typename Listener>
@@ -944,13 +939,42 @@ void* fastddsjava_create_datareader(void* subscriber_, void* topic_, fastddsjava
       std::vector<fastddsjava_ListenerCore*> to_free;
       {
          std::lock_guard<std::mutex> lock(registry().mutex);
-         EntityListeners registered;
-         registered.current = listener;
-         registered.history.push_back(listener);
          if (reader != nullptr)
-            registry().entities[reader] = std::move(registered);
+         {
+            EntityListeners& entry = registry().entities[reader];
+            if (entry.current == nullptr && entry.history.empty())
+            {
+               entry.current = listener;
+               entry.history.push_back(listener);
+            }
+            else
+            {
+               // A callback already updated this reader's listener during creation: release the pre-counted attachment
+               // while keeping the initial listener tracked in history for entity deletion fencing.
+               if (--listener->attached <= 0)
+               {
+                  listener->attached = 0;
+                  listener->gate.disable();
+               }
+               if (std::find(entry.history.begin(), entry.history.end(), listener) == entry.history.end())
+               {
+                  entry.history.push_back(listener);
+               }
+               else if (--listener->entity_refs <= 0)
+               {
+                  listener->entity_refs = 0;
+                  if (listener->delete_requested)
+                     to_free.push_back(listener);
+               }
+            }
+         }
          else
+         {
+            EntityListeners registered;
+            registered.current = listener;
+            registered.history.push_back(listener);
             entity_deleted_locked(registered, to_free); // undo the pre-registration
+         }
       }
       free_listeners(to_free);
    }
@@ -1139,14 +1163,26 @@ void fastddsjava_delete_datareader_listener(fastddsjava_DataReaderListener* list
 
 void fastddsjava_datareader_listener_set_on_data_available(fastddsjava_DataReaderListener* listener, std::function<void()> callback)
 {
-   if (listener != nullptr && accepts_callbacks(listener))
-      listener->set_on_data_available_callback(std::move(callback));
+   if (listener == nullptr)
+      return;
+   CallbackPtr previous;
+   {
+      std::lock_guard<std::mutex> lock(registry().mutex);
+      if (!listener->delete_requested)
+         previous = listener->set_on_data_available_callback(std::move(callback));
+   }
 }
 
 void fastddsjava_datareader_listener_set_on_subscription_matched(fastddsjava_DataReaderListener* listener, std::function<void()> callback)
 {
-   if (listener != nullptr && accepts_callbacks(listener))
-      listener->set_on_subscription_callback(std::move(callback));
+   if (listener == nullptr)
+      return;
+   CallbackPtr previous;
+   {
+      std::lock_guard<std::mutex> lock(registry().mutex);
+      if (!listener->delete_requested)
+         previous = listener->set_on_subscription_callback(std::move(callback));
+   }
 }
 
 fastddsjava_DataWriterListener* fastddsjava_create_datawriter_listener()
@@ -1161,6 +1197,12 @@ void fastddsjava_delete_datawriter_listener(fastddsjava_DataWriterListener* list
 
 void fastddsjava_datawriter_listener_set_on_publication_matched(fastddsjava_DataWriterListener* listener, std::function<void()> callback)
 {
-   if (listener != nullptr && accepts_callbacks(listener))
-      listener->set_on_publication_callback(std::move(callback));
+   if (listener == nullptr)
+      return;
+   CallbackPtr previous;
+   {
+      std::lock_guard<std::mutex> lock(registry().mutex);
+      if (!listener->delete_requested)
+         previous = listener->set_on_publication_callback(std::move(callback));
+   }
 }

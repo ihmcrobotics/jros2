@@ -160,27 +160,20 @@ public class JointState implements ROS2Message<JointState>, ROS2Message.WithHead
       return effort_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"JointState {", "header_=", "name_=", "position_=", "velocity_=", "effort_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("JointState {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("name_=");
       builder.append(name_);
-      builder.append(toStringLabels[3]);
+      builder.append("position_=");
       builder.append(position_);
-      builder.append(toStringLabels[4]);
+      builder.append("velocity_=");
       builder.append(velocity_);
-      builder.append(toStringLabels[5]);
+      builder.append("effort_=");
       builder.append(effort_);
 
       builder.append('}');

@@ -116,21 +116,14 @@ public class Duration implements ROS2Message<Duration>
       this.nanosec_ = nanosec_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"Duration {", "sec_=", "nanosec_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("Duration {");
+      builder.append("sec_=");
       builder.append(sec_);
-      builder.append(toStringLabels[2]);
+      builder.append("nanosec_=");
       builder.append(nanosec_);
 
       builder.append('}');

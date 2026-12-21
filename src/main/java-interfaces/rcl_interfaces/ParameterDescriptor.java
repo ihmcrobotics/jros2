@@ -100,9 +100,9 @@ public class ParameterDescriptor implements ROS2Message<ParameterDescriptor>
 
    public ParameterDescriptor()
    {
-      name_ = CDRBuffer.newStringBuilder(16);
-      description_ = CDRBuffer.newStringBuilder(16);
-      additional_constraints_ = CDRBuffer.newStringBuilder(16);
+      name_ = new StringBuilder(16);
+      description_ = new StringBuilder(16);
+      additional_constraints_ = new StringBuilder(16);
       read_only_ = false;
       dynamic_typing_ = false;
       floating_point_range_ = new IDLObjectSequence<rcl_interfaces.FloatingPointRange>(0, 1, rcl_interfaces.FloatingPointRange.class);
@@ -324,33 +324,26 @@ public class ParameterDescriptor implements ROS2Message<ParameterDescriptor>
       return integer_range_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"ParameterDescriptor {", "name_=", "type_=", "description_=", "additional_constraints_=", "read_only_=", "dynamic_typing_=", "floating_point_range_=", "integer_range_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("ParameterDescriptor {");
+      builder.append("name_=");
       builder.append(name_.toString());
-      builder.append(toStringLabels[2]);
+      builder.append("type_=");
       builder.append(type_);
-      builder.append(toStringLabels[3]);
+      builder.append("description_=");
       builder.append(description_.toString());
-      builder.append(toStringLabels[4]);
+      builder.append("additional_constraints_=");
       builder.append(additional_constraints_.toString());
-      builder.append(toStringLabels[5]);
+      builder.append("read_only_=");
       builder.append(read_only_);
-      builder.append(toStringLabels[6]);
+      builder.append("dynamic_typing_=");
       builder.append(dynamic_typing_);
-      builder.append(toStringLabels[7]);
+      builder.append("floating_point_range_=");
       builder.append(floating_point_range_);
-      builder.append(toStringLabels[8]);
+      builder.append("integer_range_=");
       builder.append(integer_range_);
 
       builder.append('}');

@@ -30,6 +30,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.concurrent.atomic.AtomicReference;
 
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static us.ihmc.jros2.PubSubTestTools.*;
 
@@ -671,8 +675,7 @@ public class AsyncROS2PublisherTest
    }
 
    /**
-    * A first message that cannot be copied is reported like any other (the exception reaches the caller and the message
-    * counts as dropped), and the next message prepares the slots instead.
+    * A message that cannot be copied throws to the caller, counts as dropped, and leaves the queue usable for later messages.
     */
    @Test
    @Timeout(60)
@@ -694,9 +697,9 @@ public class AsyncROS2PublisherTest
 
          FailingCopyPoint.COPIES.set(0);
          assertTrue(publisher.offer(point(1.0)));
-         assertEquals(capacity + 1, FailingCopyPoint.COPIES.get(), "one copy for each slot and one into the claimed slot");
+         assertEquals(1, FailingCopyPoint.COPIES.get(), "one copy into the claimed slot");
          assertTrue(publisher.offer(point(2.0)));
-         assertEquals(capacity + 2, FailingCopyPoint.COPIES.get(), "the slots are prepared once");
+         assertEquals(2, FailingCopyPoint.COPIES.get(), "one copy per offer");
          awaitCondition(() -> subscription.getUnreadMessageCount() == 2, 30_000, "the valid messages arrive");
       }
       finally
@@ -705,34 +708,188 @@ public class AsyncROS2PublisherTest
       }
    }
 
-   /** A first publish that runs out of memory while it prepares the slots still queues its message and never tries again. */
+   /** Passing null to offer() fails fast with NullPointerException without corrupting slots or drop counts. */
    @Test
    @Timeout(60)
-   public void testFirstPublishThatRunsOutOfMemoryPreparingTheSlots()
+   public void testOfferNullThrowsWithoutDroppingAndQueueStillWorks()
    {
-      int capacity = 4;
-      AsyncROS2Node node = new AsyncROS2Node("async_first_copy_memory");
-      ROS2Topic<geometry_msgs.Point> topic = failingCopyTopic("async_first_copy_memory");
+      AsyncROS2Node node = new AsyncROS2Node("async_offer_null");
+      ROS2Topic<example_interfaces.Int64> topic = new ROS2Topic<>(uniqueTopicName("async_offer_null"), example_interfaces.Int64.class);
       try
       {
-         ROS2Subscription<geometry_msgs.Point> subscription = node.createSubscription(topic, reliableKeepAll());
-         AsyncROS2Publisher<geometry_msgs.Point> publisher = node.createPublisher(topic, reliableKeepAll(), capacity);
+         ROS2Subscription<example_interfaces.Int64> subscription = node.createSubscription(topic, reliableKeepAll());
+         AsyncROS2Publisher<example_interfaces.Int64> publisher = node.createPublisher(topic, reliableKeepAll(), 2);
          awaitMatched(publisher, subscription);
 
-         FailingCopyPoint.COPIES.set(0);
-         FailingCopyPoint.outOfMemoryAtCopy = 2;
-         assertTrue(publisher.offer(point(1.0)));
-         assertEquals(3, FailingCopyPoint.COPIES.get(), "two copies for the slots, the second one failed, and one into the claimed slot");
-         assertTrue(publisher.offer(point(2.0)));
-         assertEquals(4, FailingCopyPoint.COPIES.get(), "the slots grow when they are used from now on");
-         awaitCondition(() -> subscription.getUnreadMessageCount() == 2, 30_000, "both messages arrive");
+         assertThrows(NullPointerException.class, () -> publisher.offer(null));
          assertEquals(0, publisher.getDroppedMessageCount());
+         assertTrue(publisher.offer(int64(42)));
+         awaitCondition(() -> subscription.getUnreadMessageCount() == 1, 30_000, "valid message after null offer arrives");
       }
       finally
       {
-         FailingCopyPoint.outOfMemoryAtCopy = -1;
          node.close();
       }
+   }
+
+   @Test
+   @Timeout(60)
+   public void testUnserializableMessageIsDroppedAndPublishingContinues()
+   {
+      List<LogRecord> severe = new ArrayList<>();
+      Handler handler = captureSevere(severe);
+      jros2.getLogger().addHandler(handler);
+      AsyncROS2Node node = new AsyncROS2Node("async_unserializable");
+      try
+      {
+         ROS2Topic<std_msgs.String_> topic = new ROS2Topic<>(uniqueTopicName("async_unserializable"), std_msgs.String_.class);
+         List<String> received = new ArrayList<>();
+         ROS2Subscription<std_msgs.String_> subscription = node.createSubscription(topic, reader ->
+         {
+            std_msgs.String_ message = reader.read();
+            if (message != null)
+            {
+               synchronized (received)
+               {
+                  received.add(message.getData().toString());
+               }
+            }
+         }, reliableKeepAll());
+         AsyncROS2Publisher<std_msgs.String_> publisher = node.createPublisher(topic, reliableKeepAll(), 8);
+         awaitMatched(publisher, subscription);
+
+         std_msgs.String_ before = new std_msgs.String_();
+         before.setData("before");
+         std_msgs.String_ bad = new std_msgs.String_();
+         bad.setData("embedded\0NUL");
+         std_msgs.String_ after = new std_msgs.String_();
+         after.setData("after");
+
+         assertTrue(publisher.offer(before));
+         assertTrue(publisher.offer(bad), "the message is queued; it fails on the publish thread");
+         assertTrue(publisher.offer(after));
+
+         awaitCondition(() ->
+                        {
+                           synchronized (received)
+                           {
+                              return received.size() >= 2;
+                           }
+                        }, 30_000, "the messages around the failing one were not published");
+         LogRecord record = awaitSevere(severe, "Failed to publish a queued message on topic '" + topic.getName() + "'");
+         assertInstanceOf(IllegalArgumentException.class, record.getThrown());
+         assertEquals(1, publisher.getDroppedMessageCount(), "the failing message is counted as dropped");
+         synchronized (received)
+         {
+            assertEquals(List.of("before", "after"), received);
+         }
+         assertFalse(publisher.isClosed());
+      }
+      finally
+      {
+         node.close();
+         jros2.getLogger().removeHandler(handler);
+      }
+   }
+
+   @Test
+   @Timeout(60)
+   public void testFailingTaskIsLoggedAndLaterTasksRun() throws InterruptedException
+   {
+      List<LogRecord> severe = new ArrayList<>();
+      Handler handler = captureSevere(severe);
+      jros2.getLogger().addHandler(handler);
+      AsyncROS2Node node = new AsyncROS2Node("async_failing_task");
+      try
+      {
+         assertFalse(node.addTask(null));
+         assertTrue(node.addTask(() ->
+         {
+            throw new IllegalStateException("boom from a publish thread task");
+         }));
+         CountDownLatch ran = new CountDownLatch(1);
+         assertTrue(node.addTask(ran::countDown));
+         assertTrue(ran.await(30, TimeUnit.SECONDS), "a task after the failing one did not run");
+         LogRecord record = awaitSevere(severe, "A task on ");
+         assertSame(IllegalStateException.class, record.getThrown().getClass());
+         assertEquals("boom from a publish thread task", record.getThrown().getMessage());
+      }
+      finally
+      {
+         node.close();
+         jros2.getLogger().removeHandler(handler);
+      }
+      assertFalse(node.addTask(() ->
+      {
+      }), "a closed node rejects tasks");
+   }
+
+   @Test
+   @Timeout(60)
+   public void testDomainConstructors()
+   {
+      int domainId = jros2.get().rosDomainId();
+      AsyncROS2Node withDomain = new AsyncROS2Node("async_domain", domainId);
+      AsyncROS2Node withTransports = new AsyncROS2Node("async_domain_transports", domainId, us.ihmc.fastddsjava.profiles.TransportDescriptorTypeTools.createUDPv4Descriptor());
+      try
+      {
+         assertEquals(domainId, withDomain.getDomainId());
+         assertEquals(domainId, withTransports.getDomainId());
+      }
+      finally
+      {
+         withDomain.close();
+         withTransports.close();
+      }
+   }
+
+   private static Handler captureSevere(List<LogRecord> severe)
+   {
+      return new Handler()
+      {
+         @Override
+         public void publish(LogRecord record)
+         {
+            if (record.getLevel() == Level.SEVERE)
+            {
+               synchronized (severe)
+               {
+                  severe.add(record);
+               }
+            }
+         }
+
+         @Override
+         public void flush()
+         {
+         }
+
+         @Override
+         public void close()
+         {
+         }
+      };
+   }
+
+   private static LogRecord awaitSevere(List<LogRecord> severe, String messagePart)
+   {
+      LogRecord[] found = new LogRecord[1];
+      awaitCondition(() ->
+                     {
+                        synchronized (severe)
+                        {
+                           for (LogRecord record : severe)
+                           {
+                              if (record.getMessage() != null && record.getMessage().contains(messagePart))
+                              {
+                                 found[0] = record;
+                                 return true;
+                              }
+                           }
+                           return false;
+                        }
+                     }, 30_000, "no SEVERE log record containing '" + messagePart + "'");
+      return found[0];
    }
 
    @Test

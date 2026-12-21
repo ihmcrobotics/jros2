@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Every participant configuration {@link ParticipantProfiles} produces, and the endpoint profiles {@link QoSTools} produces,
  * loaded through the bundled Fast-DDS natives and used to create participants, topics, writers and readers.
- * Creates DDS participants: run under the shared DDS lock in this workstream's domain.
+ * Creates DDS participants: run under the shared DDS lock on the test domain.
  */
 public class ParticipantProfilesNativeTest
 {
@@ -264,20 +264,21 @@ public class ParticipantProfilesNativeTest
 
    @Test
    @Timeout(60)
-   public void testSecurityPropertiesLoad() throws fastddsjavaException
+   public void testSecurityPropertiesLoad(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception
    {
-      // The research keystore; with SECURITY=OFF natives the properties are parsed and ignored, with a security build they apply
+      boolean created = SROS2Test.tryCreateOpenSslKeystore(tempDir, SROS2Test.TALKER);
+      org.junit.jupiter.api.Assumptions.assumeTrue(created, "openssl CLI unavailable to generate SROS2 keystore");
+      // With SECURITY=OFF natives the properties are parsed and ignored, with a security build they apply
       ParticipantProfiles.Environment secure = environment(ROS2DiscoveryConfigurationTest.settings(jros2Settings.Key.SECURITY_ENABLE,
                                                                                                     "true",
                                                                                                     jros2Settings.Key.SECURITY_STRATEGY,
                                                                                                     "Enforce",
                                                                                                     jros2Settings.Key.SECURITY_KEYSTORE,
-                                                                                                    SROS2Test.KEYSTORE),
+                                                                                                    tempDir.toString()),
                                                            new String[0],
                                                            false,
                                                            true);
-      org.junit.jupiter.api.Assumptions.assumeTrue(new java.io.File(SROS2Test.KEYSTORE).isDirectory(), "research keystore not available");
-      loadAndCreate(build(ROS2NodeOptions.defaults().enclave("/talker_listener/talker").threadSettings(new ROS2ThreadSettings().priority(0)), secure), null);
+      loadAndCreate(build(ROS2NodeOptions.defaults().enclave(SROS2Test.TALKER).threadSettings(new ROS2ThreadSettings().priority(0)), secure), null);
    }
 
    @Test

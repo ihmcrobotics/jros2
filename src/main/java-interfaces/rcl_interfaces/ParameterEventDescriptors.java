@@ -105,23 +105,16 @@ public class ParameterEventDescriptors implements ROS2Message<ParameterEventDesc
       return deleted_parameters_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"ParameterEventDescriptors {", "new_parameters_=", "changed_parameters_=", "deleted_parameters_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("ParameterEventDescriptors {");
+      builder.append("new_parameters_=");
       builder.append(new_parameters_);
-      builder.append(toStringLabels[2]);
+      builder.append("changed_parameters_=");
       builder.append(changed_parameters_);
-      builder.append(toStringLabels[3]);
+      builder.append("deleted_parameters_=");
       builder.append(deleted_parameters_);
 
       builder.append('}');

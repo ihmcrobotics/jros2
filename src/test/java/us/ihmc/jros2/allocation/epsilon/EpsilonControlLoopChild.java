@@ -146,7 +146,7 @@ public final class EpsilonControlLoopChild
       estimatePolling = controller.createSubscription(estimateTopic, reliable);
       jointPublisher = controller.createPublisher(jointTopic, reliable);
       estimatePublisher = estimator.createPublisher(estimateTopic, reliable);
-      imagePublisher = camera.createPublisher(imageTopic, imageQos);
+      imagePublisher = camera.createPublisher(imageTopic, imageQos, 8);
       jointPublisher.setStatisticsEnabled(true);
       imagePublisher.setStatisticsEnabled(true);
       estimatePolling.setStatisticsEnabled(true);

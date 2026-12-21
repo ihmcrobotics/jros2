@@ -117,8 +117,8 @@ public class ROS2Topic<T extends ROS2Message<T>>
     */
    public ROS2Topic(String topicName, Class<T> topicType, ROS2QoSProfile qosProfile)
    {
-      this.topicName = HotPathText.topicNameOrEmpty(topicName);
-      numberOfTokens = HotPathText.topicNameTokens(this.topicName).length;
+      this.topicName = topicName == null ? "" : topicName;
+      numberOfTokens = topicNameTokens(this.topicName).length;
 
       this.topicType = topicType;
       this.qosProfile = qosProfile != null ? qosProfile : ROS2QoSProfile.DEFAULT;
@@ -139,7 +139,7 @@ public class ROS2Topic<T extends ROS2Message<T>>
          return new ROS2Topic<>(topicName, topicType, qosProfile);
       }
 
-      return new ROS2Topic<>(HotPathText.topicNameAppended(topicName, token), topicType, qosProfile);
+      return new ROS2Topic<>(topicName + "/" + token, topicType, qosProfile);
    }
 
    /**
@@ -157,7 +157,8 @@ public class ROS2Topic<T extends ROS2Message<T>>
          return new ROS2Topic<>(topicName, topicType, qosProfile);
       }
 
-      return new ROS2Topic<>(HotPathText.topicNamePrepended(topicName, token), topicType, qosProfile);
+      String prepended = (topicName.isEmpty() || topicName.startsWith("/")) ? "/" + token + topicName : token + "/" + topicName;
+      return new ROS2Topic<>(prepended, topicType, qosProfile);
    }
 
    /**
@@ -176,7 +177,7 @@ public class ROS2Topic<T extends ROS2Message<T>>
       // Ensure good position was given
       if (position < 0 || position > numberOfTokens)
       {
-         throw new IllegalArgumentException(HotPathText.topicInsertPositionOutOfRange());
+         throw new IllegalArgumentException("Position must be in the range [0, numberOfTokens]");
       }
 
       // If inserting nothing, we can return early
@@ -195,7 +196,7 @@ public class ROS2Topic<T extends ROS2Message<T>>
          return appendedWith(token);
       }
 
-      String[] tokens = HotPathText.topicNameTokens(topicName); // Array of existing tokens
+      String[] tokens = topicNameTokens(topicName); // Array of existing tokens
 
       String[] newTokens = new String[tokens.length + 1]; // Array where we'll store new tokens
       for (int insert = 0, read = 0; insert < newTokens.length; ++insert)
@@ -210,7 +211,18 @@ public class ROS2Topic<T extends ROS2Message<T>>
          }
       }
 
-      return new ROS2Topic<>(HotPathText.topicNameFromTokens(topicName, newTokens), getType(), qosProfile);
+      String prefix = topicName.startsWith("/") ? "/" : "";
+      return new ROS2Topic<>(prefix + String.join("/", newTokens), getType(), qosProfile);
+   }
+
+   private static String[] topicNameTokens(String name)
+   {
+      String withoutLeadingSlash = name.startsWith("/") ? name.substring(1) : name;
+      if (withoutLeadingSlash.isEmpty())
+      {
+         return new String[0];
+      }
+      return withoutLeadingSlash.split("/");
    }
 
    /**

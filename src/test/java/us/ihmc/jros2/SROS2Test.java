@@ -5,7 +5,7 @@
  *  you may not use this file except in compliance with the License.
  *  You may obtain a copy of the License at
  *
- *  http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
  *  Unless required by applicable law or agreed to in writing, software
  *  distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,6 +16,7 @@
 package us.ihmc.jros2;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,12 +32,18 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -47,27 +54,191 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * SROS2: rcl settings semantics, keystore lookup, the exact rmw_fastrtps DDS-Security properties, fail-closed Enforce and
- * Permissive fallback, and (with a DDS-Security build of the natives plus a ROS 2 CLI) secure interop with a ROS 2 listener.
+ * Permissive fallback, encrypted jros2-to-jros2 communication, and (with a ROS 2 CLI) secure interop with a ROS 2 listener.
  * <p>
- * The keystore is the research keystore {@value #KEYSTORE} (governance and permissions valid for domains 0-232, enclaves
- * {@code /talker_listener/talker} and {@code /talker_listener/listener}).
- * <p>
- * Secure interop (skipped unless {@link fastddsjava#hasSecurity()} is true and a ROS 2 CLI is installed): integration runs it
- * with natives built with {@code -DSECURITY=ON}, for example the N1 dev build:
- * <pre>
- * flock /mnt/jros2-build/locks/dds.lock env ROS_DISTRO=jazzy ROS_DOMAIN_ID=175 JROS2_NATIVE_PATH=/mnt/jros2-build/natives-dev/linux-x86_64 \
- *    ./gradlew :jros2-test:test --tests 'us.ihmc.jros2.SROS2Test'
- * </pre>
+ * Generates a fresh SROS2 keystore in a temporary directory using the {@code openssl} CLI (governance and permissions valid
+ * for domains 0-232, enclaves {@code /talker_listener/talker} and {@code /talker_listener/listener}). Falls back to
+ * placeholder files for non-crypto configuration unit tests if {@code openssl} is unavailable.
  */
 public class SROS2Test
 {
-   static final String KEYSTORE = "/mnt/jros2-build/research/sros2/keystore_anydomain";
    static final String TALKER = "/talker_listener/talker";
    static final String LISTENER = "/talker_listener/listener";
+   private static final DateTimeFormatter XML_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss").withZone(ZoneOffset.UTC);
+
+   @TempDir
+   static Path keystoreRoot;
+   private static String keystorePath;
+   private static boolean realCryptoKeystore;
 
    static
    {
       jros2.load();
+   }
+
+   @BeforeAll
+   public static void createKeystore() throws Exception
+   {
+      keystorePath = keystoreRoot.toString();
+      if (tryCreateOpenSslKeystore(keystoreRoot, TALKER, LISTENER))
+      {
+         realCryptoKeystore = true;
+      }
+      else
+      {
+         realCryptoKeystore = false;
+         for (String enclave : new String[] {TALKER, LISTENER})
+         {
+            Path dir = Files.createDirectories(keystoreRoot.resolve("enclaves" + enclave));
+            for (String file : new String[] {"identity_ca.cert.pem", "cert.pem", "key.pem", "permissions_ca.cert.pem", "governance.p7s", "permissions.p7s"})
+            {
+               Files.writeString(dir.resolve(file), "placeholder");
+            }
+         }
+      }
+   }
+
+   static boolean tryCreateOpenSslKeystore(Path keystore, String... enclaves) throws Exception
+   {
+      if (!runOpenSsl("version"))
+      {
+         return false;
+      }
+      Path privateDir = Files.createDirectories(keystore.resolve("private"));
+      Path publicDir = Files.createDirectories(keystore.resolve("public"));
+      Path enclavesDir = Files.createDirectories(keystore.resolve("enclaves"));
+      Path workDir = Files.createDirectories(keystore.resolve("_work"));
+
+      Path caKey = privateDir.resolve("ca.key.pem");
+      Path caCert = publicDir.resolve("ca.cert.pem");
+      if (!runOpenSsl("genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out", caKey.toString()))
+         return false;
+      if (!runOpenSsl("req", "-x509", "-new", "-key", caKey.toString(), "-sha256", "-days", "3650", "-subj", "/CN=sros2testCA",
+                      "-addext", "basicConstraints=critical,CA:TRUE,pathlen:1", "-out", caCert.toString()))
+         return false;
+      Files.copy(caCert, publicDir.resolve("identity_ca.cert.pem"));
+      Files.copy(caCert, publicDir.resolve("permissions_ca.cert.pem"));
+
+      Path governanceXml = enclavesDir.resolve("governance.xml");
+      Path governanceP7s = enclavesDir.resolve("governance.p7s");
+      Files.writeString(governanceXml, """
+            <dds xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.omg.org/spec/DDS-SECURITY/20170901/omg_shared_ca_governance.xsd">
+                <domain_access_rules>
+                    <domain_rule>
+                        <domains>
+                          <id_range><min>0</min><max>232</max></id_range>
+                        </domains>
+                        <allow_unauthenticated_participants>false</allow_unauthenticated_participants>
+                        <enable_join_access_control>true</enable_join_access_control>
+                        <discovery_protection_kind>ENCRYPT</discovery_protection_kind>
+                        <liveliness_protection_kind>ENCRYPT</liveliness_protection_kind>
+                        <rtps_protection_kind>SIGN</rtps_protection_kind>
+                        <topic_access_rules>
+                            <topic_rule>
+                                <topic_expression>*</topic_expression>
+                                <enable_discovery_protection>true</enable_discovery_protection>
+                                <enable_liveliness_protection>true</enable_liveliness_protection>
+                                <enable_read_access_control>true</enable_read_access_control>
+                                <enable_write_access_control>true</enable_write_access_control>
+                                <metadata_protection_kind>ENCRYPT</metadata_protection_kind>
+                                <data_protection_kind>ENCRYPT</data_protection_kind>
+                            </topic_rule>
+                        </topic_access_rules>
+                    </domain_rule>
+                </domain_access_rules>
+            </dds>
+            """);
+      if (!runOpenSsl("smime", "-sign", "-text", "-md", "sha256", "-in", governanceXml.toString(), "-out", governanceP7s.toString(),
+                      "-signer", caCert.toString(), "-inkey", caKey.toString()))
+         return false;
+
+      Instant now = Instant.now();
+      String notBefore = XML_TIME.format(now.minus(1, ChronoUnit.DAYS));
+      String notAfter = XML_TIME.format(now.plus(3650, ChronoUnit.DAYS));
+      Path extFile = workDir.resolve("extensions.cnf");
+      Files.writeString(extFile, "basicConstraints=CA:FALSE\n");
+
+      int serial = 2;
+      for (String enclave : enclaves)
+      {
+         Path dir = Files.createDirectories(keystore.resolve("enclaves" + enclave));
+         Path key = dir.resolve("key.pem");
+         Path cert = dir.resolve("cert.pem");
+         Path csr = workDir.resolve("req-" + serial + ".csr");
+         if (!runOpenSsl("genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out", key.toString()))
+            return false;
+         if (!runOpenSsl("req", "-new", "-key", key.toString(), "-subj", "/CN=" + enclave.replace("/", "\\/"), "-out", csr.toString()))
+            return false;
+         if (!runOpenSsl("x509", "-req", "-in", csr.toString(), "-CA", caCert.toString(), "-CAkey", caKey.toString(),
+                         "-set_serial", Integer.toString(serial++), "-days", "3650", "-sha256", "-extfile", extFile.toString(), "-out", cert.toString()))
+            return false;
+
+         String topicList = """
+                           <topic>rq/*/_action/cancel_goalRequest</topic>
+                           <topic>rq/*/_action/get_resultRequest</topic>
+                           <topic>rq/*/_action/send_goalRequest</topic>
+                           <topic>rq/*Request</topic>
+                           <topic>rr/*/_action/cancel_goalReply</topic>
+                           <topic>rr/*/_action/get_resultReply</topic>
+                           <topic>rr/*/_action/send_goalReply</topic>
+                           <topic>rt/*/_action/feedback</topic>
+                           <topic>rt/*/_action/status</topic>
+                           <topic>rr/*Reply</topic>
+                           <topic>rt/*</topic>
+               """;
+         Path permXml = dir.resolve("permissions.xml");
+         Path permP7s = dir.resolve("permissions.p7s");
+         Files.writeString(permXml,
+                           "<dds xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"http://www.omg.org/spec/DDS-SECURITY/20170901/omg_shared_ca_permissions.xsd\">\n"
+                           + "  <permissions>\n"
+                           + "    <grant name=\"" + enclave + "\">\n"
+                           + "      <subject_name>CN=" + enclave + "</subject_name>\n"
+                           + "      <validity>\n"
+                           + "        <not_before>" + notBefore + "</not_before>\n"
+                           + "        <not_after>" + notAfter + "</not_after>\n"
+                           + "      </validity>\n"
+                           + "      <allow_rule>\n"
+                           + "        <domains><id_range><min>0</min><max>232</max></id_range></domains>\n"
+                           + "        <publish><topics>\n" + topicList + "        </topics></publish>\n"
+                           + "        <subscribe><topics>\n" + topicList + "        </topics></subscribe>\n"
+                           + "      </allow_rule>\n"
+                           + "      <allow_rule>\n"
+                           + "        <domains><id_range><min>0</min><max>232</max></id_range></domains>\n"
+                           + "        <publish><topics><topic>ros_discovery_info</topic></topics></publish>\n"
+                           + "        <subscribe><topics><topic>ros_discovery_info</topic></topics></subscribe>\n"
+                           + "      </allow_rule>\n"
+                           + "      <default>DENY</default>\n"
+                           + "    </grant>\n"
+                           + "  </permissions>\n"
+                           + "</dds>\n");
+         if (!runOpenSsl("smime", "-sign", "-text", "-md", "sha256", "-in", permXml.toString(), "-out", permP7s.toString(),
+                         "-signer", caCert.toString(), "-inkey", caKey.toString()))
+            return false;
+         Files.copy(governanceP7s, dir.resolve("governance.p7s"));
+         Files.copy(caCert, dir.resolve("identity_ca.cert.pem"));
+         Files.copy(caCert, dir.resolve("permissions_ca.cert.pem"));
+      }
+      return true;
+   }
+
+   private static boolean runOpenSsl(String... args)
+   {
+      List<String> command = new ArrayList<>(args.length + 1);
+      command.add("openssl");
+      for (String arg : args)
+      {
+         command.add(arg);
+      }
+      try
+      {
+         Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+         process.getInputStream().readAllBytes();
+         return process.waitFor(30, TimeUnit.SECONDS) && process.exitValue() == 0;
+      }
+      catch (IOException | InterruptedException e)
+      {
+         return false;
+      }
    }
 
    @AfterEach
@@ -89,11 +260,6 @@ public class SROS2Test
       return settings(jros2Settings.Key.SECURITY_ENABLE, "true", jros2Settings.Key.SECURITY_STRATEGY, "Enforce", jros2Settings.Key.SECURITY_KEYSTORE, keystore);
    }
 
-   private static void assumeKeystore()
-   {
-      assumeTrue(new File(KEYSTORE, "enclaves/talker_listener/talker/cert.pem").isFile(), "research keystore not available");
-   }
-
    @Test
    public void testDisabledUnlessExactlyTrue()
    {
@@ -113,32 +279,30 @@ public class SROS2Test
    @Test
    public void testExactRmwFastrtpsProperties()
    {
-      assumeKeystore();
-      ROS2SecurityConfiguration configuration = ROS2SecurityConfiguration.resolve(TALKER, enforce(KEYSTORE), () -> true);
+      ROS2SecurityConfiguration configuration = ROS2SecurityConfiguration.resolve(TALKER, enforce(keystorePath), () -> true);
       assertEquals(ROS2SecurityConfiguration.Status.ENABLED, configuration.getStatus());
       assertTrue(configuration.isEnforce());
-      String directory = KEYSTORE + "/enclaves/talker_listener/talker";
-      assertEquals(new File(directory), configuration.getSecurityDirectory());
+      File expectedDir = new File(keystorePath, "enclaves/talker_listener/talker");
+      assertEquals(expectedDir, configuration.getSecurityDirectory());
+      String directoryUri = expectedDir.getPath().replace('\\', '/');
 
       Map<String, String> expected = new LinkedHashMap<>();
       expected.put("dds.sec.auth.plugin", "builtin.PKI-DH");
-      expected.put("dds.sec.auth.builtin.PKI-DH.identity_ca", "file://" + directory + "/identity_ca.cert.pem");
-      expected.put("dds.sec.auth.builtin.PKI-DH.identity_certificate", "file://" + directory + "/cert.pem");
-      expected.put("dds.sec.auth.builtin.PKI-DH.private_key", "file://" + directory + "/key.pem");
+      expected.put("dds.sec.auth.builtin.PKI-DH.identity_ca", "file://" + directoryUri + "/identity_ca.cert.pem");
+      expected.put("dds.sec.auth.builtin.PKI-DH.identity_certificate", "file://" + directoryUri + "/cert.pem");
+      expected.put("dds.sec.auth.builtin.PKI-DH.private_key", "file://" + directoryUri + "/key.pem");
       expected.put("dds.sec.crypto.plugin", "builtin.AES-GCM-GMAC");
       expected.put("dds.sec.access.plugin", "builtin.Access-Permissions");
-      expected.put("dds.sec.access.builtin.Access-Permissions.permissions_ca", "file://" + directory + "/permissions_ca.cert.pem");
-      expected.put("dds.sec.access.builtin.Access-Permissions.governance", "file://" + directory + "/governance.p7s");
-      expected.put("dds.sec.access.builtin.Access-Permissions.permissions", "file://" + directory + "/permissions.p7s");
-      // Same order as rmw_fastrtps; symlinks are not resolved (identity_ca.cert.pem is a link into public/)
+      expected.put("dds.sec.access.builtin.Access-Permissions.permissions_ca", "file://" + directoryUri + "/permissions_ca.cert.pem");
+      expected.put("dds.sec.access.builtin.Access-Permissions.governance", "file://" + directoryUri + "/governance.p7s");
+      expected.put("dds.sec.access.builtin.Access-Permissions.permissions", "file://" + directoryUri + "/permissions.p7s");
       assertEquals(new ArrayList<>(expected.entrySet()), new ArrayList<>(configuration.getProperties().entrySet()));
    }
 
    @Test
    public void testParticipantXmlCarriesTheProperties()
    {
-      assumeKeystore();
-      ParticipantProfiles.Environment environment = new ParticipantProfiles.Environment(enforce(KEYSTORE), new String[0], () -> true, false, host ->
+      ParticipantProfiles.Environment environment = new ParticipantProfiles.Environment(enforce(keystorePath), new String[0], () -> true, false, host ->
       {
          throw new java.net.UnknownHostException(host);
       });
@@ -158,20 +322,20 @@ public class SROS2Test
       ProfilesXML profilesXML = new ProfilesXML();
       profilesXML.addParticipantProfile(configuration.profile);
       String xml = profilesXML.marshall();
-      String directory = KEYSTORE + "/enclaves/talker_listener/talker";
+      File expectedDir = new File(keystorePath, "enclaves/talker_listener/talker");
+      String directoryUri = expectedDir.getPath().replace('\\', '/');
       assertTrue(xml.contains("<propertiesPolicy><properties><property><name>dds.sec.auth.plugin</name><value>builtin.PKI-DH</value></property>"), xml);
-      assertTrue(xml.contains("<property><name>dds.sec.auth.builtin.PKI-DH.private_key</name><value>file://" + directory + "/key.pem</value></property>"), xml);
+      assertTrue(xml.contains("<property><name>dds.sec.auth.builtin.PKI-DH.private_key</name><value>file://" + directoryUri + "/key.pem</value></property>"), xml);
       // Security log thread settings only when security is active
       assertTrue(xml.contains("<security_log_thread><priority>0</priority></security_log_thread>"), xml);
       // The enclave user data uses the node's enclave
       assertEquals(TALKER, configuration.enclave);
-      assertTrue(ROS2NodePrintout.format(ROS2Node.class, configuration).toString().contains("SROS2 security: enabled (Enforce, " + directory + ")"));
+      assertTrue(ROS2NodePrintout.format(ROS2Node.class, configuration).toString().contains("SROS2 security: enabled (Enforce, " + expectedDir.getPath() + ")"));
    }
 
    @Test
    public void testEnclaveOverrideAndRootEnclaveLookup()
    {
-      assumeKeystore();
       // ROS_SECURITY_ENCLAVE_OVERRIDE replaces the enclave for the directory lookup only
       ROS2SecurityConfiguration overridden = ROS2SecurityConfiguration.resolve("/",
                                                                                settings(jros2Settings.Key.SECURITY_ENABLE,
@@ -179,19 +343,39 @@ public class SROS2Test
                                                                                         jros2Settings.Key.SECURITY_STRATEGY,
                                                                                         "Enforce",
                                                                                         jros2Settings.Key.SECURITY_KEYSTORE,
-                                                                                        KEYSTORE,
+                                                                                        keystorePath,
                                                                                         jros2Settings.Key.SECURITY_ENCLAVE_OVERRIDE,
                                                                                         LISTENER),
                                                                                () -> true);
-      assertEquals(new File(KEYSTORE + "/enclaves/talker_listener/listener"), overridden.getSecurityDirectory());
+      assertEquals(new File(keystorePath, "enclaves/talker_listener/listener"), overridden.getSecurityDirectory());
 
       // Enclave "/" maps to <keystore>/enclaves, which has no cert.pem: "couldn't find all security files"
-      IllegalStateException exception = assertThrows(IllegalStateException.class, () -> ROS2SecurityConfiguration.resolve("/", enforce(KEYSTORE), () -> true));
+      IllegalStateException exception = assertThrows(IllegalStateException.class, () -> ROS2SecurityConfiguration.resolve("/", enforce(keystorePath), () -> true));
       assertTrue(exception.getMessage().contains("couldn't find all security files"), exception.getMessage());
       assertTrue(exception.getMessage().contains("cert.pem"), exception.getMessage());
 
       assertEquals(new File("/ks/enclaves"), ROS2SecurityConfiguration.securityDirectory("/ks", "/"));
       assertEquals(new File("/ks/enclaves/a/b"), ROS2SecurityConfiguration.securityDirectory("/ks/", "/a/b"));
+   }
+
+   @Test
+   public void testEnclaveOverrideRejectsPathTraversalAndInvalidNames()
+   {
+      for (String invalid : new String[] {"/../../etc", "/a/../b", "relative", "/bad name", "/a//b"})
+      {
+         assertThrows(IllegalArgumentException.class,
+                      () -> ROS2SecurityConfiguration.resolve("/",
+                                                              settings(jros2Settings.Key.SECURITY_ENABLE,
+                                                                       "true",
+                                                                       jros2Settings.Key.SECURITY_STRATEGY,
+                                                                       "Enforce",
+                                                                       jros2Settings.Key.SECURITY_KEYSTORE,
+                                                                       keystorePath,
+                                                                       jros2Settings.Key.SECURITY_ENCLAVE_OVERRIDE,
+                                                                       invalid),
+                                                              () -> true),
+                      "expected invalid enclave override to be rejected: " + invalid);
+      }
    }
 
    @Test
@@ -231,11 +415,6 @@ public class SROS2Test
       assertEquals(ROS2SecurityConfiguration.Status.ENABLED, ROS2SecurityConfiguration.resolve("/e", enforce(tempDir.toString()), () -> true).getStatus());
    }
 
-   /**
-    * The Fast-DDS of ROS 2 Foxy, Galactic and Humble only parses the legacy certificate algorithm names in the DDS-Security
-    * handshake ("Remote participant PermissionsCA algorithm differs from local" otherwise), so AUTO announces them for those
-    * ROS_DISTRO values; Jazzy and newer accept both forms and keep Fast-DDS' default (the DDS-Security 1.1 names).
-    */
    @Test
    public void testLegacyAlgorithmNamesFollowRosDistro(@TempDir Path tempDir) throws IOException
    {
@@ -318,17 +497,14 @@ public class SROS2Test
    @Test
    public void testEnforceFailsClosedWithCurrentNatives()
    {
-      assumeKeystore();
       assumeTrue(!fastddsjava.hasSecurity(), "the loaded natives support DDS-Security");
-      // The real native capability check: the bundled (ABI v1 / SECURITY=OFF) natives must make Enforce fail
       IllegalStateException exception = assertThrows(IllegalStateException.class,
-                                                     () -> ROS2SecurityConfiguration.resolve(TALKER, enforce(KEYSTORE), fastddsjava::hasSecurity));
+                                                     () -> ROS2SecurityConfiguration.resolve(TALKER, enforce(keystorePath), fastddsjava::hasSecurity));
       assertTrue(exception.getMessage().contains("Enforce"), exception.getMessage());
 
-      // End to end through ROS2Node: no participant is created
       System.setProperty(jros2Settings.Key.SECURITY_ENABLE.property, "true");
       System.setProperty(jros2Settings.Key.SECURITY_STRATEGY.property, "Enforce");
-      System.setProperty(jros2Settings.Key.SECURITY_KEYSTORE.property, KEYSTORE);
+      System.setProperty(jros2Settings.Key.SECURITY_KEYSTORE.property, keystorePath);
       assertThrows(IllegalStateException.class, () -> new ROS2Node("sros2_enforce_node", ROS2NodeOptions.defaults().enclave(TALKER)).close());
    }
 
@@ -370,7 +546,6 @@ public class SROS2Test
       assertEquals(1, configuration.getWarnings().size());
       assertTrue(configuration.getWarnings().get(0).contains("WITHOUT security"));
 
-      // Any strategy other than exactly "Enforce" is permissive
       for (String strategy : new String[] {null, "", "enforce", "ENFORCE"})
       {
          assertEquals(ROS2SecurityConfiguration.Status.PERMISSIVE_UNSECURED,
@@ -379,7 +554,6 @@ public class SROS2Test
                                                         () -> true).getStatus());
       }
 
-      // End to end: the node starts unsecured and the warning is logged
       jros2.getLogger().addHandler(handler);
       try
       {
@@ -404,7 +578,6 @@ public class SROS2Test
       {
          Files.writeString(enclave.resolve(file), "x");
       }
-      // key.p11 with a pkcs11 URI wins over a missing key.pem; a .p11 without the prefix is ignored
       Files.writeString(enclave.resolve("key.p11"), "  pkcs11:object=key;type=private  trailing\n");
       Files.writeString(enclave.resolve("cert.p11"), "not-a-pkcs11-uri");
 
@@ -422,7 +595,6 @@ public class SROS2Test
       Map<String, String> properties = configuration.getProperties();
       assertFalse(configuration.isEnforce());
       assertEquals("pkcs11:object=key;type=private", properties.get("dds.sec.auth.builtin.PKI-DH.private_key"));
-      // file:// URIs have '/' separators on every platform
       String enclaveUri = "file://" + enclave.toString().replace('\\', '/');
       assertEquals(enclaveUri + "/cert.pem", properties.get("dds.sec.auth.builtin.PKI-DH.identity_certificate"));
       assertEquals(enclaveUri + "/crl.pem", properties.get("dds.sec.auth.builtin.PKI-DH.identity_crl"));
@@ -433,7 +605,6 @@ public class SROS2Test
       List<String> names = new ArrayList<>(properties.keySet());
       assertEquals("dds.sec.log.plugin", names.get(names.size() - 1));
 
-      // Invalid logging values are errors (rmw_fastrtps fails participant creation)
       assertThrows(IllegalArgumentException.class,
                    () -> ROS2SecurityConfiguration.resolve("/",
                                                            settings(jros2Settings.Key.SECURITY_ENABLE,
@@ -467,32 +638,77 @@ public class SROS2Test
    }
 
    /**
+    * End-to-end encrypted jros2-to-jros2 communication with PKI-DH authentication, signed governance/permissions, and
+    * AES-GCM encryption. Runs on every platform with DDS-Security natives and {@code openssl} (no ROS 2 CLI needed).
+    */
+   @Test
+   @Timeout(60)
+   public void testSecureJros2ToJros2PubSub() throws Exception
+   {
+      assumeTrue(realCryptoKeystore, "openssl CLI unavailable to generate SROS2 keystore");
+      assumeTrue(fastddsjava.hasSecurity(), "natives without DDS-Security");
+
+      System.setProperty(jros2Settings.Key.SECURITY_ENABLE.property, "true");
+      System.setProperty(jros2Settings.Key.SECURITY_STRATEGY.property, "Enforce");
+      System.setProperty(jros2Settings.Key.SECURITY_KEYSTORE.property, keystorePath);
+
+      ROS2Node talker = new ROS2Node("sros2_talker", ROS2NodeOptions.defaults().enclave(TALKER));
+      ROS2Node listener = new ROS2Node("sros2_listener", ROS2NodeOptions.defaults().enclave(LISTENER));
+      try
+      {
+         ROS2Topic<std_msgs.String_> topic = new ROS2Topic<>(PubSubTestTools.uniqueTopicName("sros2_secure"), std_msgs.String_.class);
+         CountDownLatch received = new CountDownLatch(1);
+         AtomicReference<String> payload = new AtomicReference<>();
+         ROS2Subscription<std_msgs.String_> sub = listener.createSubscription(topic, reader ->
+         {
+            std_msgs.String_ msg = reader.read();
+            if (msg != null)
+            {
+               payload.set(msg.getDataAsString());
+               received.countDown();
+            }
+         }, ROS2QoSProfile.RELIABLE);
+         ROS2Publisher<std_msgs.String_> pub = talker.createPublisher(topic, ROS2QoSProfile.RELIABLE);
+         assertTrue(pub.waitForSubscription(15_000), "secure publisher did not match secure subscription");
+         assertTrue(sub.waitForPublisher(15_000), "secure subscription did not match secure publisher");
+
+         std_msgs.String_ message = new std_msgs.String_();
+         message.setData("encrypted hello");
+         for (int i = 0; i < 50 && received.getCount() > 0; ++i)
+         {
+            pub.publish(message);
+            received.await(100, TimeUnit.MILLISECONDS);
+         }
+         assertEquals("encrypted hello", payload.get());
+      }
+      finally
+      {
+         listener.close();
+         talker.close();
+      }
+   }
+
+   /**
     * Secure interop: a jros2 talker in enclave /talker_listener/talker and a ROS 2 C++ listener in /talker_listener/listener,
-    * both with ROS_SECURITY_STRATEGY=Enforce. Needs natives built with DDS-Security and a ROS 2 installation with demo_nodes_cpp.
-    * The jros2 node takes ROS_DISTRO from the environment, so with Humble it announces the legacy algorithm names (without them
-    * the Humble listener rejects it with "Remote participant PermissionsCA algorithm differs from local").
+    * both with ROS_SECURITY_STRATEGY=Enforce. Needs natives built with DDS-Security, {@code openssl}, and a ROS 2 installation
+    * with demo_nodes_cpp.
     */
    @Test
    @Timeout(120)
    public void testSecureInteropWithROS2Listener() throws Exception
    {
-      assumeKeystore();
-      assumeTrue(fastddsjava.hasSecurity(), "natives without DDS-Security (build with -DSECURITY=ON and load them with JROS2_NATIVE_PATH)");
+      assumeTrue(realCryptoKeystore, "openssl CLI unavailable to generate SROS2 keystore");
+      assumeTrue(fastddsjava.hasSecurity(), "natives without DDS-Security");
       assumeTrue(ROS2TestTools.isROS2CLIAvailable(), "no ROS 2 CLI");
-      // The Fast-DDS of Foxy (2.1) and Galactic (2.3) completes no DDS-Security handshake with jros2's Fast-DDS 3.6, not even with
-      // the legacy algorithm names; a Humble rmw_fastrtps talker cannot reach a secure Foxy listener either. (Humble works: the
-      // legacy names are selected automatically for ROS_DISTRO=humble.)
       assumeTrue(!ROS2TestTools.ROS_DISTRO.equals("foxy") && !ROS2TestTools.ROS_DISTRO.equals("galactic"),
                  "no secure interop between Fast-DDS 3 and the Fast-DDS of " + ROS2TestTools.ROS_DISTRO);
 
       System.setProperty(jros2Settings.Key.SECURITY_ENABLE.property, "true");
       System.setProperty(jros2Settings.Key.SECURITY_STRATEGY.property, "Enforce");
-      System.setProperty(jros2Settings.Key.SECURITY_KEYSTORE.property, KEYSTORE);
+      System.setProperty(jros2Settings.Key.SECURITY_KEYSTORE.property, keystorePath);
 
       ROS2Node node = new ROS2Node("talker", ROS2NodeOptions.defaults().enclave(TALKER));
       ROS2Publisher<std_msgs.String_> publisher = node.createPublisher(new ROS2Topic<>("/chatter", std_msgs.String_.class));
-      // The demo listener of ROS 2 Lyrical and newer subscribes to example_interfaces/msg/String instead of std_msgs/msg/String.
-      // One participant cannot use two types on one topic, so a second node (same enclave) publishes that type.
       ROS2Node exampleInterfacesNode = new ROS2Node("talker_example_interfaces", ROS2NodeOptions.defaults().enclave(TALKER));
       ROS2Publisher<example_interfaces.String_> exampleInterfacesPublisher = exampleInterfacesNode.createPublisher(new ROS2Topic<>("/chatter",
                                                                                                                                   example_interfaces.String_.class));
@@ -504,8 +720,7 @@ public class SROS2Test
       processBuilder.environment().put("ROS_DOMAIN_ID", String.valueOf(node.getDomainId()));
       processBuilder.environment().put("ROS_SECURITY_ENABLE", "true");
       processBuilder.environment().put("ROS_SECURITY_STRATEGY", "Enforce");
-      processBuilder.environment().put("ROS_SECURITY_KEYSTORE", KEYSTORE);
-      // Fast-DDS, also on distros whose default middleware is another one (Galactic: Cyclone DDS)
+      processBuilder.environment().put("ROS_SECURITY_KEYSTORE", keystorePath);
       processBuilder.environment().put("RMW_IMPLEMENTATION", "rmw_fastrtps_cpp");
       processBuilder.redirectErrorStream(true);
       Process listener = processBuilder.start();
@@ -537,7 +752,7 @@ public class SROS2Test
          example_interfaces.String_ exampleInterfacesMessage = new example_interfaces.String_();
          long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
          int count = 0;
-         while (!heard.get() && System.nanoTime() < deadline)
+         while (!heard.get() && System.nanoTime() - deadline < 0)
          {
             message.getData().setLength(0);
             message.getData().append("secure hello ").append(count);

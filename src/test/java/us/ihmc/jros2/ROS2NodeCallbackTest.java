@@ -324,7 +324,7 @@ public class ROS2NodeCallbackTest
          ROS2Publisher<example_interfaces.Bool> publisher = publisherNode.createPublisher(topic);
          publishUntil(publisher, done);
          assertEquals(0, done.getCount());
-         Assumptions.assumeTrue(Boolean.TRUE.equals(supported.get()), "ROS2Subscription does not mark its callbacks with CallbackContext");
+         assertTrue(Boolean.TRUE.equals(supported.get()), "ROS2Subscription must mark its callbacks with CallbackContext");
 
          assertTrue(destroyed.get());
          assertTrue(self.get().isClosed());
@@ -389,7 +389,7 @@ public class ROS2NodeCallbackTest
          ROS2Publisher<example_interfaces.Bool> publisher = publisherNode.createPublisher(topic);
          publishUntil(publisher, done);
          assertEquals(0, done.getCount());
-         Assumptions.assumeTrue(onExecutor.get(), "ROS2Subscription does not dispatch callbacks to ROS2NodeOptions.callbackExecutor");
+         assertTrue(onExecutor.get(), "ROS2Subscription must dispatch callbacks to ROS2NodeOptions.callbackExecutor");
 
          assertInstanceOf(ROS2Publisher.class, created.get(), () -> "unexpected " + created.get());
          assertEquals(1, subscriberNode.getPublishers().size());
@@ -448,6 +448,48 @@ public class ROS2NodeCallbackTest
       {
          a.close();
          b.close();
+      }
+   }
+
+   @Test
+   @Timeout(30)
+   public void testTransientLocalInitialCallbackRunsAfterCreateAndCanDestroySelf() throws InterruptedException
+   {
+      ROS2QoSProfile transientLocal = new ROS2QoSProfile();
+      transientLocal.reliability(ROS2QoSProfile.Reliability.RELIABLE);
+      transientLocal.durability(ROS2QoSProfile.Durability.TRANSIENT_LOCAL);
+      transientLocal.history(ROS2QoSProfile.History.KEEP_LAST);
+      transientLocal.depth(1);
+
+      ROS2Node pubNode = new ROS2Node("tl_init_pub");
+      ROS2Node subNode = new ROS2Node("tl_init_sub");
+      try
+      {
+         ROS2Topic<example_interfaces.Bool> topic = new ROS2Topic<>(PubSubTestTools.uniqueTopicName("tl_init_cb"), example_interfaces.Bool.class);
+         ROS2Publisher<example_interfaces.Bool> pub = pubNode.createPublisher(topic, transientLocal);
+         example_interfaces.Bool sample = new example_interfaces.Bool();
+         sample.setData(true);
+         pub.publish(sample);
+
+         CountDownLatch received = new CountDownLatch(1);
+         AtomicBoolean sawSelfInList = new AtomicBoolean();
+         ROS2Subscription<example_interfaces.Bool> sub = subNode.createSubscription(topic, reader ->
+         {
+            example_interfaces.Bool msg = reader.read();
+            if (msg != null && msg.getData())
+            {
+               sawSelfInList.set(!subNode.getSubscriptions().isEmpty());
+               received.countDown();
+            }
+         }, transientLocal);
+         assertNotNull(sub);
+         assertTrue(received.await(15, TimeUnit.SECONDS), "TRANSIENT_LOCAL sample not delivered");
+         assertTrue(sawSelfInList.get(), "subscription must be registered before listener callbacks fire");
+      }
+      finally
+      {
+         subNode.close();
+         pubNode.close();
       }
    }
 }

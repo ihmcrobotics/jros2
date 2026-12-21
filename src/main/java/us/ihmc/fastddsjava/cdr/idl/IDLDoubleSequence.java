@@ -92,7 +92,7 @@ public class IDLDoubleSequence extends IDLSequence<IDLDoubleSequence> implements
    {
       if (index < 0)
       {
-         throw IDLSequenceErrors.negativeIndex(index);
+         throw new IndexOutOfBoundsException("Index: " + index);
       }
       ensureSizeWithinBound(index + 1);
       buffer.put(index, value);
@@ -154,7 +154,7 @@ public class IDLDoubleSequence extends IDLSequence<IDLDoubleSequence> implements
       int size = buffer.position();
       if (index < 0 || index >= size)
       {
-         throw IDLSequenceErrors.indexOutOfBounds(index, size);
+         throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size);
       }
       double[] array = buffer.array();
       int offset = buffer.arrayOffset();

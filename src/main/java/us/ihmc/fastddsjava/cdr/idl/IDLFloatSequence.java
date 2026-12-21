@@ -92,7 +92,7 @@ public class IDLFloatSequence extends IDLSequence<IDLFloatSequence> implements I
    {
       if (index < 0)
       {
-         throw IDLSequenceErrors.negativeIndex(index);
+         throw new IndexOutOfBoundsException("Index: " + index);
       }
       ensureSizeWithinBound(index + 1);
       buffer.put(index, value);
@@ -154,7 +154,7 @@ public class IDLFloatSequence extends IDLSequence<IDLFloatSequence> implements I
       int size = buffer.position();
       if (index < 0 || index >= size)
       {
-         throw IDLSequenceErrors.indexOutOfBounds(index, size);
+         throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size);
       }
       float[] array = buffer.array();
       int offset = buffer.arrayOffset();

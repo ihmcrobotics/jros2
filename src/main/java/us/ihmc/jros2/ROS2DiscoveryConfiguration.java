@@ -245,7 +245,7 @@ final class ROS2DiscoveryConfiguration
          }
          peersSource = "ROS2NodeOptions";
       }
-      else if (range != ROS2DiscoveryRange.OFF)
+      else
       {
          peers = parseStaticPeers(settings.apply(jros2Settings.Key.STATIC_PEERS), warnings);
          peersSource = peers.isEmpty() ? null : "ROS_STATIC_PEERS";
@@ -253,7 +253,14 @@ final class ROS2DiscoveryConfiguration
 
       if (!peers.isEmpty() && range == ROS2DiscoveryRange.OFF)
       {
-         warnings.add("Note: ROS_AUTOMATIC_DISCOVERY_RANGE is set to OFF, but found static peers in ROS_STATIC_PEERS. ROS_STATIC_PEERS will be ignored.");
+         if ("ROS_STATIC_PEERS".equals(peersSource))
+         {
+            warnings.add("Note: ROS_AUTOMATIC_DISCOVERY_RANGE is set to OFF, but found static peers in ROS_STATIC_PEERS. ROS_STATIC_PEERS will be ignored.");
+         }
+         else
+         {
+            warnings.add("Static peers are not used when the discovery range is OFF and will be ignored.");
+         }
          peers = new ArrayList<>();
          peersSource = null;
       }

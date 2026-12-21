@@ -176,31 +176,24 @@ public class Imu implements ROS2Message<Imu>, ROS2Message.WithHeader
       return linear_acceleration_covariance_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"Imu {", "header_=", "orientation_=", "orientation_covariance_=", "angular_velocity_=", "angular_velocity_covariance_=", "linear_acceleration_=", "linear_acceleration_covariance_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("Imu {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("orientation_=");
       builder.append(orientation_);
-      builder.append(toStringLabels[3]);
+      builder.append("orientation_covariance_=");
       builder.append(java.util.Arrays.toString(orientation_covariance_));
-      builder.append(toStringLabels[4]);
+      builder.append("angular_velocity_=");
       builder.append(angular_velocity_);
-      builder.append(toStringLabels[5]);
+      builder.append("angular_velocity_covariance_=");
       builder.append(java.util.Arrays.toString(angular_velocity_covariance_));
-      builder.append(toStringLabels[6]);
+      builder.append("linear_acceleration_=");
       builder.append(linear_acceleration_);
-      builder.append(toStringLabels[7]);
+      builder.append("linear_acceleration_covariance_=");
       builder.append(java.util.Arrays.toString(linear_acceleration_covariance_));
 
       builder.append('}');

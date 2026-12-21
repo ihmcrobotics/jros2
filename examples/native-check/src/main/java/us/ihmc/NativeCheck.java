@@ -36,6 +36,14 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class NativeCheck
 {
+   private static final class CheckFailedException extends RuntimeException
+   {
+      CheckFailedException(String message)
+      {
+         super(message);
+      }
+   }
+
    private NativeCheck()
    {
    }
@@ -47,19 +55,50 @@ public final class NativeCheck
                         System.getProperty("os.version"), System.getProperty("java.version"), System.getProperty("java.vendor"));
 
       int domainId = Integer.parseInt(System.getenv().getOrDefault("ROS_DOMAIN_ID", "0"));
+      try
+      {
+         runCheck(arguments, domainId);
+         System.out.println("NATIVE CHECK PASSED");
+         System.exit(0);
+      }
+      catch (CheckFailedException e)
+      {
+         System.out.println("NATIVE CHECK FAILED: " + e.getMessage());
+         System.exit(1);
+      }
+   }
+
+   private static void runCheck(List<String> arguments, int domainId) throws InterruptedException
+   {
       try (ROS2Node node = new ROS2Node("jros2_native_check", domainId))
       {
          int abiVersion = fastddsjava.abiVersion();
          boolean security = fastddsjava.hasSecurity();
          System.out.println("natives loaded: ABI v" + abiVersion + ", DDS-Security " + (security ? "available" : "not built in"));
          int expectAbi = arguments.indexOf("--expect-abi");
-         if (expectAbi >= 0 && abiVersion != Integer.parseInt(arguments.get(expectAbi + 1)))
+         if (expectAbi >= 0)
          {
-            fail("expected native ABI v" + arguments.get(expectAbi + 1) + " but found v" + abiVersion);
+            if (expectAbi + 1 >= arguments.size())
+            {
+               throw new CheckFailedException("--expect-abi requires an integer argument");
+            }
+            int expectedAbi;
+            try
+            {
+               expectedAbi = Integer.parseInt(arguments.get(expectAbi + 1));
+            }
+            catch (NumberFormatException e)
+            {
+               throw new CheckFailedException("--expect-abi requires an integer argument, got: " + arguments.get(expectAbi + 1));
+            }
+            if (abiVersion != expectedAbi)
+            {
+               throw new CheckFailedException("expected native ABI v" + expectedAbi + " but found v" + abiVersion);
+            }
          }
          if (arguments.contains("--expect-security") && !security)
          {
-            fail("natives were built without DDS-Security");
+            throw new CheckFailedException("natives were built without DDS-Security");
          }
 
          ROS2QoSProfile qos = new ROS2QoSProfile();
@@ -89,7 +128,7 @@ public final class NativeCheck
          }
          if (!message.getDataAsString().equals(text.get()))
          {
-            fail("std_msgs/String loopback failed, received: " + text.get());
+            throw new CheckFailedException("std_msgs/String loopback failed, received: " + text.get());
          }
          System.out.println("std_msgs/String loopback OK");
 
@@ -125,26 +164,17 @@ public final class NativeCheck
          sensor_msgs.Image copy = received.get();
          if (copy == null || copy.getData().size() != pixels.length || copy.getData().get(pixels.length - 1) != pixels[pixels.length - 1])
          {
-            fail("sensor_msgs/Image loopback failed");
+            throw new CheckFailedException("sensor_msgs/Image loopback failed");
          }
          System.out.println("sensor_msgs/Image loopback OK (" + pixels.length + " bytes)");
       }
-
-      System.out.println("NATIVE CHECK PASSED");
-      System.exit(0);
    }
 
    private static <T extends us.ihmc.jros2.ROS2Message<T>> void awaitMatch(ROS2Publisher<T> publisher, ROS2Subscription<T> subscription)
    {
       if (!publisher.waitForSubscription(30_000) || !subscription.waitForPublisher(30_000))
       {
-         fail("publisher and subscription of " + publisher.getTopicName() + " did not match within 30 s");
+         throw new CheckFailedException("publisher and subscription of " + publisher.getTopicName() + " did not match within 30 s");
       }
-   }
-
-   private static void fail(String message)
-   {
-      System.out.println("NATIVE CHECK FAILED: " + message);
-      System.exit(1);
    }
 }

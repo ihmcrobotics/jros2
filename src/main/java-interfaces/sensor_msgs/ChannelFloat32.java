@@ -75,7 +75,7 @@ public class ChannelFloat32 implements ROS2Message<ChannelFloat32>
 
    public ChannelFloat32()
    {
-      name_ = CDRBuffer.newStringBuilder(16);
+      name_ = new StringBuilder(16);
       values_ = new IDLFloatSequence();
    }
 
@@ -163,21 +163,14 @@ public class ChannelFloat32 implements ROS2Message<ChannelFloat32>
       return values_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"ChannelFloat32 {", "name_=", "values_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("ChannelFloat32 {");
+      builder.append("name_=");
       builder.append(name_.toString());
-      builder.append(toStringLabels[2]);
+      builder.append("values_=");
       builder.append(values_);
 
       builder.append('}');

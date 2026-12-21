@@ -70,27 +70,27 @@ public class StringTest implements ROS2Message<StringTest>
 
    public StringTest()
    {
-      str1_ = CDRBuffer.newStringBuilder("");
-      str2_ = CDRBuffer.newStringBuilder("");
-      str3_ = CDRBuffer.newStringBuilder("");
-      str4_ = CDRBuffer.newStringBuilder("");
-      str5_ = CDRBuffer.newStringBuilder("''");
-      str6_ = CDRBuffer.newStringBuilder("\\\"\"\"");
-      str7_ = CDRBuffer.newStringBuilder("\"\"");
-      str8_ = CDRBuffer.newStringBuilder("Hello World");
-      str9_ = CDRBuffer.newStringBuilder("Hello World");
-      stra_ = CDRBuffer.newStringBuilder("Hello World");
-      strb_ = CDRBuffer.newStringBuilder("Hello \"World\"");
-      strc_ = CDRBuffer.newStringBuilder("Hello 'World'");
-      strd_ = CDRBuffer.newStringBuilder("\"Hello\" World");
-      stre_ = CDRBuffer.newStringBuilder("'Hello' World");
-      strf_ = CDRBuffer.newStringBuilder("Hello 'World'");
-      strg_ = CDRBuffer.newStringBuilder("Hello \"World\"");
-      strh_ = CDRBuffer.newStringBuilder("\"Hello\" 'World'");
-      stri_ = CDRBuffer.newStringBuilder("'Hello' \"World\"");
-      strj_ = CDRBuffer.newStringBuilder("Hello World");
-      strk_ = CDRBuffer.newStringBuilder("  Hello World  ");
-      strl_ = CDRBuffer.newStringBuilder("  Goodbye World  ");
+      str1_ = new StringBuilder("");
+      str2_ = new StringBuilder("");
+      str3_ = new StringBuilder("");
+      str4_ = new StringBuilder("");
+      str5_ = new StringBuilder("''");
+      str6_ = new StringBuilder("\\\"\"\"");
+      str7_ = new StringBuilder("\"\"");
+      str8_ = new StringBuilder("Hello World");
+      str9_ = new StringBuilder("Hello World");
+      stra_ = new StringBuilder("Hello World");
+      strb_ = new StringBuilder("Hello \"World\"");
+      strc_ = new StringBuilder("Hello 'World'");
+      strd_ = new StringBuilder("\"Hello\" World");
+      stre_ = new StringBuilder("'Hello' World");
+      strf_ = new StringBuilder("Hello 'World'");
+      strg_ = new StringBuilder("Hello \"World\"");
+      strh_ = new StringBuilder("\"Hello\" 'World'");
+      stri_ = new StringBuilder("'Hello' \"World\"");
+      strj_ = new StringBuilder("Hello World");
+      strk_ = new StringBuilder("  Hello World  ");
+      strl_ = new StringBuilder("  Goodbye World  ");
    }
 
    public StringTest(StringTest from)
@@ -969,59 +969,52 @@ public class StringTest implements ROS2Message<StringTest>
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"StringTest {", "str1_=", "str2_=", "str3_=", "str4_=", "str5_=", "str6_=", "str7_=", "str8_=", "str9_=", "stra_=", "strb_=", "strc_=", "strd_=", "stre_=", "strf_=", "strg_=", "strh_=", "stri_=", "strj_=", "strk_=", "strl_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("StringTest {");
+      builder.append("str1_=");
       builder.append(str1_.toString());
-      builder.append(toStringLabels[2]);
+      builder.append("str2_=");
       builder.append(str2_.toString());
-      builder.append(toStringLabels[3]);
+      builder.append("str3_=");
       builder.append(str3_.toString());
-      builder.append(toStringLabels[4]);
+      builder.append("str4_=");
       builder.append(str4_.toString());
-      builder.append(toStringLabels[5]);
+      builder.append("str5_=");
       builder.append(str5_.toString());
-      builder.append(toStringLabels[6]);
+      builder.append("str6_=");
       builder.append(str6_.toString());
-      builder.append(toStringLabels[7]);
+      builder.append("str7_=");
       builder.append(str7_.toString());
-      builder.append(toStringLabels[8]);
+      builder.append("str8_=");
       builder.append(str8_.toString());
-      builder.append(toStringLabels[9]);
+      builder.append("str9_=");
       builder.append(str9_.toString());
-      builder.append(toStringLabels[10]);
+      builder.append("stra_=");
       builder.append(stra_.toString());
-      builder.append(toStringLabels[11]);
+      builder.append("strb_=");
       builder.append(strb_.toString());
-      builder.append(toStringLabels[12]);
+      builder.append("strc_=");
       builder.append(strc_.toString());
-      builder.append(toStringLabels[13]);
+      builder.append("strd_=");
       builder.append(strd_.toString());
-      builder.append(toStringLabels[14]);
+      builder.append("stre_=");
       builder.append(stre_.toString());
-      builder.append(toStringLabels[15]);
+      builder.append("strf_=");
       builder.append(strf_.toString());
-      builder.append(toStringLabels[16]);
+      builder.append("strg_=");
       builder.append(strg_.toString());
-      builder.append(toStringLabels[17]);
+      builder.append("strh_=");
       builder.append(strh_.toString());
-      builder.append(toStringLabels[18]);
+      builder.append("stri_=");
       builder.append(stri_.toString());
-      builder.append(toStringLabels[19]);
+      builder.append("strj_=");
       builder.append(strj_.toString());
-      builder.append(toStringLabels[20]);
+      builder.append("strk_=");
       builder.append(strk_.toString());
-      builder.append(toStringLabels[21]);
+      builder.append("strl_=");
       builder.append(strl_.toString());
 
       builder.append('}');

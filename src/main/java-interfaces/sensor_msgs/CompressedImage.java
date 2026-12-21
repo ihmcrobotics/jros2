@@ -44,7 +44,7 @@ public class CompressedImage implements ROS2Message<CompressedImage>, ROS2Messag
    public CompressedImage()
    {
       header_ = new std_msgs.Header();
-      format_ = CDRBuffer.newStringBuilder(16);
+      format_ = new StringBuilder(16);
       data_ = new IDLByteSequence();
    }
 
@@ -141,23 +141,16 @@ public class CompressedImage implements ROS2Message<CompressedImage>, ROS2Messag
       return data_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"CompressedImage {", "header_=", "format_=", "data_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("CompressedImage {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("format_=");
       builder.append(format_.toString());
-      builder.append(toStringLabels[3]);
+      builder.append("data_=");
       builder.append(data_);
 
       builder.append('}');

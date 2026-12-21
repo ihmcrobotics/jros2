@@ -127,37 +127,30 @@ public class NavSatStatus implements ROS2Message<NavSatStatus>
       this.service_ = service_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"NavSatStatus {", "STATUS_NO_FIX=", "STATUS_FIX=", "STATUS_SBAS_FIX=", "STATUS_GBAS_FIX=", "status_=", "SERVICE_GPS=", "SERVICE_GLONASS=", "SERVICE_COMPASS=", "SERVICE_GALILEO=", "service_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("NavSatStatus {");
+      builder.append("STATUS_NO_FIX=");
       builder.append(STATUS_NO_FIX);
-      builder.append(toStringLabels[2]);
+      builder.append("STATUS_FIX=");
       builder.append(STATUS_FIX);
-      builder.append(toStringLabels[3]);
+      builder.append("STATUS_SBAS_FIX=");
       builder.append(STATUS_SBAS_FIX);
-      builder.append(toStringLabels[4]);
+      builder.append("STATUS_GBAS_FIX=");
       builder.append(STATUS_GBAS_FIX);
-      builder.append(toStringLabels[5]);
+      builder.append("status_=");
       builder.append(status_);
-      builder.append(toStringLabels[6]);
+      builder.append("SERVICE_GPS=");
       builder.append(SERVICE_GPS);
-      builder.append(toStringLabels[7]);
+      builder.append("SERVICE_GLONASS=");
       builder.append(SERVICE_GLONASS);
-      builder.append(toStringLabels[8]);
+      builder.append("SERVICE_COMPASS=");
       builder.append(SERVICE_COMPASS);
-      builder.append(toStringLabels[9]);
+      builder.append("SERVICE_GALILEO=");
       builder.append(SERVICE_GALILEO);
-      builder.append(toStringLabels[10]);
+      builder.append("service_=");
       builder.append(service_);
 
       builder.append('}');

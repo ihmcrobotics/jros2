@@ -380,4 +380,20 @@ public class IDLStringSequenceTest
       assertSame(reused, target.get(0));
       assertEquals("next", target.getAsString(0));
    }
+
+   @Test
+   public void testNullElementsAndBoundsAreRejected()
+   {
+      IDLStringSequence sequence = new IDLStringSequence();
+      assertThrows(NullPointerException.class, () -> sequence.add((StringBuilder) null));
+      assertThrows(NullPointerException.class, () -> sequence.addAll(new String[] {"ok", null}));
+      assertThrows(NullPointerException.class, () -> sequence.addAll(new StringBuilder[] {new StringBuilder("ok"), null}));
+      assertThrows(NullPointerException.class, () -> sequence.addAll(java.util.Arrays.asList("ok", null)));
+      assertEquals(0, sequence.size(), "failed null-containing addAll must not partially mutate sequence");
+
+      assertThrows(IndexOutOfBoundsException.class, sequence::removeLast);
+      assertThrows(IndexOutOfBoundsException.class, () -> sequence.remove(-1));
+      assertThrows(IndexOutOfBoundsException.class, () -> sequence.remove(0));
+      assertThrows(IllegalArgumentException.class, () -> new IDLStringSequence(-1));
+   }
 }

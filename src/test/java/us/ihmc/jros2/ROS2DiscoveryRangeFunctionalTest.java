@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Functional discovery: two jros2 nodes of this process communicate with the LOCALHOST range (also with a static peer and with
  * thread settings), and never with the OFF range (each participant may only know itself). Creates DDS participants: run under
- * the shared DDS lock in this workstream's domain.
+ * the shared DDS lock on the test domain.
  */
 public class ROS2DiscoveryRangeFunctionalTest
 {

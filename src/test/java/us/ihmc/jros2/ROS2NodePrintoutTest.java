@@ -81,12 +81,12 @@ public class ROS2NodePrintoutTest
    public void testCustomTransportsWithAndWithoutWhitelist()
    {
       TransportDescriptorType allInterfaces = new TransportDescriptorType();
-      allInterfaces.setTransportId("cov_print_udp_" + System.nanoTime());
+      allInterfaces.setTransportId("print_udp_" + System.nanoTime());
       allInterfaces.setType("UDPv4");
 
       // A whitelist entry may also be a list of addresses
       TransportDescriptorType listed = new TransportDescriptorType();
-      listed.setTransportId("cov_print_udp_listed_" + System.nanoTime());
+      listed.setTransportId("print_udp_listed_" + System.nanoTime());
       listed.setType("UDPv6");
       InterfaceWhiteList whiteList = new InterfaceWhiteList();
       whiteList.getAddressOrInterface().add("::1");
@@ -95,7 +95,7 @@ public class ROS2NodePrintoutTest
 
       // An empty whitelist is the same as none
       TransportDescriptorType emptyWhitelist = new TransportDescriptorType();
-      emptyWhitelist.setTransportId("cov_print_tcp_" + System.nanoTime());
+      emptyWhitelist.setTransportId("print_tcp_" + System.nanoTime());
       emptyWhitelist.setType("TCPv4");
       emptyWhitelist.setInterfaceWhiteList(new InterfaceWhiteList());
 

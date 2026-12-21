@@ -13,31 +13,24 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-package us.ihmc.fastddsjava.cdr.allocation;
+package us.ihmc.fastddsjava.cdr;
 
 import org.junit.jupiter.api.Test;
-import us.ihmc.fastddsjava.cdr.CDRBuffer;
 import us.ihmc.fastddsjava.cdr.idl.IDLObjectSequence;
 import us.ihmc.fastddsjava.cdr.idl.IDLStringSequence;
 import us.ihmc.fastddsjava.cdr.idl.IDLWStringSequence;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Behavior of the allocation-free paths (normal test suite; the allocation gates themselves are tagged "allocation"):
- * pooled string builders are reused and cleared, the collection overloads read lists by index and other collections by
- * iteration with the same result, and the CharSequence setters of generated messages.
+ * Verifies pooling and reuse behavior of IDL sequences and generated message CharSequence setters.
  */
 public class PoolingBehaviorTest
 {
@@ -78,13 +71,16 @@ public class PoolingBehaviorTest
    public void testStringSequenceAddAllCollections()
    {
       List<String> expected = List.of("a", "bé", "c😀");
-      for (Iterable<String> source : List.<Iterable<String>>of(new ArrayList<>(expected), new LinkedList<>(expected), new LinkedHashSet<>(expected), new ArrayDeque<>(expected)))
+      for (Collection<String> source : List.<Collection<String>>of(new ArrayList<>(expected),
+                                                                   new LinkedList<>(expected),
+                                                                   new LinkedHashSet<>(expected),
+                                                                   new ArrayDeque<>(expected)))
       {
          IDLStringSequence strings = new IDLStringSequence();
          strings.add("stale_content_that_is_longer");
          strings.add("stale");
          strings.clear();
-         strings.addAll((java.util.Collection<String>) source);
+         strings.addAll(source);
          assertArrayEquals(expected.toArray(new String[0]), strings.toStringArray(), source.getClass().getSimpleName());
       }
    }
@@ -94,9 +90,9 @@ public class PoolingBehaviorTest
    {
       geometry_msgs.Point a = new geometry_msgs.Point();
       geometry_msgs.Point b = new geometry_msgs.Point();
-      for (java.util.Collection<geometry_msgs.Point> source : List.<java.util.Collection<geometry_msgs.Point>>of(new ArrayList<>(List.of(a, b)),
-                                                                                                                new LinkedList<>(List.of(a, b)),
-                                                                                                                new ArrayDeque<>(List.of(a, b))))
+      for (Collection<geometry_msgs.Point> source : List.<Collection<geometry_msgs.Point>>of(new ArrayList<>(List.of(a, b)),
+                                                                                             new LinkedList<>(List.of(a, b)),
+                                                                                             new ArrayDeque<>(List.of(a, b))))
       {
          IDLObjectSequence<geometry_msgs.Point> points = new IDLObjectSequence<>(geometry_msgs.Point.class);
          points.add();
@@ -141,19 +137,7 @@ public class PoolingBehaviorTest
       std_msgs.String_ string = new std_msgs.String_();
       string.setData(new StringBuilder("😀"));
       assertEquals("😀", string.getDataAsString());
-   }
 
-   @Test
-   public void testNewStringBuilder()
-   {
-      assertEquals(0, CDRBuffer.newStringBuilder(0).length());
-      assertEquals(1, CDRBuffer.newStringBuilder(-5).capacity());
-      assertEquals(32, CDRBuffer.newStringBuilder(32).capacity());
-      StringBuilder content = CDRBuffer.newStringBuilder("défaut 😀");
-      assertEquals("défaut 😀", content.toString());
-      assertEquals("défaut 😀".length() + 16, content.capacity());
-
-      // Generated messages start with empty strings, or their default values
       assertEquals("", new std_msgs.Header().getFrameIdAsString());
       assertEquals("John Doe", new jros2_example_interfaces.TestMsg().getFullNameAsString());
    }

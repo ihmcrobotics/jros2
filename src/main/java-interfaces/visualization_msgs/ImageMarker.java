@@ -119,7 +119,7 @@ public class ImageMarker implements ROS2Message<ImageMarker>, ROS2Message.WithHe
    public ImageMarker()
    {
       header_ = new std_msgs.Header();
-      ns_ = CDRBuffer.newStringBuilder(16);
+      ns_ = new StringBuilder(16);
       position_ = new geometry_msgs.Point();
       outline_color_ = new std_msgs.ColorRGBA();
       fill_color_ = new std_msgs.ColorRGBA();
@@ -336,57 +336,50 @@ public class ImageMarker implements ROS2Message<ImageMarker>, ROS2Message.WithHe
       return outline_colors_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"ImageMarker {", "CIRCLE=", "LINE_STRIP=", "LINE_LIST=", "POLYGON=", "POINTS=", "ADD=", "REMOVE=", "header_=", "ns_=", "id_=", "type_=", "action_=", "position_=", "scale_=", "outline_color_=", "filled_=", "fill_color_=", "lifetime_=", "points_=", "outline_colors_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("ImageMarker {");
+      builder.append("CIRCLE=");
       builder.append(CIRCLE);
-      builder.append(toStringLabels[2]);
+      builder.append("LINE_STRIP=");
       builder.append(LINE_STRIP);
-      builder.append(toStringLabels[3]);
+      builder.append("LINE_LIST=");
       builder.append(LINE_LIST);
-      builder.append(toStringLabels[4]);
+      builder.append("POLYGON=");
       builder.append(POLYGON);
-      builder.append(toStringLabels[5]);
+      builder.append("POINTS=");
       builder.append(POINTS);
-      builder.append(toStringLabels[6]);
+      builder.append("ADD=");
       builder.append(ADD);
-      builder.append(toStringLabels[7]);
+      builder.append("REMOVE=");
       builder.append(REMOVE);
-      builder.append(toStringLabels[8]);
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[9]);
+      builder.append("ns_=");
       builder.append(ns_.toString());
-      builder.append(toStringLabels[10]);
+      builder.append("id_=");
       builder.append(id_);
-      builder.append(toStringLabels[11]);
+      builder.append("type_=");
       builder.append(type_);
-      builder.append(toStringLabels[12]);
+      builder.append("action_=");
       builder.append(action_);
-      builder.append(toStringLabels[13]);
+      builder.append("position_=");
       builder.append(position_);
-      builder.append(toStringLabels[14]);
+      builder.append("scale_=");
       builder.append(scale_);
-      builder.append(toStringLabels[15]);
+      builder.append("outline_color_=");
       builder.append(outline_color_);
-      builder.append(toStringLabels[16]);
+      builder.append("filled_=");
       builder.append(filled_);
-      builder.append(toStringLabels[17]);
+      builder.append("fill_color_=");
       builder.append(fill_color_);
-      builder.append(toStringLabels[18]);
+      builder.append("lifetime_=");
       builder.append(lifetime_);
-      builder.append(toStringLabels[19]);
+      builder.append("points_=");
       builder.append(points_);
-      builder.append(toStringLabels[20]);
+      builder.append("outline_colors_=");
       builder.append(outline_colors_);
 
       builder.append('}');

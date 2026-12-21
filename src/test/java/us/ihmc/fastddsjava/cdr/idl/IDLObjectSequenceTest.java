@@ -383,4 +383,15 @@ public class IDLObjectSequenceTest
       assertThrows(IllegalArgumentException.class, () -> bounded.set(source));
       assertEquals(1, bounded.size());
    }
+
+   @Test
+   public void testEmptyAndOutOfBoundsRemoveAndGetLastThrow()
+   {
+      IDLObjectSequence<TestIDLMsg> sequence = new IDLObjectSequence<>(TestIDLMsg.class);
+      assertThrows(IndexOutOfBoundsException.class, sequence::getLast);
+      assertThrows(IndexOutOfBoundsException.class, sequence::removeLast);
+      assertThrows(IndexOutOfBoundsException.class, () -> sequence.remove(-1));
+      assertThrows(IndexOutOfBoundsException.class, () -> sequence.remove(0));
+      assertThrows(IllegalArgumentException.class, () -> new IDLObjectSequence<>(-1, TestIDLMsg.class));
+   }
 }

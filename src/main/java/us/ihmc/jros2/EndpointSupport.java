@@ -121,15 +121,18 @@ final class EndpointSupport
       void awaitIdle()
       {
          waiter = Thread.currentThread();
+         boolean interrupted = false;
          try
          {
             long warnAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             while (users.get() != 0)
             {
                LockSupport.parkNanos(this, TimeUnit.MILLISECONDS.toNanos(1));
+               // parkNanos() returns immediately when interrupted: clear and restore on exit to avoid busy-spinning.
+               interrupted |= Thread.interrupted();
                if (System.nanoTime() - warnAt > 0)
                {
-                  jros2.getLogger().warning(HotPathText.stillWaitingForNativeCall());
+                  jros2.getLogger().warning("Still waiting for an in-flight native call to finish before releasing an endpoint");
                   warnAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
                }
             }
@@ -137,6 +140,10 @@ final class EndpointSupport
          finally
          {
             waiter = null;
+            if (interrupted)
+            {
+               Thread.currentThread().interrupt();
+            }
          }
       }
    }
@@ -214,8 +221,7 @@ final class EndpointSupport
    static final int TAKE = 1;
 
    /**
-    * Logs a failed Fast-DDS call at most once per rate-limiter interval. The operation is a constant rather than a text so
-    * that the hot-path classes that call this contain no string literals (see {@link HotPathText}).
+    * Logs a failed Fast-DDS call at most once per rate-limiter interval.
     *
     * @param operation {@link #WRITE} or {@link #TAKE}
     */
@@ -267,7 +273,7 @@ final class EndpointSupport
       {
          if (capacity < 1)
          {
-            throw new IllegalArgumentException(HotPathText.capacityTooSmall(capacity));
+            throw new IllegalArgumentException("capacity must be at least 1: " + capacity);
          }
          this.capacity = capacity;
          sequences = new AtomicLongArray(capacity);

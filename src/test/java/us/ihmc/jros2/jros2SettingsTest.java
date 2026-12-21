@@ -559,6 +559,56 @@ public class jros2SettingsTest
       assertTrue(instance.hasInterfaceWhitelist());
    }
 
+   @Test
+   public void testFallbackValuesForInvalidSystemEnvAndCompatibilitySettings(@TempDir Path directory) throws IOException
+   {
+      jros2SettingsDefault defaults = new jros2SettingsDefault();
+
+      jros2SettingsProp properties = new jros2SettingsProp();
+      assertEquals("System Properties", properties.getSourceName());
+      assertFalse(properties.hasROSDomainId());
+      assertFalse(properties.hasInterfaceWhitelist());
+      assertEquals(defaults.rosDomainId(), properties.rosDomainId());
+      assertArrayEquals(defaults.interfaceWhitelist(), properties.interfaceWhitelist());
+      System.setProperty(jros2SettingsProp.DOMAIN_ID_KEY, "forty-two");
+      assertTrue(properties.hasROSDomainId());
+      assertEquals(defaults.rosDomainId(), properties.rosDomainId());
+
+      jros2SettingsEnv environment = new jros2SettingsEnv(Map.of(jros2SettingsEnv.DOMAIN_ID_KEY, "not a number"));
+      assertEquals("Environment Variables", environment.getSourceName());
+      assertTrue(environment.hasROSDomainId());
+      assertEquals(defaults.rosDomainId(), environment.rosDomainId());
+      assertFalse(environment.hasInterfaceWhitelist());
+      assertArrayEquals(defaults.interfaceWhitelist(), environment.interfaceWhitelist());
+      assertFalse(environment.hasIntraprocessDelivery());
+      assertEquals(defaults.intraprocessDelivery(), environment.intraprocessDelivery());
+
+      Path compatibility = directory.resolve("IHMCNetworkParameters.ini");
+      Files.writeString(compatibility, "RTPSDomainID=abc\n");
+      Path file = directory.resolve(".ihmc").resolve("jros2.properties");
+      jros2SettingsFile settings = new jros2SettingsFile(file, compatibility);
+      assertTrue(Files.isRegularFile(file));
+      assertEquals(file.toFile().getAbsolutePath(), settings.getSourceName());
+      assertTrue(settings.hasROSDomainId());
+      assertEquals(defaults.rosDomainId(), settings.rosDomainId());
+   }
+
+   @Test
+   public void testPartialPropertiesFileWithOnlyNewerKeysIsNotDeleted(@TempDir Path tempDir) throws IOException
+   {
+      Path propertiesPath = tempDir.resolve("jros2.properties");
+      Path compatibilityPath = tempDir.resolve("IHMCNetworkParameters.ini");
+      String content = "jros2.ros.distro=jazzy\njros2.graph.compatibility=IRON_PLUS\n";
+      Files.writeString(propertiesPath, content);
+
+      jros2SettingsFile fileSettings = new jros2SettingsFile(propertiesPath, compatibilityPath);
+      assertFalse(fileSettings.hasROSDomainId(), "absent domain ID must not claim presence");
+      assertFalse(fileSettings.hasIntraprocessDelivery(), "absent intraprocess key must not claim presence");
+      assertEquals("jazzy", fileSettings.rawSetting(jros2Settings.Key.ROS_DISTRO));
+      assertEquals("IRON_PLUS", fileSettings.rawSetting(jros2Settings.Key.GRAPH_COMPATIBILITY));
+      assertEquals(content, Files.readString(propertiesPath), "partial properties file must not be deleted or overwritten");
+   }
+
    // Helper method to write properties file
    private void writePropertiesFile(Path path, int domainId, boolean intraprocess, String[] interfaceWhitelist) throws IOException
    {

@@ -133,7 +133,7 @@ public class IDLBoolSequence extends IDLSequence<IDLBoolSequence> implements Ite
       int size = buffer.position();
       if (index < 0 || index >= size)
       {
-         throw IDLSequenceErrors.indexOutOfBounds(index, size);
+         throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size);
       }
       boolean value = buffer.get(index);
       buffer.put(index, buffer, index + 1, size - index - 1);
@@ -245,7 +245,7 @@ public class IDLBoolSequence extends IDLSequence<IDLBoolSequence> implements Ite
          byte value = array[offset + i];
          if (value != 0 && value != 1)
          {
-            throw IDLSequenceErrors.unexpectedBoolean(value, i);
+            throw new CDRDeserializationException("Unexpected boolean value " + (value & 0xFF) + " at sequence index " + i + ", expected 0 or 1");
          }
       }
       buffer.position(size);

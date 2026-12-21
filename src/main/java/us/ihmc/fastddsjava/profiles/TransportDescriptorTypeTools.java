@@ -1,6 +1,7 @@
 package us.ihmc.fastddsjava.profiles;
 
 import us.ihmc.fastddsjava.fastddsjavaException;
+import us.ihmc.fastddsjava.library.fastddsjavaNativeLibrary;
 import us.ihmc.fastddsjava.profiles.gen.ThreadSettingsType;
 import us.ihmc.fastddsjava.profiles.gen.TransportDescriptorListType;
 import us.ihmc.fastddsjava.profiles.gen.TransportDescriptorType;
@@ -16,7 +17,6 @@ import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -302,17 +302,21 @@ public final class TransportDescriptorTypeTools
       // Custom transports with optional whitelist
       if (hasCustomTransports)
       {
+         TransportDescriptorType[] result = customTransports.clone();
          if (hasWhitelist)
          {
-            for (TransportDescriptorType transport : customTransports)
+            String whitelistKey = String.join(",", interfaceWhitelist);
+            for (int i = 0; i < result.length; ++i)
             {
-               if (!transport.getType().equals("SHM"))
+               TransportDescriptorType transport = result[i];
+               if (!"SHM".equals(transport.getType()))
                {
-                  setInterfacesWhitelist(transport, interfaceWhitelist);
+                  // Clone so cached or caller-owned descriptors are never mutated in place.
+                  result[i] = deriveWhitelistedVariant(transport, whitelistKey, interfaceWhitelist);
                }
             }
          }
-         return customTransports.clone();
+         return result;
       }
 
       // Whitelist without custom transports - one UDPv4 with the whitelist, plus SHM
@@ -349,9 +353,11 @@ public final class TransportDescriptorTypeTools
       synchronized (loadedTransportIds)
       {
          TransportDescriptorListType newTransports = new TransportDescriptorListType();
+         java.util.Set<String> pendingIds = new java.util.HashSet<>();
          for (TransportDescriptorType transport : transports)
          {
-            if (!loadedTransportIds.contains(transport.getTransportId()) && !newTransports.getTransportDescriptor().contains(transport))
+            String id = transport.getTransportId();
+            if (!loadedTransportIds.contains(id) && pendingIds.add(id))
             {
                newTransports.getTransportDescriptor().add(transport);
             }
@@ -478,12 +484,29 @@ public final class TransportDescriptorTypeTools
       return copy;
    }
 
+   private static TransportDescriptorType deriveWhitelistedVariant(TransportDescriptorType base, String whitelistKey, String[] interfaceWhitelist)
+   {
+      String cacheKey = base.getTransportId() + "|wl=" + whitelistKey;
+      synchronized (variantCache)
+      {
+         TransportDescriptorType cached = variantCache.get(cacheKey);
+         if (cached != null)
+         {
+            return cached;
+         }
+         TransportDescriptorType copy = copyOf(base, base.getTransportId() + "_wl" + transportIdCounter.getAndIncrement());
+         setInterfacesWhitelist(copy, interfaceWhitelist);
+         variantCache.put(cacheKey, copy);
+         return copy;
+      }
+   }
+
    /**
     * @return whether the current JVM is Android's runtime
     */
    public static boolean isAndroid()
    {
-      return System.getProperty("java.vendor", "").toLowerCase(Locale.ROOT).contains("android");
+      return fastddsjavaNativeLibrary.isAndroid();
    }
 
    /**
@@ -630,7 +653,11 @@ public final class TransportDescriptorTypeTools
    private static void findIPsInCIDR(InetAddress networkAddress, int prefixLength, List<String> result) throws SocketException
    {
       byte[] networkBytes = networkAddress.getAddress();
-      int mask = 0xffffffff << (32 - prefixLength);
+      if (networkBytes.length != 4)
+      {
+         throw new IllegalArgumentException("Only IPv4 CIDR ranges are supported: " + networkAddress.getHostAddress() + "/" + prefixLength);
+      }
+      int mask = prefixLength == 0 ? 0 : (0xffffffff << (32 - prefixLength));
       byte[] maskBytes = {(byte) (mask >>> 24), (byte) (mask >>> 16), (byte) (mask >>> 8), (byte) mask};
 
       Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();

@@ -131,25 +131,18 @@ public class BoolTest implements ROS2Message<BoolTest>
       this.bool_4_ = bool_4_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"BoolTest {", "bool_1_=", "bool_2_=", "bool_3_=", "bool_4_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("BoolTest {");
+      builder.append("bool_1_=");
       builder.append(bool_1_);
-      builder.append(toStringLabels[2]);
+      builder.append("bool_2_=");
       builder.append(bool_2_);
-      builder.append(toStringLabels[3]);
+      builder.append("bool_3_=");
       builder.append(bool_3_);
-      builder.append(toStringLabels[4]);
+      builder.append("bool_4_=");
       builder.append(bool_4_);
 
       builder.append('}');

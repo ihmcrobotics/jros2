@@ -67,7 +67,7 @@ public class ParameterEvent implements ROS2Message<ParameterEvent>
    public ParameterEvent()
    {
       stamp_ = new builtin_interfaces.Time();
-      node_ = CDRBuffer.newStringBuilder(16);
+      node_ = new StringBuilder(16);
       new_parameters_ = new IDLObjectSequence<rcl_interfaces.Parameter>(rcl_interfaces.Parameter.class);
       changed_parameters_ = new IDLObjectSequence<rcl_interfaces.Parameter>(rcl_interfaces.Parameter.class);
       deleted_parameters_ = new IDLObjectSequence<rcl_interfaces.Parameter>(rcl_interfaces.Parameter.class);
@@ -184,27 +184,20 @@ public class ParameterEvent implements ROS2Message<ParameterEvent>
       return deleted_parameters_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"ParameterEvent {", "stamp_=", "node_=", "new_parameters_=", "changed_parameters_=", "deleted_parameters_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("ParameterEvent {");
+      builder.append("stamp_=");
       builder.append(stamp_);
-      builder.append(toStringLabels[2]);
+      builder.append("node_=");
       builder.append(node_.toString());
-      builder.append(toStringLabels[3]);
+      builder.append("new_parameters_=");
       builder.append(new_parameters_);
-      builder.append(toStringLabels[4]);
+      builder.append("changed_parameters_=");
       builder.append(changed_parameters_);
-      builder.append(toStringLabels[5]);
+      builder.append("deleted_parameters_=");
       builder.append(deleted_parameters_);
 
       builder.append('}');

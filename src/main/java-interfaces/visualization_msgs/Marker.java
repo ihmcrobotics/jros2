@@ -213,18 +213,18 @@ public class Marker implements ROS2Message<Marker>, ROS2Message.WithHeader
    public Marker()
    {
       header_ = new std_msgs.Header();
-      ns_ = CDRBuffer.newStringBuilder(16);
+      ns_ = new StringBuilder(16);
       pose_ = new geometry_msgs.Pose();
       scale_ = new geometry_msgs.Vector3();
       color_ = new std_msgs.ColorRGBA();
       lifetime_ = new builtin_interfaces.Duration();
       points_ = new IDLObjectSequence<geometry_msgs.Point>(geometry_msgs.Point.class);
       colors_ = new IDLObjectSequence<std_msgs.ColorRGBA>(std_msgs.ColorRGBA.class);
-      texture_resource_ = CDRBuffer.newStringBuilder(16);
+      texture_resource_ = new StringBuilder(16);
       texture_ = new sensor_msgs.CompressedImage();
       uv_coordinates_ = new IDLObjectSequence<visualization_msgs.UVCoordinate>(visualization_msgs.UVCoordinate.class);
-      text_ = CDRBuffer.newStringBuilder(16);
-      mesh_resource_ = CDRBuffer.newStringBuilder(16);
+      text_ = new StringBuilder(16);
+      mesh_resource_ = new StringBuilder(16);
       mesh_file_ = new visualization_msgs.MeshFile();
    }
 
@@ -583,87 +583,80 @@ public class Marker implements ROS2Message<Marker>, ROS2Message.WithHeader
       this.mesh_use_embedded_materials_ = mesh_use_embedded_materials_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"Marker {", "ARROW=", "CUBE=", "SPHERE=", "CYLINDER=", "LINE_STRIP=", "LINE_LIST=", "CUBE_LIST=", "SPHERE_LIST=", "POINTS=", "TEXT_VIEW_FACING=", "MESH_RESOURCE=", "TRIANGLE_LIST=", "ADD=", "MODIFY=", "DELETE=", "DELETEALL=", "header_=", "ns_=", "id_=", "type_=", "action_=", "pose_=", "scale_=", "color_=", "lifetime_=", "frame_locked_=", "points_=", "colors_=", "texture_resource_=", "texture_=", "uv_coordinates_=", "text_=", "mesh_resource_=", "mesh_file_=", "mesh_use_embedded_materials_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("Marker {");
+      builder.append("ARROW=");
       builder.append(ARROW);
-      builder.append(toStringLabels[2]);
+      builder.append("CUBE=");
       builder.append(CUBE);
-      builder.append(toStringLabels[3]);
+      builder.append("SPHERE=");
       builder.append(SPHERE);
-      builder.append(toStringLabels[4]);
+      builder.append("CYLINDER=");
       builder.append(CYLINDER);
-      builder.append(toStringLabels[5]);
+      builder.append("LINE_STRIP=");
       builder.append(LINE_STRIP);
-      builder.append(toStringLabels[6]);
+      builder.append("LINE_LIST=");
       builder.append(LINE_LIST);
-      builder.append(toStringLabels[7]);
+      builder.append("CUBE_LIST=");
       builder.append(CUBE_LIST);
-      builder.append(toStringLabels[8]);
+      builder.append("SPHERE_LIST=");
       builder.append(SPHERE_LIST);
-      builder.append(toStringLabels[9]);
+      builder.append("POINTS=");
       builder.append(POINTS);
-      builder.append(toStringLabels[10]);
+      builder.append("TEXT_VIEW_FACING=");
       builder.append(TEXT_VIEW_FACING);
-      builder.append(toStringLabels[11]);
+      builder.append("MESH_RESOURCE=");
       builder.append(MESH_RESOURCE);
-      builder.append(toStringLabels[12]);
+      builder.append("TRIANGLE_LIST=");
       builder.append(TRIANGLE_LIST);
-      builder.append(toStringLabels[13]);
+      builder.append("ADD=");
       builder.append(ADD);
-      builder.append(toStringLabels[14]);
+      builder.append("MODIFY=");
       builder.append(MODIFY);
-      builder.append(toStringLabels[15]);
+      builder.append("DELETE=");
       builder.append(DELETE);
-      builder.append(toStringLabels[16]);
+      builder.append("DELETEALL=");
       builder.append(DELETEALL);
-      builder.append(toStringLabels[17]);
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[18]);
+      builder.append("ns_=");
       builder.append(ns_.toString());
-      builder.append(toStringLabels[19]);
+      builder.append("id_=");
       builder.append(id_);
-      builder.append(toStringLabels[20]);
+      builder.append("type_=");
       builder.append(type_);
-      builder.append(toStringLabels[21]);
+      builder.append("action_=");
       builder.append(action_);
-      builder.append(toStringLabels[22]);
+      builder.append("pose_=");
       builder.append(pose_);
-      builder.append(toStringLabels[23]);
+      builder.append("scale_=");
       builder.append(scale_);
-      builder.append(toStringLabels[24]);
+      builder.append("color_=");
       builder.append(color_);
-      builder.append(toStringLabels[25]);
+      builder.append("lifetime_=");
       builder.append(lifetime_);
-      builder.append(toStringLabels[26]);
+      builder.append("frame_locked_=");
       builder.append(frame_locked_);
-      builder.append(toStringLabels[27]);
+      builder.append("points_=");
       builder.append(points_);
-      builder.append(toStringLabels[28]);
+      builder.append("colors_=");
       builder.append(colors_);
-      builder.append(toStringLabels[29]);
+      builder.append("texture_resource_=");
       builder.append(texture_resource_.toString());
-      builder.append(toStringLabels[30]);
+      builder.append("texture_=");
       builder.append(texture_);
-      builder.append(toStringLabels[31]);
+      builder.append("uv_coordinates_=");
       builder.append(uv_coordinates_);
-      builder.append(toStringLabels[32]);
+      builder.append("text_=");
       builder.append(text_.toString());
-      builder.append(toStringLabels[33]);
+      builder.append("mesh_resource_=");
       builder.append(mesh_resource_.toString());
-      builder.append(toStringLabels[34]);
+      builder.append("mesh_file_=");
       builder.append(mesh_file_);
-      builder.append(toStringLabels[35]);
+      builder.append("mesh_use_embedded_materials_=");
       builder.append(mesh_use_embedded_materials_);
 
       builder.append('}');

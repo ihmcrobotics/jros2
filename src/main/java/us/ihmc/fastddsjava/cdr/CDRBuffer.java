@@ -45,9 +45,7 @@ import static us.ihmc.fastddsjava.natives.fastddsjava.*;
  *    terminator, as produced by rmw_fastrtps.</li>
  * </ul>
  * All read and write methods are allocation-free once the buffer (and any destination {@link StringBuilder}) has grown to
- * its working size; only growing allocates, and error paths that throw. Destination builders created with
- * {@link #newStringBuilder(int)} (as generated messages and IDL string sequences do) also never allocate for the first
- * non-Latin-1 character they receive.
+ * its working size; only growing allocates, and error paths that throw.
  *
  * @see <a href="https://www.omg.org/spec/DDSI-RTPS/2.3/PDF">DDS-RTPS 2.3 Specification</a>
  * @see <a href="https://www.omg.org/spec/CORBA/3.3/Interoperability/PDF">CORBA 3.3 Interoperability Specification</a>
@@ -65,43 +63,10 @@ public final class CDRBuffer
    private static final byte UTF8_UNPAIRED_SURROGATE_REPLACEMENT = '?';
    /** Substitute written for an unpaired UTF-16 surrogate in a wide string, and decoded for invalid UTF-8. */
    private static final char REPLACEMENT_CHARACTER = (char) 0xFFFD;
-   /** A character outside Latin-1: appending it switches a JDK StringBuilder to two bytes per character for good. */
-   private static final char UTF16_CODER_CHARACTER = (char) 0x0100;
    /** The longest string, in characters, that {@link #writeString(StringBuilder)} tries to copy through {@link #asciiScratch}. */
    private static final int ASCII_SCRATCH_LENGTH = 1024;
    private static final int LITTLE_ENDIAN_VIEW = 0;
    private static final int BIG_ENDIAN_VIEW = 1;
-
-   // What is read, for error messages: codes of CDRBufferErrors, which holds their names. This class has no string
-   // constant at all and every exception message is built in CDRBufferErrors: HotSpot creates the string literals of a
-   // class that are not resolved yet on the thread that first requests a C2 compilation of one of its methods.
-   private static final int ENCAPSULATION_HEADER = CDRBufferErrors.ENCAPSULATION_HEADER;
-   private static final int OCTET = CDRBufferErrors.OCTET;
-   private static final int INT16 = CDRBufferErrors.INT16;
-   private static final int INT32 = CDRBufferErrors.INT32;
-   private static final int INT64 = CDRBufferErrors.INT64;
-   private static final int FLOAT32 = CDRBufferErrors.FLOAT32;
-   private static final int FLOAT64 = CDRBufferErrors.FLOAT64;
-   private static final int BOOLEAN = CDRBufferErrors.BOOLEAN;
-   private static final int STRING = CDRBufferErrors.STRING;
-   private static final int WSTRING = CDRBufferErrors.WSTRING;
-   private static final int SEQUENCE = CDRBufferErrors.SEQUENCE;
-   private static final int OCTET_ARRAY = CDRBufferErrors.OCTET_ARRAY;
-   private static final int BOOLEAN_ARRAY = CDRBufferErrors.BOOLEAN_ARRAY;
-   private static final int CHAR_ARRAY = CDRBufferErrors.CHAR_ARRAY;
-   private static final int INT16_ARRAY = CDRBufferErrors.INT16_ARRAY;
-   private static final int UINT16_ARRAY = CDRBufferErrors.UINT16_ARRAY;
-   private static final int INT32_ARRAY = CDRBufferErrors.INT32_ARRAY;
-   private static final int INT64_ARRAY = CDRBufferErrors.INT64_ARRAY;
-   private static final int FLOAT32_ARRAY = CDRBufferErrors.FLOAT32_ARRAY;
-   private static final int FLOAT64_ARRAY = CDRBufferErrors.FLOAT64_ARRAY;
-   private static final int ALIGNMENT_PADDING = CDRBufferErrors.ALIGNMENT_PADDING;
-
-   static
-   {
-      // Now, during setup, rather than on a hot thread when C2 first compiles a JDK method of the read/write path
-      JdkPreparation.prepare();
-   }
 
    private ByteBuffer buffer;
 
@@ -151,7 +116,7 @@ public final class CDRBuffer
    {
       if (capacity < 0)
       {
-         throw CDRBufferErrors.negativeCapacity(capacity);
+         throw new IllegalArgumentException("CDRBuffer capacity cannot be negative: " + capacity);
       }
 
       long requiredCapacity = (long) buffer.position() + capacity;
@@ -160,7 +125,7 @@ public final class CDRBuffer
       {
          if (requiredCapacity > MAX_CAPACITY)
          {
-            throw CDRBufferErrors.cannotGrow(requiredCapacity);
+            throw new IllegalArgumentException("CDRBuffer cannot grow to " + requiredCapacity + " bytes");
          }
 
          int oldPosition = buffer.position();
@@ -213,7 +178,7 @@ public final class CDRBuffer
    {
       if (payloadSizeBytes < 0 || payloadSizeBytes > buffer.capacity())
       {
-         throw CDRBufferErrors.payloadSizeOutsideCapacity(payloadSizeBytes, buffer.capacity());
+         throw new IllegalArgumentException("Payload size " + payloadSizeBytes + " is outside the buffer capacity " + buffer.capacity());
       }
 
       buffer.limit(payloadSizeBytes);
@@ -230,7 +195,7 @@ public final class CDRBuffer
 
    public void readPayloadHeader()
    {
-      requireReadable(4, ENCAPSULATION_HEADER);
+      requireReadable(4, "encapsulation header");
       buffer.order(ByteOrder.BIG_ENDIAN); // BE for reading header
       // RepresentationIdentifier (encapsulation)
       short encapsulation = buffer.getShort();
@@ -247,7 +212,7 @@ public final class CDRBuffer
 
    public byte readByte()
    {
-      requireReadable(1, OCTET);
+      requireReadable(1, "octet");
       return buffer.get();
    }
 
@@ -292,7 +257,7 @@ public final class CDRBuffer
 
    public short readShort()
    {
-      alignForRead(2, 2, INT16);
+      alignForRead(2, 2, "int16");
       return buffer.getShort();
    }
 
@@ -316,7 +281,7 @@ public final class CDRBuffer
 
    public int readInt()
    {
-      alignForRead(4, 4, INT32);
+      alignForRead(4, 4, "int32");
       return buffer.getInt();
    }
 
@@ -328,7 +293,7 @@ public final class CDRBuffer
 
    public long readLong()
    {
-      alignForRead(8, 8, INT64);
+      alignForRead(8, 8, "int64");
       return buffer.getLong();
    }
 
@@ -340,7 +305,7 @@ public final class CDRBuffer
 
    public float readFloat()
    {
-      alignForRead(4, 4, FLOAT32);
+      alignForRead(4, 4, "float32");
       return buffer.getFloat();
    }
 
@@ -352,7 +317,7 @@ public final class CDRBuffer
 
    public double readDouble()
    {
-      alignForRead(8, 8, FLOAT64);
+      alignForRead(8, 8, "float64");
       return buffer.getDouble();
    }
 
@@ -369,7 +334,7 @@ public final class CDRBuffer
     */
    public boolean readBoolean()
    {
-      requireReadable(1, BOOLEAN);
+      requireReadable(1, "boolean");
       return toBoolean(buffer.get());
    }
 
@@ -395,42 +360,6 @@ public final class CDRBuffer
    }
 
    // ========== Strings ==========
-
-   /**
-    * Creates an empty {@link StringBuilder} for CDR string content (message string fields, sequence elements, read
-    * destinations) that never allocates while its length stays within {@code capacity}, whatever characters it holds.
-    * <p>
-    * A {@code new StringBuilder(capacity)} of the JDK (compact strings) stores Latin-1 content in one byte per character
-    * and reallocates its storage the first time a character above U+00FF is appended, even below its capacity. Such a
-    * builder that only ever held ASCII would allocate on the first received string with, e.g., a {@code '€'}. The builder
-    * returned here is switched to two bytes per character once, at creation, so that afterward only growing beyond its
-    * capacity allocates. (On Android, StringBuilder always stores two bytes per character.)
-    * </p>
-    *
-    * @param capacity the initial capacity in UTF-16 code units
-    * @return a new, empty builder
-    */
-   public static StringBuilder newStringBuilder(int capacity)
-   {
-      StringBuilder builder = new StringBuilder(Math.max(capacity, 1));
-      builder.append(UTF16_CODER_CHARACTER);
-      builder.setLength(0);
-      return builder;
-   }
-
-   /**
-    * Creates a {@link StringBuilder} like {@link #newStringBuilder(int)} that holds {@code content}, with the capacity of
-    * {@code new StringBuilder(content)}.
-    *
-    * @param content the initial content
-    * @return a new builder holding {@code content}
-    */
-   public static StringBuilder newStringBuilder(CharSequence content)
-   {
-      StringBuilder builder = newStringBuilder(content.length() + 16);
-      builder.append(content);
-      return builder;
-   }
 
    /**
     * Returns the number of bytes {@code value} occupies when encoded as UTF-8, not including the NUL terminator.
@@ -476,7 +405,7 @@ public final class CDRBuffer
 
          if (c == '\0' && rejectNul)
          {
-            throw CDRBufferErrors.nulCharacter(i);
+            throw new IllegalArgumentException("The string contains null characters (index " + i + "); ROS 2 strings cannot contain NUL");
          }
 
          if (c >= 0x80)
@@ -499,7 +428,7 @@ public final class CDRBuffer
 
       if (utf8Length > MAX_CAPACITY)
       {
-         throw CDRBufferErrors.stringTooLong(utf8Length);
+         throw new IllegalArgumentException("String is too long to be encoded: " + utf8Length + " UTF-8 bytes");
       }
 
       return (int) utf8Length;
@@ -519,15 +448,15 @@ public final class CDRBuffer
    {
       if (destination == null)
       {
-         throw CDRBufferErrors.nullDestination(false);
+         throw new NullPointerException("CDRBuffer.readString destination StringBuilder is null");
       }
 
-      int length = readLength(STRING);
+      int length = readLength("string");
 
       if (length == 0 || buffer.remaining() < length)
       {
          destination.setLength(0);
-         requireReadable(length, STRING); // throws if the payload is too short
+         requireReadable(length, "string"); // throws if the payload is too short
          return;
       }
 
@@ -618,7 +547,7 @@ public final class CDRBuffer
       int utf8Length = utf8Length(value, asciiLength, true);
       if (utf8Length > MAX_CAPACITY - 16)
       {
-         throw CDRBufferErrors.stringTooLong(utf8Length);
+         throw new IllegalArgumentException("String is too long to be encoded: " + utf8Length + " UTF-8 bytes");
       }
 
       alignForWrite(4, 4 + utf8Length + 1);
@@ -680,13 +609,14 @@ public final class CDRBuffer
    {
       if (destination == null)
       {
-         throw CDRBufferErrors.nullDestination(true);
+         throw new NullPointerException("CDRBuffer.readWString destination StringBuilder is null");
       }
 
-      int charLength = readLength(WSTRING);
+      int charLength = readLength("wstring");
       if ((long) charLength * 4 > buffer.remaining())
       {
-         throw CDRBufferErrors.wideStringExceedsPayload(charLength, buffer.remaining(), buffer.position());
+         throw new CDRDeserializationException("wstring length " + charLength + " (x4 bytes) exceeds the " + buffer.remaining()
+                                               + " bytes remaining at position " + buffer.position());
       }
 
       // Clear the destination and read all characters into it
@@ -696,7 +626,7 @@ public final class CDRBuffer
          int wchar = buffer.getInt(); // already 4-byte aligned after the length
          if ((wchar & 0xFFFF0000) != 0)
          {
-            throw CDRBufferErrors.wideCharacterTooLarge(wchar);
+            throw new CDRDeserializationException("wstring character value " + Integer.toUnsignedString(wchar) + " exceeds the maximum value 0xFFFF");
          }
          destination.append((char) wchar);
       }
@@ -714,7 +644,7 @@ public final class CDRBuffer
       int charLength = value.length();
       if (charLength > (MAX_CAPACITY - 16) / 4)
       {
-         throw CDRBufferErrors.wideStringTooLong(charLength);
+         throw new IllegalArgumentException("Wide string is too long to be encoded: " + charLength + " code units");
       }
 
       alignForWrite(4, 4 + 4 * charLength);
@@ -757,7 +687,7 @@ public final class CDRBuffer
    {
       if (length < 0)
       {
-         throw CDRBufferErrors.negativeSequenceLength(length);
+         throw new IllegalArgumentException("Sequence length cannot be negative: " + length);
       }
       writeInt(length);
    }
@@ -774,11 +704,11 @@ public final class CDRBuffer
     */
    public int readSequenceLength(int minElementSizeBytes, int maxSize)
    {
-      int length = readLength(SEQUENCE);
+      int length = readLength("sequence");
 
       if (length > maxSize)
       {
-         throw CDRBufferErrors.sequenceExceedsBound(length, maxSize);
+         throw new CDRDeserializationException("sequence length " + length + " exceeds its upper bound " + maxSize);
       }
 
       if (length > 0)
@@ -788,7 +718,8 @@ public final class CDRBuffer
          int remaining = buffer.limit() - position;
          if (requiredBytes > remaining)
          {
-            throw CDRBufferErrors.sequenceExceedsPayload(length, requiredBytes, remaining, position);
+            throw new CDRDeserializationException("sequence length " + length + " needs at least " + requiredBytes + " bytes but only " + remaining
+                                                  + " remain at position " + position);
          }
       }
 
@@ -821,7 +752,7 @@ public final class CDRBuffer
    public void readByteArray(byte[] dst, int offset, int length)
    {
       checkRange(dst.length, offset, length);
-      requireReadable(length, OCTET_ARRAY);
+      requireReadable(length, "octet array");
       buffer.get(dst, offset, length);
    }
 
@@ -856,7 +787,7 @@ public final class CDRBuffer
    public void readBooleanArray(boolean[] dst, int offset, int length)
    {
       checkRange(dst.length, offset, length);
-      requireReadable(length, BOOLEAN_ARRAY);
+      requireReadable(length, "boolean array");
       for (int i = offset, end = offset + length; i < end; ++i)
       {
          dst[i] = toBoolean(buffer.get());
@@ -890,7 +821,7 @@ public final class CDRBuffer
    public void readCharArray(char[] dst, int offset, int length)
    {
       checkRange(dst.length, offset, length);
-      requireReadable(length, CHAR_ARRAY);
+      requireReadable(length, "char array");
       for (int i = offset, end = offset + length; i < end; ++i)
       {
          dst[i] = (char) (buffer.get() & 0xFF);
@@ -937,7 +868,7 @@ public final class CDRBuffer
       checkRange(dst.length, offset, length);
       if (length == 0)
          return;
-      alignForRead(2, checkedByteCount(length, 2), INT16_ARRAY);
+      alignForRead(2, checkedByteCount(length, 2), "int16 array");
       int position = buffer.position();
       if (position >= ORIGIN)
       {
@@ -984,7 +915,7 @@ public final class CDRBuffer
       checkRange(dst.length, offset, length);
       if (length == 0)
          return;
-      alignForRead(2, checkedByteCount(length, 2), UINT16_ARRAY);
+      alignForRead(2, checkedByteCount(length, 2), "uint16 array");
       for (int i = offset, end = offset + length; i < end; ++i)
       {
          dst[i] = buffer.getShort() & 0xFFFF;
@@ -1031,7 +962,7 @@ public final class CDRBuffer
       checkRange(dst.length, offset, length);
       if (length == 0)
          return;
-      alignForRead(4, checkedByteCount(length, 4), INT32_ARRAY);
+      alignForRead(4, checkedByteCount(length, 4), "int32 array");
       int position = buffer.position();
       if (position >= ORIGIN)
       {
@@ -1087,7 +1018,7 @@ public final class CDRBuffer
       checkRange(dst.length, offset, length);
       if (length == 0)
          return;
-      alignForRead(8, checkedByteCount(length, 8), INT64_ARRAY);
+      alignForRead(8, checkedByteCount(length, 8), "int64 array");
       int position = buffer.position();
       if (position >= ORIGIN)
       {
@@ -1143,7 +1074,7 @@ public final class CDRBuffer
       checkRange(dst.length, offset, length);
       if (length == 0)
          return;
-      alignForRead(4, checkedByteCount(length, 4), FLOAT32_ARRAY);
+      alignForRead(4, checkedByteCount(length, 4), "float32 array");
       int position = buffer.position();
       if (position >= ORIGIN)
       {
@@ -1199,7 +1130,7 @@ public final class CDRBuffer
       checkRange(dst.length, offset, length);
       if (length == 0)
          return;
-      alignForRead(8, checkedByteCount(length, 8), FLOAT64_ARRAY);
+      alignForRead(8, checkedByteCount(length, 8), "float64 array");
       int position = buffer.position();
       if (position >= ORIGIN)
       {
@@ -1226,7 +1157,7 @@ public final class CDRBuffer
     */
    public void alignBuffer(int byteBoundary)
    {
-      alignForRead(byteBoundary, 0, ALIGNMENT_PADDING);
+      alignForRead(byteBoundary, 0, "alignment padding");
    }
 
    public static int alignment(int currentAlignment, int bytes)
@@ -1240,7 +1171,7 @@ public final class CDRBuffer
       {
          case CDR_LE, PL_CDR_LE -> ByteOrder.LITTLE_ENDIAN;
          case CDR_BE, PL_CDR_BE -> ByteOrder.BIG_ENDIAN;
-         default -> throw CDRBufferErrors.unsupportedEncapsulation(encapsulation);
+         default -> throw new CDRDeserializationException("Unsupported encapsulation 0x" + Integer.toHexString(encapsulation & 0xFFFF));
       };
    }
 
@@ -1258,14 +1189,14 @@ public final class CDRBuffer
          return false;
       if (value == 1)
          return true;
-      throw CDRBufferErrors.unexpectedBoolean(value);
+      throw new CDRDeserializationException("Unexpected boolean value " + (value & 0xFF) + ", expected 0 or 1");
    }
 
    private static void checkRange(int arrayLength, int offset, int length)
    {
       if (offset < 0 || length < 0 || offset > arrayLength - length)
       {
-         throw CDRBufferErrors.outOfRange(offset, length, arrayLength);
+         throw new IndexOutOfBoundsException("offset " + offset + ", length " + length + ", array length " + arrayLength);
       }
    }
 
@@ -1274,7 +1205,7 @@ public final class CDRBuffer
       long byteCount = (long) length * elementSizeBytes;
       if (byteCount > MAX_CAPACITY)
       {
-         throw CDRBufferErrors.arrayTooLarge(length);
+         throw new IllegalArgumentException("Array of " + length + " elements is too large to be encoded");
       }
       return (int) byteCount;
    }
@@ -1297,7 +1228,7 @@ public final class CDRBuffer
       }
    }
 
-   private void alignForRead(int alignment, int byteCount, int what)
+   private void alignForRead(int alignment, int byteCount, String what)
    {
       int position = buffer.position();
       int pad = padding(position, alignment);
@@ -1311,7 +1242,7 @@ public final class CDRBuffer
       }
    }
 
-   private void requireReadable(int byteCount, int what)
+   private void requireReadable(int byteCount, String what)
    {
       if (buffer.remaining() < byteCount)
       {
@@ -1319,18 +1250,19 @@ public final class CDRBuffer
       }
    }
 
-   private CDRDeserializationException truncated(int what, long byteCount)
+   private CDRDeserializationException truncated(String what, long byteCount)
    {
-      return CDRBufferErrors.truncated(what, byteCount, buffer.remaining(), buffer.position());
+      return new CDRDeserializationException("Payload truncated: reading " + what + " needs " + byteCount + " bytes but only " + buffer.remaining()
+                                             + " remain at position " + buffer.position());
    }
 
    /** Reads a {@code uint32} length prefix, rejecting values that do not fit in a non-negative int. */
-   private int readLength(int what)
+   private int readLength(String what)
    {
       int length = readInt();
       if (length < 0)
       {
-         throw CDRBufferErrors.lengthTooLarge(what, length);
+         throw new CDRDeserializationException(what + " length " + Integer.toUnsignedString(length) + " is too large");
       }
       return length;
    }

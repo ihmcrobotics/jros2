@@ -136,8 +136,8 @@ public class BatteryState implements ROS2Message<BatteryState>, ROS2Message.With
       header_ = new std_msgs.Header();
       cell_voltage_ = new IDLFloatSequence();
       cell_temperature_ = new IDLFloatSequence();
-      location_ = CDRBuffer.newStringBuilder(16);
-      serial_number_ = CDRBuffer.newStringBuilder(16);
+      location_ = new StringBuilder(16);
+      serial_number_ = new StringBuilder(16);
    }
 
    public BatteryState(BatteryState from)
@@ -437,91 +437,84 @@ public class BatteryState implements ROS2Message<BatteryState>, ROS2Message.With
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"BatteryState {", "POWER_SUPPLY_STATUS_UNKNOWN=", "POWER_SUPPLY_STATUS_CHARGING=", "POWER_SUPPLY_STATUS_DISCHARGING=", "POWER_SUPPLY_STATUS_NOT_CHARGING=", "POWER_SUPPLY_STATUS_FULL=", "POWER_SUPPLY_HEALTH_UNKNOWN=", "POWER_SUPPLY_HEALTH_GOOD=", "POWER_SUPPLY_HEALTH_OVERHEAT=", "POWER_SUPPLY_HEALTH_DEAD=", "POWER_SUPPLY_HEALTH_OVERVOLTAGE=", "POWER_SUPPLY_HEALTH_UNSPEC_FAILURE=", "POWER_SUPPLY_HEALTH_COLD=", "POWER_SUPPLY_HEALTH_WATCHDOG_TIMER_EXPIRE=", "POWER_SUPPLY_HEALTH_SAFETY_TIMER_EXPIRE=", "POWER_SUPPLY_TECHNOLOGY_UNKNOWN=", "POWER_SUPPLY_TECHNOLOGY_NIMH=", "POWER_SUPPLY_TECHNOLOGY_LION=", "POWER_SUPPLY_TECHNOLOGY_LIPO=", "POWER_SUPPLY_TECHNOLOGY_LIFE=", "POWER_SUPPLY_TECHNOLOGY_NICD=", "POWER_SUPPLY_TECHNOLOGY_LIMN=", "header_=", "voltage_=", "temperature_=", "current_=", "charge_=", "capacity_=", "design_capacity_=", "percentage_=", "power_supply_status_=", "power_supply_health_=", "power_supply_technology_=", "present_=", "cell_voltage_=", "cell_temperature_=", "location_=", "serial_number_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("BatteryState {");
+      builder.append("POWER_SUPPLY_STATUS_UNKNOWN=");
       builder.append(POWER_SUPPLY_STATUS_UNKNOWN);
-      builder.append(toStringLabels[2]);
+      builder.append("POWER_SUPPLY_STATUS_CHARGING=");
       builder.append(POWER_SUPPLY_STATUS_CHARGING);
-      builder.append(toStringLabels[3]);
+      builder.append("POWER_SUPPLY_STATUS_DISCHARGING=");
       builder.append(POWER_SUPPLY_STATUS_DISCHARGING);
-      builder.append(toStringLabels[4]);
+      builder.append("POWER_SUPPLY_STATUS_NOT_CHARGING=");
       builder.append(POWER_SUPPLY_STATUS_NOT_CHARGING);
-      builder.append(toStringLabels[5]);
+      builder.append("POWER_SUPPLY_STATUS_FULL=");
       builder.append(POWER_SUPPLY_STATUS_FULL);
-      builder.append(toStringLabels[6]);
+      builder.append("POWER_SUPPLY_HEALTH_UNKNOWN=");
       builder.append(POWER_SUPPLY_HEALTH_UNKNOWN);
-      builder.append(toStringLabels[7]);
+      builder.append("POWER_SUPPLY_HEALTH_GOOD=");
       builder.append(POWER_SUPPLY_HEALTH_GOOD);
-      builder.append(toStringLabels[8]);
+      builder.append("POWER_SUPPLY_HEALTH_OVERHEAT=");
       builder.append(POWER_SUPPLY_HEALTH_OVERHEAT);
-      builder.append(toStringLabels[9]);
+      builder.append("POWER_SUPPLY_HEALTH_DEAD=");
       builder.append(POWER_SUPPLY_HEALTH_DEAD);
-      builder.append(toStringLabels[10]);
+      builder.append("POWER_SUPPLY_HEALTH_OVERVOLTAGE=");
       builder.append(POWER_SUPPLY_HEALTH_OVERVOLTAGE);
-      builder.append(toStringLabels[11]);
+      builder.append("POWER_SUPPLY_HEALTH_UNSPEC_FAILURE=");
       builder.append(POWER_SUPPLY_HEALTH_UNSPEC_FAILURE);
-      builder.append(toStringLabels[12]);
+      builder.append("POWER_SUPPLY_HEALTH_COLD=");
       builder.append(POWER_SUPPLY_HEALTH_COLD);
-      builder.append(toStringLabels[13]);
+      builder.append("POWER_SUPPLY_HEALTH_WATCHDOG_TIMER_EXPIRE=");
       builder.append(POWER_SUPPLY_HEALTH_WATCHDOG_TIMER_EXPIRE);
-      builder.append(toStringLabels[14]);
+      builder.append("POWER_SUPPLY_HEALTH_SAFETY_TIMER_EXPIRE=");
       builder.append(POWER_SUPPLY_HEALTH_SAFETY_TIMER_EXPIRE);
-      builder.append(toStringLabels[15]);
+      builder.append("POWER_SUPPLY_TECHNOLOGY_UNKNOWN=");
       builder.append(POWER_SUPPLY_TECHNOLOGY_UNKNOWN);
-      builder.append(toStringLabels[16]);
+      builder.append("POWER_SUPPLY_TECHNOLOGY_NIMH=");
       builder.append(POWER_SUPPLY_TECHNOLOGY_NIMH);
-      builder.append(toStringLabels[17]);
+      builder.append("POWER_SUPPLY_TECHNOLOGY_LION=");
       builder.append(POWER_SUPPLY_TECHNOLOGY_LION);
-      builder.append(toStringLabels[18]);
+      builder.append("POWER_SUPPLY_TECHNOLOGY_LIPO=");
       builder.append(POWER_SUPPLY_TECHNOLOGY_LIPO);
-      builder.append(toStringLabels[19]);
+      builder.append("POWER_SUPPLY_TECHNOLOGY_LIFE=");
       builder.append(POWER_SUPPLY_TECHNOLOGY_LIFE);
-      builder.append(toStringLabels[20]);
+      builder.append("POWER_SUPPLY_TECHNOLOGY_NICD=");
       builder.append(POWER_SUPPLY_TECHNOLOGY_NICD);
-      builder.append(toStringLabels[21]);
+      builder.append("POWER_SUPPLY_TECHNOLOGY_LIMN=");
       builder.append(POWER_SUPPLY_TECHNOLOGY_LIMN);
-      builder.append(toStringLabels[22]);
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[23]);
+      builder.append("voltage_=");
       builder.append(voltage_);
-      builder.append(toStringLabels[24]);
+      builder.append("temperature_=");
       builder.append(temperature_);
-      builder.append(toStringLabels[25]);
+      builder.append("current_=");
       builder.append(current_);
-      builder.append(toStringLabels[26]);
+      builder.append("charge_=");
       builder.append(charge_);
-      builder.append(toStringLabels[27]);
+      builder.append("capacity_=");
       builder.append(capacity_);
-      builder.append(toStringLabels[28]);
+      builder.append("design_capacity_=");
       builder.append(design_capacity_);
-      builder.append(toStringLabels[29]);
+      builder.append("percentage_=");
       builder.append(percentage_);
-      builder.append(toStringLabels[30]);
+      builder.append("power_supply_status_=");
       builder.append(power_supply_status_);
-      builder.append(toStringLabels[31]);
+      builder.append("power_supply_health_=");
       builder.append(power_supply_health_);
-      builder.append(toStringLabels[32]);
+      builder.append("power_supply_technology_=");
       builder.append(power_supply_technology_);
-      builder.append(toStringLabels[33]);
+      builder.append("present_=");
       builder.append(present_);
-      builder.append(toStringLabels[34]);
+      builder.append("cell_voltage_=");
       builder.append(cell_voltage_);
-      builder.append(toStringLabels[35]);
+      builder.append("cell_temperature_=");
       builder.append(cell_temperature_);
-      builder.append(toStringLabels[36]);
+      builder.append("location_=");
       builder.append(location_.toString());
-      builder.append(toStringLabels[37]);
+      builder.append("serial_number_=");
       builder.append(serial_number_.toString());
 
       builder.append('}');

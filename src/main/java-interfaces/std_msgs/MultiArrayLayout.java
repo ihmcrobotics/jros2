@@ -142,21 +142,14 @@ public class MultiArrayLayout implements ROS2Message<MultiArrayLayout>
       this.data_offset_ = data_offset_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"MultiArrayLayout {", "dim_=", "data_offset_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("MultiArrayLayout {");
+      builder.append("dim_=");
       builder.append(dim_);
-      builder.append(toStringLabels[2]);
+      builder.append("data_offset_=");
       builder.append(data_offset_);
 
       builder.append('}');

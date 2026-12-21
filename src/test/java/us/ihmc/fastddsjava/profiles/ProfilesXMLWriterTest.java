@@ -414,9 +414,13 @@ public class ProfilesXMLWriterTest
       // Fast-DDS would substitute ${HOME}
       assertThrows(IllegalArgumentException.class, () -> participantXml(participant));
 
+      // Fast-DDS expands lowercase ${...} env vars too
+      rtps.setName("node_${lowercase}");
+      assertThrows(IllegalArgumentException.class, () -> participantXml(participant));
+
       // Text that is not a variable reference is fine
-      rtps.setName("cost_$5_{x}_${lowercase}");
-      assertContains(participantXml(participant), "<name>cost_$5_{x}_${lowercase}</name>");
+      rtps.setName("cost_$5_{x}");
+      assertContains(participantXml(participant), "<name>cost_$5_{x}</name>");
    }
 
    @Test

@@ -138,8 +138,8 @@ public class MenuEntry implements ROS2Message<MenuEntry>
 
    public MenuEntry()
    {
-      title_ = CDRBuffer.newStringBuilder(16);
-      command_ = CDRBuffer.newStringBuilder(16);
+      title_ = new StringBuilder(16);
+      command_ = new StringBuilder(16);
    }
 
    public MenuEntry(MenuEntry from)
@@ -299,33 +299,26 @@ public class MenuEntry implements ROS2Message<MenuEntry>
       this.command_type_ = command_type_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"MenuEntry {", "id_=", "parent_id_=", "title_=", "command_=", "FEEDBACK=", "ROSRUN=", "ROSLAUNCH=", "command_type_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("MenuEntry {");
+      builder.append("id_=");
       builder.append(id_);
-      builder.append(toStringLabels[2]);
+      builder.append("parent_id_=");
       builder.append(parent_id_);
-      builder.append(toStringLabels[3]);
+      builder.append("title_=");
       builder.append(title_.toString());
-      builder.append(toStringLabels[4]);
+      builder.append("command_=");
       builder.append(command_.toString());
-      builder.append(toStringLabels[5]);
+      builder.append("FEEDBACK=");
       builder.append(FEEDBACK);
-      builder.append(toStringLabels[6]);
+      builder.append("ROSRUN=");
       builder.append(ROSRUN);
-      builder.append(toStringLabels[7]);
+      builder.append("ROSLAUNCH=");
       builder.append(ROSLAUNCH);
-      builder.append(toStringLabels[8]);
+      builder.append("command_type_=");
       builder.append(command_type_);
 
       builder.append('}');

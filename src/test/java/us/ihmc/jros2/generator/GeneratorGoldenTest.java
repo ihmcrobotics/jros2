@@ -82,10 +82,12 @@ public class GeneratorGoldenTest
     * backslash is doubled in this text block.
     */
    private static final String PATHS_MSG = """
-                                           # Files are stored under C:\\users\\data, see \\\\server\\unc and \\u000a
+                                           # Files are stored under C:\\users\\data, see \\\\server\\unc and \\u000a and */
+                                           string GLOB="/*/"
                                            string path "C:\\users" # default C:\\users\\x
                                            # \\\\\\uabcd
                                            string<=8 escaped "\\u0041"
+                                           string glob "a/*/b"
                                            """;
 
    @TempDir
@@ -296,6 +298,8 @@ public class GeneratorGoldenTest
       Object paths = newMessage("jros2_golden.Paths");
       assertEquals("C:\\users", call(paths, "getPathAsString"));
       assertEquals("\\u0041", call(paths, "getEscapedAsString"));
+      assertEquals("a/*/b", call(paths, "getGlobAsString"));
+      assertEquals("/*/", paths.getClass().getField("GLOB").get(null));
 
       String source = Files.readString(generated.resolve("jros2_golden/Paths.java"));
       assertTrue(source.contains("C:\\\\users\\data"), "an odd run of backslashes before 'u' is made even in comments");

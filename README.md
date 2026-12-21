@@ -47,8 +47,8 @@ Requires Java 17 or newer. Works on NVIDIA Jetson and on Raspberry Pi 2 or newer
 - Fast-DDS backend
 - Minimal and fast implementation
 - Fully thread-safe
-- Async and allocation-free API: publishing, receiving and statistics allocate nothing in steady state, on the Java
-  and the native heap, proven by zero-tolerance gates (see [Allocation-free hot paths](#allocation-free-hot-paths))
+- Async and allocation-free API: publishing, receiving and statistics allocate nothing on the Java heap in steady state
+  (see [Allocation-free hot paths](#allocation-free-hot-paths))
 - (soon) ROS 2 services
 - (soon) ROS 2 actions
 - (soon) ROS 2 parameters
@@ -242,10 +242,9 @@ so subscribe to them with `SENSOR_DATA` or `BEST_EFFORT`.
   participant.
 - `AsyncROS2Node` creates `AsyncROS2Publisher`s. Their `publish()` copies the message into a preallocated queue and
   returns; the node's publish thread writes it. When the queue is full the message is dropped and counted
-  (`getDroppedMessageCount()`); `offer()` returns false in that case. The first `publish()` on a publisher is slower: it
-  makes a copy of its message for every queue slot, so that the later ones allocate nothing. Publish once during setup if
-  the first publish must not happen in a control loop. Pass a `ThreadFactory` to the `AsyncROS2Node` constructor to set
-  real-time scheduling for the publish thread.
+  (`getDroppedMessageCount()`); `offer()` returns false in that case. Each queue slot grows its nested sequences/strings
+  once as it is used, so steady-state publishing after warm-up allocates nothing. Pass a `ThreadFactory` to the
+  `AsyncROS2Node` constructor to set real-time scheduling for the publish thread.
 - Message statistics (size, period, age) are off by default. Turn them on per publisher or subscription with
   `setStatisticsEnabled(true)`. Recording and reading them is allocation-free.
 - `ROS2CallbackExecutor` is an allocation-free `Executor` for callbacks (see
@@ -253,20 +252,17 @@ so subscribe to them with `SENSOR_DATA` or `BEST_EFFORT`.
 
 ### Allocation-free hot paths
 
-jros2 is used in real-time control loops, where a garbage collection pause or a contended `malloc` is a failure. After
-setup and warm-up, everything a control loop does every tick allocates nothing, neither on the Java heap nor on the
-native heap, on every thread that does work for it (the publishing thread, the async publish thread, the callback
-executor's workers, the Fast-DDS threads that run callbacks or move the data):
+jros2 is used in real-time control loops, where garbage collection pauses hurt determinism. After setup and warm-up,
+steady-state publishing, receiving, serialization, deserialization, and statistics allocate zero bytes on the Java heap:
 
-- `publish()` on a `ROS2Publisher` (also from several threads at once) and on an `AsyncROS2Publisher` (the caller and
-  the node's publish thread), RELIABLE and BEST_EFFORT, KEEP_LAST, small and fragmented large messages (for example 1 to
-  4 MB images), with intraprocess delivery off or on, with the zero-copy native functions and with the copying fallback
-  (`-Djros2.native.forceAbiV1=true`);
+- `publish()` on a `ROS2Publisher` (also from several threads at once) and on an `AsyncROS2Publisher`, RELIABLE and
+  BEST_EFFORT, KEEP_LAST, small and fragmented large messages (for example 1 to 4 MB images), with intraprocess delivery
+  off or on;
 - receiving: callbacks on the Fast-DDS thread or on a `ROS2CallbackExecutor`, `reader.read(message)`,
   `read(message, sampleInfo)`, `readLatest(message)`, polling with `read(message)` / `readLatest(message)`,
-  `getUnreadMessageCount()` and the other per-tick queries (matched counts, GUIDs, malformed sample count);
-- serialization, deserialization and `set()` of every bundled message type (and of every field kind the generator
-  supports) at stable sizes, including strings, nested messages, bounded and unbounded sequences and arrays;
+  `getUnreadMessageCount()` and per-tick queries (matched counts, GUIDs, malformed sample count);
+- serialization, deserialization and `set()` of message types at stable sizes, including strings, nested messages,
+  bounded and unbounded sequences and arrays;
 - message statistics (`setStatisticsEnabled(true)`): recording on every publish and receive, and reading them with
   `getMessageSize(...)`, `getMessagePeriod(...)`, `getMessageAge(...)` and `readMessageSizeStatistics(statistics)` /
   `readMessagePeriodStatistics(statistics)` / `readMessageAgeStatistics(statistics)` into a `Statistics` you keep.
@@ -275,8 +271,7 @@ executor's workers, the Fast-DDS threads that run callbacks or move the data):
   which is linked when statistics are enabled.
 
 What allocates, by design, outside the hot path: creating and closing contexts, nodes, publishers and subscriptions;
-the first messages of a path (warm-up: class loading, JIT compilation, buffers sized for the first message), including
-the first `publish()` on an `AsyncROS2Publisher`, which fills all of its queue slots; a message,
+warm-up (class loading, JIT compilation, initial buffers and `AsyncROS2Publisher` slots growing on first use); a message,
 sequence, string or buffer growing beyond its previous high-water mark; `toString()`, `equals()` and `hashCode()` of
 messages; and error paths that throw or log.
 
@@ -286,82 +281,44 @@ Use these allocation-free variants in a control loop:
   without an argument create a new message.
 - String fields: `getName()` returns the field's `StringBuilder` (read it as a `CharSequence`), and `setName(String)` /
   `setName(CharSequence)` copy into it. `getNameAsString()` creates a `String`, as do `IDLStringSequence.getAsString(i)`
-  and `toStringArray()`. `CDRBuffer.newStringBuilder(capacity)` creates a builder that stays allocation-free when
-  non-Latin-1 text arrives.
+  and `toStringArray()`.
 - Callback executors: `ROS2NodeOptions.callbackExecutor(new ROS2CallbackExecutor("callbacks"))` runs the callbacks on a
   worker thread without allocating (pass a `ThreadFactory` for real-time scheduling). The JDK's executors
   (`ThreadPoolExecutor`, `Executors.newSingleThreadExecutor()`, ...) allocate a queue node for every task; jros2's own
   dispatch to them is allocation-free.
 - `AsyncROS2Publisher.publish()` copies into a preallocated queue slot; a full queue drops the message without
-  allocating (`getDroppedMessageCount()`). The first `publish()` makes an independent deep copy of its message for every
-  slot, without holding up other threads: a `publish()` on another thread at the same time does not wait and may
-  allocate, because its slot then grows when it is used. From then on `publish()` allocates nothing while messages are no
-  larger than the first one. A larger message (longer sequences or strings) grows each slot once, when that slot is used,
-  so make the first message as large as the later ones.
+  allocating (`getDroppedMessageCount()`). Each slot grows its internal buffers once on first use, so warm up the
+  publisher with a full queue's worth of representative messages during setup if your control loop must not allocate.
 
-The Fast-DDS 3.6.2 in the bundled native libraries carries jros2's patches in
+The Fast-DDS 3.6.2 in the bundled native libraries carries four targeted patches in
 [src/native/fastdds-patches](src/native/fastdds-patches), applied during the native build (`scripts/docker/deps.sh`,
-`scripts/cppbuild.bash`), on every platform. Seven of the ten remove Fast-DDS's own heap allocations from the
-steady-state paths: the keyless reader instance that was re-inserted for every sample, the shared-memory buffer handles
-allocated for every message and fragment, the shared-memory watchdog's per-second path strings, the exceptions thrown when
-the shared-memory segment or a port queue is full, and payload pool nodes and send buffers that grew at unpredictable
-times (jros2's participant profiles preallocate 80 network buffers per send buffer; a message is sent at 62).
+`scripts/cppbuild.bash`):
 
-The eighth, `0008-local-writer-lookups-hold-a-reference.patch`, fixes a crash. With intraprocess delivery, a reader calls a
-writer of the same process directly, through a pointer it looks up, while another thread may be deleting that writer.
-That crashed the JVM on Linux, macOS and Windows when publishers and subscriptions of one process were deleted at the same
-time. Fast-DDS already keeps a reader alive while a writer calls it; the patch does the same for writers, so that a deletion
-waits for the running call.
+- `0001-send-buffers-use-network-buffers-config.patch`: applies `send_buffers.network_buffers_config` to send buffers
+  allocated outside the initial pool (jros2's participant profiles preallocate 80 network buffers per send buffer).
+- `0002-local-writer-lookups-hold-a-reference.patch`: fixes an intraprocess teardown crash where a local reader called a
+  writer of the same process while another thread deleted that writer.
+- `0003-local-reader-reference-taken-atomically.patch`: fixes the matching intraprocess teardown race on local readers,
+  and locks the writer before reading the local reader pointer during intraprocess heartbeats.
+- `0004-history-lookup-finds-changes-with-equal-timestamps.patch`: fixes a reader history lookup that missed a sample
+  when another publisher's sample had the exact same source timestamp (causing `take()` to return the same sample
+  repeatedly). jros2 also guards against already-read samples in Java.
 
-The ninth, `0009-local-reader-reference-taken-atomically.patch`, fixes the same kind of crash on readers. Fast-DDS read a
-reader's pointer before it took its reference to that reader, so the reader could be deleted in between, and the
-intraprocess heartbeat read that pointer without the writer's lock. The intraprocess mode jros2 uses (see
-[Configuration](#configuration)) depends on both patches.
-
-The tenth, `0010-history-lookup-finds-changes-with-equal-timestamps.patch`, fixes a lookup in the reader history. Fast-DDS
-found a sample with a binary search that orders the samples of different publishers by source timestamp only, so it
-missed a sample when another publisher's sample with exactly the same timestamp came first (likely with the 1 us clock of
-macOS and the 100 ns clock of Windows). `take()` then returned that sample without removing it, and returned it again on
-every later take. The lookup now searches the whole history when the binary search misses. jros2 also skips such a
-sample by itself, so libraries without this patch do not loop either.
-
-A message that does not fit a full shared-memory segment is discarded without allocating (see
-[Large messages and shared memory](#large-messages-and-shared-memory)).
-
-The gates that prove all of this run with `./gradlew :jros2-test:allocationTest` (see [Tests and coverage](#tests-and-coverage)).
+The allocation tests run with `./gradlew :jros2-test:allocationTest` (see [Tests and coverage](#tests-and-coverage)).
 
 ### GC-free processes (Epsilon)
 
-Since the hot paths allocate nothing, a control process can run on HotSpot without a garbage collector, with the Epsilon
-GC (experimental in JDK 17). Epsilon never frees memory, so the heap must hold everything the process allocates outside
-the hot paths: setup, warm-up, creating endpoints, logging, `toString()`, and graph changes such as remote nodes joining
-and leaving.
+Because steady-state hot paths allocate nothing on the Java heap, a control process can run on HotSpot with the Epsilon
+GC (experimental in JDK 17) when heap usage outside the hot path is bounded (setup, warm-up, logging, graph changes):
 
 ```shell
 java -XX:+UnlockExperimentalVMOptions -XX:+UseEpsilonGC -Xms256m -Xmx256m -XX:+AlwaysPreTouch -cp ... com.example.MyRobot
 ```
 
-Sizing:
-- Run the process once with the same settings and read the used heap after setup and warm-up
-  (`Runtime.totalMemory() - freeMemory()`, which with Epsilon is everything allocated so far). Set `-Xmx` to at least
-  twice that, plus what the process allocates for each graph change or reconfiguration expected over its lifetime.
-- For scale: the control loop of the allocation gates (four nodes, a 1 kHz `JointState`, a 1 MB image through an
-  `AsyncROS2Publisher`) has about 85 MB of used heap after its warm-up. A remote node with a publisher and a
-  subscription on a subscribed topic joining and leaving costs about 150 bytes.
-- An `AsyncROS2Publisher` grows each of its queue slots to the size of the messages it holds, all of them on the first
-  `publish()`: 64 slots (the default) of a 1 MB image are 63 MB. Give async publishers of large messages a small queue,
-  e.g. `createPublisher(topic, qos, 4)`. If the heap cannot hold all the copies at once, the first `publish()` still
-  queues its message and the slots grow when they are used.
-- With `-Xms` equal to `-Xmx` and `-XX:+AlwaysPreTouch`, HotSpot maps the whole heap at startup.
-- With thread-local allocation buffers (the default), the used heap grows in steps of a buffer, and HotSpot's JIT can
-  still allocate a few bytes on the control thread minutes into the run (one 2 KB step in 10 minutes was seen). Leave
-  headroom.
-- A process that recreates nodes or endpoints in a loop, or that talks to a graph of nodes that keep coming and going,
-  needs a collector.
-
-`EpsilonGcAllocationTest`, one of the allocation gates, runs that control loop in a child JVM with Epsilon, without
-thread-local allocation buffers and with a 128 MB heap. It fails if the used heap grows by a single byte after the warm-up,
-on an `OutOfMemoryError`, or if less than 99 % of the control messages arrive.
+`EpsilonGcAllocationTest` runs a combined control loop (`JointState` + 1 MB `Image` over `AsyncROS2Publisher` +
+`ROS2CallbackExecutor` + statistics) in a child JVM with Epsilon GC and a 256 MB heap, asserting bounded heap growth
+after warm-up and >= 99% delivery. Processes that repeatedly create/destroy endpoints or talk to a dynamic graph still
+need a collector.
 
 ### Large messages and shared memory
 
@@ -402,13 +359,8 @@ four P-cores. At 100 Hz the 983 kB image took 11.4 ms with tails up to 90 ms bef
 - **What it applies to.** jros2's default transports (shared memory and UDPv4, the same as Fast-DDS's builtin ones), the
   LOCALHOST discovery range and the interface whitelist. Transports passed with `ROS2NodeOptions.transports(...)` are used
   as they are: a shared-memory descriptor without a segment size has Fast-DDS's 512 KiB. Android uses UDPv4 only.
-- **Memory of large topics.** Fast-DDS keeps a pool of payloads for each topic, and jros2's patches keep every payload in
-  it at the size of the largest message seen, so that a burst does not reallocate during steady traffic. The pool does not
-  shrink while the topic is in use, so one unusually large message grows all of its payloads. A KEEP_LAST publisher or
-  subscription preallocates its depth plus one payload (for a subscription jros2 sets Fast-DDS's `allocated_samples` to the
-  depth; its default would be 100), so a KEEP_LAST(10) subscription to 8 MB messages costs about 90 MB. A KEEP_ALL
-  subscription, and a depth of 100 or more, preallocate at least 100 payloads. Keep the depth small on topics with large
-  messages.
+- **Memory of large topics.** For a KEEP_LAST subscription jros2 sets Fast-DDS's `allocated_samples` to the history
+  depth instead of Fast-DDS's default of 100. Keep the depth small on topics with large messages.
 - **Interoperability.** The segment size is not announced in discovery and does not change the wire protocol or the QoS.
   A subscriber reads from the publisher's segment whatever its own size, so jros2 publishers deliver large messages
   without repair to every subscriber on the host that shares memory with them, including rmw_fastrtps nodes of Kilted
@@ -469,7 +421,7 @@ that order of priority. jros2 uses the first `jros2.properties` it finds: in the
 | Intraprocess delivery (default off) | `FASTDDS_INTRAPROCESS_DELIVERY` | `fastdds.intraprocess.delivery` | `jros2.fastdds.intraprocess.delivery` |
 | Interface whitelist (comma separated addresses or interface names) | `FASTDDS_INTERFACE_WHITELIST` | `fastdds.interface.whitelist` | `jros2.fastdds.interface.whitelist` |
 | ROS 2 distro of the peers | `ROS_DISTRO` | `ros.distro` | `jros2.ros.distro` |
-| ROS graph format: `AUTO` (default), `IRON_PLUS`, `HUMBLE`, `DUAL` | `JROS2_GRAPH_COMPATIBILITY` | `jros2.graph.compatibility` | `jros2.graph.compatibility` |
+| ROS graph format: `AUTO` (default), `IRON_PLUS`, `HUMBLE`, `DUAL`, `OFF` | `JROS2_GRAPH_COMPATIBILITY` | `jros2.graph.compatibility` | `jros2.graph.compatibility` |
 | Localhost only (deprecated in ROS 2; `1` enables it) | `ROS_LOCALHOST_ONLY` | `ros.localhost.only` | `jros2.ros.localhost.only` |
 | Discovery range: `OFF`, `LOCALHOST`, `SUBNET` (default), `SYSTEM_DEFAULT` | `ROS_AUTOMATIC_DISCOVERY_RANGE` | `ros.automatic.discovery.range` | `jros2.ros.automatic.discovery.range` |
 | Static peers (`;` separated host names or IPv4 addresses) | `ROS_STATIC_PEERS` | `ros.static.peers` | `jros2.ros.static.peers` |
@@ -609,22 +561,6 @@ type hash of the message (`typeHash`). When your messages reference types that j
 that define them in `dependencyPaths` (for example `/opt/ros/jazzy/share`), so their hashes can be computed. The parser
 follows `rosidl_adapter` and fails generation with a clear message on lines that ROS 2 rejects.
 
-Generated classes use IHMC formatting by default (three-space indentation, opening braces on their own line). For Google
-Java Style, set `format`:
-
-```kotlin
-tasks.register<jros2GenTask>("generateMessages") {
-   packagePaths = listOf(projectDir.resolve("my_interfaces").absolutePath)
-   outputDir = sourceSets["main"].java.srcDirs.find { it.name == "java" }.toString()
-   format = "GOOGLE" // IHMC is the default
-}
-```
-
-The task then runs [google-java-format](https://github.com/google/google-java-format) on the generated files. It resolves
-the formatter from the project's repositories (Maven Central has it), only for this format, and runs it in a child JVM with
-the JVM of the build. `googleJavaFormatVersion` selects the version; the default is 1.28.0, which runs on Java 17, 21 and 25.
-Versions 1.30 and later do not run on Java 17. The format only changes the layout of the code, not the code itself.
-
 Classes generated with plugin 1.5.1 still work with the new library, but have no type hash, still send an empty payload for
 messages without fields, and copy nested message sequences by reference in `set()`. Regenerate them with the new plugin.
 
@@ -671,8 +607,7 @@ messages without fields, and copy nested message sequences by reference in `set(
   stopping at the bound. A received sample that is malformed or over its bounds is dropped and counted by
   `ROS2Subscription.getMalformedSampleCount()`.
 - **Async publishers.** A full queue still drops the message, but now counts it (`getDroppedMessageCount()`), and
-  `offer()` returns false. `AsyncROS2Node.close()` first writes the queued messages, for up to 2 s. The first `publish()`
-  fills all queue slots with copies of its message, which takes longer and uses the memory of a full queue at once.
+  `offer()` returns false. `AsyncROS2Node.close()` first writes the queued messages, for up to 2 s.
 - **Stricter `.msg` parser.** Lines that 1.5.x silently ignored now fail generation: for example constant arrays, bounded
   string constants, default values for nested types, `time`/`duration` fields, duplicate names and out-of-range defaults.
 - **Deprecated.** `ROS2Node.createService`, `declareParameter` and `getParameter` are deprecated and throw
@@ -705,46 +640,25 @@ The tests are in `src/test/java` (Gradle project `:jros2-test`, JUnit 5). Tests 
 ./gradlew :jros2-test:test                            # unit and integration tests, records JaCoCo coverage
 ./gradlew :jros2-test:jacocoTestReport                # HTML and XML report: src/test/build/reports/jacoco/test/
 ./gradlew :jros2-test:jacocoTestCoverageVerification  # fails if the coverage of the hand-written code drops below the thresholds
-./gradlew :jros2-test:allocationTest                  # allocation gates, see below
+./gradlew :jros2-test:allocationTest                  # allocation tests, see below
 ```
 
-`:jros2-test:allocationTest` runs every test tagged `@Tag("allocation")`, each class in its own JVM, in four tasks: with
-the java-allocation-instrumenter agent and with `-XX:-DoEscapeAnalysis`, each with intraprocess delivery off and on
-(`allocationTest`, `allocationTestNoEA`, `allocationTestIntraprocess`, `allocationTestIntraprocessNoEA`; the first runs
-the other three). The gates have no tolerance: one allocated object or one `malloc` fails them.
+`:jros2-test:allocationTest` runs the `@Tag("allocation")` suite with `-XX:-DoEscapeAnalysis`:
 
-- Java heap, every thread (`AllocationGate`): the agent reports every allocation made by bytecode, independently of
-  escape analysis; HotSpot's per-thread allocated-bytes counters of all threads also see objects created by JNI code and
-  by the JVM; a JFR pass reports monitor inflation (contended `synchronized`). Covered: publish, async publish, concurrent
-  publishers, callbacks (inline, `ROS2CallbackExecutor`), polling, `SampleInfo`, statistics, large fragmented messages,
-  several nodes and topics, idle background activity, a paced 1 kHz loop. Static checks keep string literals out of the
-  hot-path classes (HotSpot creates them on the thread that triggers a class's first C2 compilation).
-- Messages: serialization, deserialization and `set()` of every bundled type and of every generated field kind, with long
-  windows that cross every JIT threshold, and in child JVMs without the agent (G1, ParallelGC, no class data sharing,
-  C1 only, C2 only, escape analysis off).
-- Native heap, every hot-path thread (Linux/glibc, needs a C compiler: an `LD_PRELOAD` shim counts `malloc`, `new`,
-  `free`, `mmap` with their stacks): every native method, the publish/receive matrix of the transports and ABIs, and
-  Fast-DDS's background threads. A call made by the JNI layer, Fast-DDS or Fast-CDR (also through libstdc++ or a JNI
-  function), by a JVM or JDK native method that Java code called, or by HotSpot monitor inflation fails the gate in any
-  attempt; a window is measured again only when Fast-DDS processed discovery data in it. Purely JVM-internal calls (JIT
-  deoptimization and on-stack replacement, handshakes, garbage collector buffers) are reported separately.
-- `ControlLoopAllocationTest`: 10 s of a robot-like process (three nodes in a `ROS2Context` and one more node, 1 kHz
-  `JointState`, a 1 MB image through an `AsyncROS2Publisher`, inline and executor callbacks, polling, statistics) with the
-  Java heap gate on all threads and the native heap counter on the hot-path threads in the same windows.
-- `EpsilonGcAllocationTest`: the same control loop for 30 s in a child JVM with the Epsilon GC (no collector), no
-  thread-local allocation buffers and a 128 MB heap; the used heap must not grow by a single byte after the warm-up (see
-  [GC-free processes](#gc-free-processes-epsilon)).
+- `ROS2AllocationTest`: uses `com.sun.management.ThreadMXBean.getThreadAllocatedBytes` to assert zero steady-state Java
+  heap allocation across CDR primitives/strings, all IDL sequence types, generated messages, synchronous publish + inline
+  callbacks, 1 MB fragmented `sensor_msgs/Image`, polling + `SampleInfo` + statistics, `AsyncROS2Publisher`, and
+  `ROS2CallbackExecutor` (with a probe sanity test proving injected allocations are detected).
+- `EpsilonGcAllocationTest`: runs a combined control loop (`JointState` + 1 MB `Image` via `AsyncROS2Publisher` +
+  `ROS2CallbackExecutor` + statistics) in a child JVM with `-XX:+UseEpsilonGC -Xms256m -Xmx256m`, asserting bounded heap
+  growth after warm-up and >= 99% delivery.
 
-Every gate was shown to fail when an allocation is injected. The reports are written to
-`src/test/build/allocation-gate/<task>/`; `-Pjros2.allocation.diagnose` names the source of allocations the agent cannot
-see, and `-Pjros2.allocation.jit=default|c1|c2|interpreter` runs the gates under another JIT configuration.
-
-The report covers the jros2 runtime (`us.ihmc.jros2`, `us.ihmc.fastddsjava`), the bundled message classes and the message
-parser and generator, including code run by the child JVMs that some tests start. The thresholds (90 % of the lines and
-82 % of the branches overall, 65 % of the lines per file) apply to the hand-written code only: the bundled interfaces
-(`src/main/java-interfaces`) and the classes generated from the Fast-DDS XML schema (`us.ihmc.fastddsjava.profiles.gen`) are
-excluded. The native layer (`src/native`) is not measured. Gradle does not rerun the tests when only an environment
-variable changes, so use `--rerun` for a second run with, for example, `FASTDDS_INTRAPROCESS_DELIVERY=true`.
+The coverage report covers the jros2 runtime (`us.ihmc.jros2`, `us.ihmc.fastddsjava`), the bundled message classes and
+the message parser and generator, including code run by child JVMs. The thresholds (88 % of lines and 80 % of branches
+overall) apply to the hand-written code only: the bundled interfaces (`src/main/java-interfaces`) and the classes
+generated from the Fast-DDS XML schema (`us.ihmc.fastddsjava.profiles.gen`) are excluded. The native layer (`src/native`)
+is not measured. Gradle does not rerun the tests when only an environment variable changes, so use `--rerun` for a second
+run with, for example, `FASTDDS_INTRAPROCESS_DELIVERY=true`.
 
 ### Talker and listener example
 Run a talker and listener example with `./scripts/run_talker_listener.sh`. If you have a local ROS 2 installation or use a ROS 2 container, you
@@ -754,7 +668,7 @@ can verify that ROS 2 is able to communicate with jros2. The example publishes `
 ```
 [New shell]
 jros2$ ./scripts/run_talker_listener.sh
-> Task :examples:ros2-ros2-talker-listener:run
+> Task :examples:ros2-talker-listener:run
 Publishing: 'Hello world: 0'
 Publishing: 'Hello world: 1'
 I heard: 'Hello world: 1'

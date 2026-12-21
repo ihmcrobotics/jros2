@@ -30,7 +30,6 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
    {
       s_ = new sensor_msgs.Image();
       point_list_ = new IDLObjectSequence<us.ihmc.MyPoint3DMessage>(us.ihmc.MyPoint3DMessage.class);
-
    }
 
    public MyPoint3DList(MyPoint3DList from)
@@ -55,7 +54,6 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
    {
       s_.serialize(buffer);
       point_list_.serialize(buffer);
-
    }
 
    @Override
@@ -63,7 +61,6 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
    {
       s_.deserialize(buffer);
       point_list_.deserialize(buffer);
-
    }
 
    @Override
@@ -75,8 +72,7 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
       }
 
       s_.set(from.s_);
-      point_list_.set(from.point_list_);
-
+      point_list_.set(from.point_list_, us.ihmc.MyPoint3DMessage::set); // copies the elements, never shares them
    }
 
    public sensor_msgs.Image getS()
@@ -89,7 +85,6 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
       return point_list_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -99,8 +94,7 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
       builder.append(s_);
       builder.append("point_list_=");
       builder.append(point_list_);
-
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -45,7 +45,7 @@ public class SampleInfo implements AutoCloseable
       fastddsSampleInfo = fastddsjava.createSampleInfo();
       if (fastddsSampleInfo == 0)
       {
-         throw new IllegalStateException(HotPathText.sampleInfoAllocationFailed());
+         throw new IllegalStateException("Failed to allocate a native Fast-DDS SampleInfo");
       }
    }
 
@@ -55,37 +55,43 @@ public class SampleInfo implements AutoCloseable
     */
    public boolean hasValidData()
    {
-      return snapshot ? snapshotValidData : fastddsjava.sampleInfoValidData(nativeHandle());
+      long handle = nativeHandle();
+      return snapshot ? snapshotValidData : fastddsjava.sampleInfoValidData(handle);
    }
 
    /** @return the time the sample was published, in nanoseconds since the epoch (as stamped by the writer). */
    public long getSourceTimestampNanos()
    {
-      return snapshot ? snapshotSourceTimestampNanos : fastddsjava.sampleInfoSourceTimestampNanos(nativeHandle());
+      long handle = nativeHandle();
+      return snapshot ? snapshotSourceTimestampNanos : fastddsjava.sampleInfoSourceTimestampNanos(handle);
    }
 
    /** @return the time the sample was received, in nanoseconds since the epoch. */
    public long getReceptionTimestampNanos()
    {
-      return snapshot ? snapshotReceptionTimestampNanos : fastddsjava.sampleInfoReceptionTimestampNanos(nativeHandle());
+      long handle = nativeHandle();
+      return snapshot ? snapshotReceptionTimestampNanos : fastddsjava.sampleInfoReceptionTimestampNanos(handle);
    }
 
    /** @return the DDS sample state (READ = 1, NOT_READ = 2). */
    public short getSampleState()
    {
-      return snapshot ? snapshotSampleState : fastddsjava.sampleInfoSampleState(nativeHandle());
+      long handle = nativeHandle();
+      return snapshot ? snapshotSampleState : fastddsjava.sampleInfoSampleState(handle);
    }
 
    /** @return the DDS view state (NEW = 1, NOT_NEW = 2). */
    public short getViewState()
    {
-      return snapshot ? snapshotViewState : fastddsjava.sampleInfoViewState(nativeHandle());
+      long handle = nativeHandle();
+      return snapshot ? snapshotViewState : fastddsjava.sampleInfoViewState(handle);
    }
 
    /** @return the DDS instance state (ALIVE = 1, NOT_ALIVE_DISPOSED = 2, NOT_ALIVE_NO_WRITERS = 4). */
    public short getInstanceState()
    {
-      return snapshot ? snapshotInstanceState : fastddsjava.sampleInfoInstanceState(nativeHandle());
+      long handle = nativeHandle();
+      return snapshot ? snapshotInstanceState : fastddsjava.sampleInfoInstanceState(handle);
    }
 
    /**
@@ -114,6 +120,14 @@ public class SampleInfo implements AutoCloseable
     */
    void copyFrom(SampleInfo source)
    {
+      if (closed)
+      {
+         throw new IllegalStateException("SampleInfo has been closed");
+      }
+      if (source.closed)
+      {
+         throw new IllegalStateException("Source SampleInfo has been closed");
+      }
       if (source.snapshot)
       {
          snapshotValidData = source.snapshotValidData;
@@ -140,7 +154,7 @@ public class SampleInfo implements AutoCloseable
    {
       if (closed)
       {
-         throw new IllegalStateException(HotPathText.sampleInfoClosed());
+         throw new IllegalStateException("SampleInfo has been closed");
       }
       return fastddsSampleInfo;
    }

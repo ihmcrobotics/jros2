@@ -18,8 +18,8 @@ OpenSSL, NDK versions) or the build scripts changed since the last build, and fo
   with `scripts/cppbuild.bash`. Both apply the Fast-DDS patches in `src/native/fastdds-patches` (name order, exact
   context: a patch that no longer applies to the pinned Fast-DDS fails the build). Every platform directory is replaced as a whole, and `scripts/docker/verify-natives.sh`
   checks every Linux and Android result. See [scripts/docker/README.md](scripts/docker/README.md) for local builds.
-- For 1.6.0: the libraries of every platform must be built with all ten Fast-DDS patches. jros2's intraprocess delivery
-  mode (`USER_DATA_ONLY`) can crash under endpoint churn without patches 0008 and 0009, so rebuild with `platforms`: `all` after
+- For 1.6.0: the libraries of every platform must be built with all four Fast-DDS patches (`src/native/fastdds-patches/0001`–`0004`). jros2's intraprocess delivery
+  mode (`USER_DATA_ONLY`) can crash under endpoint churn without patches `0002` and `0003`, so rebuild with `platforms`: `all` after
   adding a patch, and do not release with libraries from before it. The macOS and Windows libraries are built without
   DDS-Security (`macos_windows_security` off). If that changes, update `README.md` (the note under "Supported platforms" and
   the SROS2 section) and the "Known limitations" of `CHANGELOG.md`.
@@ -41,8 +41,12 @@ ROS_DISTRO=jazzy ROS_DOMAIN_ID=42 FASTDDS_INTRAPROCESS_DELIVERY=true ./gradlew :
 
 Android checks (from `android/`; `connectedDebugAndroidTest` needs a running emulator or device):
 ```
+for abi in arm64-v8a armeabi-v7a x86_64; do
+   bash scripts/docker/verify-natives.sh "android-$abi" "android/src/main/jniLibs/$abi" \
+      src/main/java/us/ihmc/fastddsjava/natives/fastddsjava.java
+done
 cd android
-./gradlew assembleRelease verifyJniLibs verifyAar lintRelease
+./gradlew assembleRelease verifyAar lintRelease
 bash src/androidTest/sros2/make-test-keystore.sh /tmp/sros2-keystore
 ./gradlew connectedDebugAndroidTest -Pjros2.sros2Keystore=/tmp/sros2-keystore \
    -Pandroid.testInstrumentationRunnerArguments.expectedAbiVersion=2 \

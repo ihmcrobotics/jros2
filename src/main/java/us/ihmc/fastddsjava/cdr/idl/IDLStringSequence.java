@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.RandomAccess;
 
 /**
@@ -29,8 +30,7 @@ import java.util.RandomAccess;
  * The element builders are pooled: {@link #clear()} keeps them, and {@link #add()}, {@link #add(String)},
  * {@link #addAll(String[])}, {@link #set(IDLStringSequence)} and deserialization overwrite the pooled builders instead of
  * creating new ones. Once the sequence and its builders have reached their working size, these calls and serialization
- * allocate nothing (the builders the sequence creates are made with {@link CDRBuffer#newStringBuilder(int)}, so a first
- * non-Latin-1 character does not allocate either). Methods that return {@link String}s ({@link #getAsString(int)},
+ * allocate nothing. Methods that return {@link String}s ({@link #getAsString(int)},
  * {@link #toStringArray()}, {@link #toString()}, iteration with {@link #iterator()}) allocate by nature; use
  * {@link #get(int)} and {@link #size()} on a control path.
  * </p>
@@ -103,10 +103,7 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
     */
    public void add(String element)
    {
-      if (element == null)
-      {
-         throw IDLSequenceErrors.nullStringElement();
-      }
+      Objects.requireNonNull(element, "IDLStringSequence.add(String) element is null");
 
       ensureSizeWithinBound(position + 1);
 
@@ -122,9 +119,11 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
     * deserialization may reuse and overwrite it. Use {@code add().append(element)} to add a copy.
     *
     * @param element the StringBuilder to add
+    * @throws NullPointerException if {@code element} is null
     */
    public void add(StringBuilder element)
    {
+      Objects.requireNonNull(element, "IDLStringSequence.add(StringBuilder) element is null");
       ensureSizeWithinBound(position + 1);
 
       elements[position++] = element;
@@ -135,9 +134,15 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
     * This is an efficient bulk operation.
     *
     * @param values the String array to add
+    * @throws NullPointerException if {@code values} or any element is null
     */
    public void addAll(String[] values)
    {
+      Objects.requireNonNull(values, "IDLStringSequence.addAll(String[]) values is null");
+      for (String value : values)
+      {
+         Objects.requireNonNull(value, "IDLStringSequence.addAll(String[]) element is null");
+      }
       ensureSizeWithinBound(checkedNewSize(values.length));
       for (String value : values)
       {
@@ -151,9 +156,15 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
     * stored (and later reused by the pool), not copies.
     *
     * @param values the StringBuilder array to add
+    * @throws NullPointerException if {@code values} or any element is null
     */
    public void addAll(StringBuilder[] values)
    {
+      Objects.requireNonNull(values, "IDLStringSequence.addAll(StringBuilder[]) values is null");
+      for (StringBuilder value : values)
+      {
+         Objects.requireNonNull(value, "IDLStringSequence.addAll(StringBuilder[]) element is null");
+      }
       ensureSizeWithinBound(checkedNewSize(values.length));
       System.arraycopy(values, 0, elements, position, values.length);
       position += values.length;
@@ -164,20 +175,33 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
     * Reuses pre-allocated {@link StringBuilder} slots. A {@link RandomAccess} {@link List} (such as an
     * {@link java.util.ArrayList}) is read by index, allocation-free; iterating any other {@link Collection} allocates an
     * iterator.
+    *
+    * @throws NullPointerException if {@code values} or any element is null
     */
    public void addAll(Collection<String> values)
    {
-      ensureSizeWithinBound(checkedNewSize(values.size()));
+      Objects.requireNonNull(values, "IDLStringSequence.addAll(Collection<String>) values is null");
       if (values instanceof List && values instanceof RandomAccess)
       {
          List<String> list = (List<String>) values;
-         for (int i = 0, size = list.size(); i < size; ++i)
+         int size = list.size();
+         for (int i = 0; i < size; ++i)
+         {
+            Objects.requireNonNull(list.get(i), "IDLStringSequence.addAll(Collection<String>) element is null");
+         }
+         ensureSizeWithinBound(checkedNewSize(size));
+         for (int i = 0; i < size; ++i)
          {
             addPooled(list.get(i));
          }
       }
       else
       {
+         for (String value : values)
+         {
+            Objects.requireNonNull(value, "IDLStringSequence.addAll(Collection<String>) element is null");
+         }
+         ensureSizeWithinBound(checkedNewSize(values.size()));
          for (String value : values)
          {
             addPooled(value);
@@ -220,7 +244,7 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
       StringBuilder element = elements[position];
       if (element == null)
       {
-         element = CDRBuffer.newStringBuilder(stringLength > 0 ? stringLength : DEFAULT_MAX_STRING_LENGTH);
+         element = new StringBuilder(stringLength > 0 ? stringLength : DEFAULT_MAX_STRING_LENGTH);
          elements[position] = element;
       }
       else
@@ -238,9 +262,15 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
 
    /**
     * Removes the last element from the sequence.
+    *
+    * @throws IndexOutOfBoundsException if the sequence is empty
     */
    public void removeLast()
    {
+      if (position == 0)
+      {
+         throw new IndexOutOfBoundsException("Sequence is empty");
+      }
       position--;
    }
 
@@ -250,9 +280,14 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
     * indices).
     *
     * @param index the index of the element to be removed
+    * @throws IndexOutOfBoundsException if {@code index} is out of bounds
     */
    public void remove(int index)
    {
+      if (index < 0 || index >= position)
+      {
+         throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + position);
+      }
       if (index != position - 1)
       {
          StringBuilder sb = elements[index];
@@ -372,7 +407,7 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
    {
       if (elements[position] == null)
       {
-         elements[position] = CDRBuffer.newStringBuilder(defaultStringLength > 0 ? defaultStringLength : DEFAULT_MAX_STRING_LENGTH);
+         elements[position] = new StringBuilder(defaultStringLength > 0 ? defaultStringLength : DEFAULT_MAX_STRING_LENGTH);
       }
 
       return elements[position];
@@ -407,7 +442,7 @@ public class IDLStringSequence extends IDLSequence<IDLStringSequence> implements
          // StringBuilder so that the sequences stay independent; clearing a shared element would erase the source.
          if (elements[i] == null || elements[i] == other.elements[i])
          {
-            elements[i] = CDRBuffer.newStringBuilder(other.elements[i]);
+            elements[i] = new StringBuilder(other.elements[i]);
          }
          else
          {

@@ -31,9 +31,9 @@ ready() {
 
 until ready; do
    if [ "$SECONDS" -ge "$deadline" ]; then
-      echo "device not ready after ${1:-300} s; running the tests anyway" >&2
-      adb shell dumpsys user 2> /dev/null | grep 'State:' >&2
-      exit 0
+      echo "device not ready after ${1:-300} s" >&2
+      adb shell dumpsys user 2> /dev/null | grep 'State:' >&2 || true
+      exit 1
    fi
    sleep 2
 done

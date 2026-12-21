@@ -193,6 +193,7 @@ public class ROS2CreationDeadlockChild
       otherNode.close();
       creatorNode.close();
       System.out.println("CLOSED");
-      killSelf();
+      System.out.flush();
+      System.exit(0);
    }
 }

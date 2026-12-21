@@ -211,7 +211,7 @@ public class Transition implements ROS2Message<Transition>
 
    public Transition()
    {
-      label_ = CDRBuffer.newStringBuilder(16);
+      label_ = new StringBuilder(16);
    }
 
    public Transition(Transition from)
@@ -304,81 +304,74 @@ public class Transition implements ROS2Message<Transition>
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"Transition {", "TRANSITION_CREATE=", "TRANSITION_CONFIGURE=", "TRANSITION_CLEANUP=", "TRANSITION_ACTIVATE=", "TRANSITION_DEACTIVATE=", "TRANSITION_UNCONFIGURED_SHUTDOWN=", "TRANSITION_INACTIVE_SHUTDOWN=", "TRANSITION_ACTIVE_SHUTDOWN=", "TRANSITION_DESTROY=", "TRANSITION_ON_CONFIGURE_SUCCESS=", "TRANSITION_ON_CONFIGURE_FAILURE=", "TRANSITION_ON_CONFIGURE_ERROR=", "TRANSITION_ON_CLEANUP_SUCCESS=", "TRANSITION_ON_CLEANUP_FAILURE=", "TRANSITION_ON_CLEANUP_ERROR=", "TRANSITION_ON_ACTIVATE_SUCCESS=", "TRANSITION_ON_ACTIVATE_FAILURE=", "TRANSITION_ON_ACTIVATE_ERROR=", "TRANSITION_ON_DEACTIVATE_SUCCESS=", "TRANSITION_ON_DEACTIVATE_FAILURE=", "TRANSITION_ON_DEACTIVATE_ERROR=", "TRANSITION_ON_SHUTDOWN_SUCCESS=", "TRANSITION_ON_SHUTDOWN_FAILURE=", "TRANSITION_ON_SHUTDOWN_ERROR=", "TRANSITION_ON_ERROR_SUCCESS=", "TRANSITION_ON_ERROR_FAILURE=", "TRANSITION_ON_ERROR_ERROR=", "TRANSITION_CALLBACK_SUCCESS=", "TRANSITION_CALLBACK_FAILURE=", "TRANSITION_CALLBACK_ERROR=", "id_=", "label_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("Transition {");
+      builder.append("TRANSITION_CREATE=");
       builder.append(TRANSITION_CREATE);
-      builder.append(toStringLabels[2]);
+      builder.append("TRANSITION_CONFIGURE=");
       builder.append(TRANSITION_CONFIGURE);
-      builder.append(toStringLabels[3]);
+      builder.append("TRANSITION_CLEANUP=");
       builder.append(TRANSITION_CLEANUP);
-      builder.append(toStringLabels[4]);
+      builder.append("TRANSITION_ACTIVATE=");
       builder.append(TRANSITION_ACTIVATE);
-      builder.append(toStringLabels[5]);
+      builder.append("TRANSITION_DEACTIVATE=");
       builder.append(TRANSITION_DEACTIVATE);
-      builder.append(toStringLabels[6]);
+      builder.append("TRANSITION_UNCONFIGURED_SHUTDOWN=");
       builder.append(TRANSITION_UNCONFIGURED_SHUTDOWN);
-      builder.append(toStringLabels[7]);
+      builder.append("TRANSITION_INACTIVE_SHUTDOWN=");
       builder.append(TRANSITION_INACTIVE_SHUTDOWN);
-      builder.append(toStringLabels[8]);
+      builder.append("TRANSITION_ACTIVE_SHUTDOWN=");
       builder.append(TRANSITION_ACTIVE_SHUTDOWN);
-      builder.append(toStringLabels[9]);
+      builder.append("TRANSITION_DESTROY=");
       builder.append(TRANSITION_DESTROY);
-      builder.append(toStringLabels[10]);
+      builder.append("TRANSITION_ON_CONFIGURE_SUCCESS=");
       builder.append(TRANSITION_ON_CONFIGURE_SUCCESS);
-      builder.append(toStringLabels[11]);
+      builder.append("TRANSITION_ON_CONFIGURE_FAILURE=");
       builder.append(TRANSITION_ON_CONFIGURE_FAILURE);
-      builder.append(toStringLabels[12]);
+      builder.append("TRANSITION_ON_CONFIGURE_ERROR=");
       builder.append(TRANSITION_ON_CONFIGURE_ERROR);
-      builder.append(toStringLabels[13]);
+      builder.append("TRANSITION_ON_CLEANUP_SUCCESS=");
       builder.append(TRANSITION_ON_CLEANUP_SUCCESS);
-      builder.append(toStringLabels[14]);
+      builder.append("TRANSITION_ON_CLEANUP_FAILURE=");
       builder.append(TRANSITION_ON_CLEANUP_FAILURE);
-      builder.append(toStringLabels[15]);
+      builder.append("TRANSITION_ON_CLEANUP_ERROR=");
       builder.append(TRANSITION_ON_CLEANUP_ERROR);
-      builder.append(toStringLabels[16]);
+      builder.append("TRANSITION_ON_ACTIVATE_SUCCESS=");
       builder.append(TRANSITION_ON_ACTIVATE_SUCCESS);
-      builder.append(toStringLabels[17]);
+      builder.append("TRANSITION_ON_ACTIVATE_FAILURE=");
       builder.append(TRANSITION_ON_ACTIVATE_FAILURE);
-      builder.append(toStringLabels[18]);
+      builder.append("TRANSITION_ON_ACTIVATE_ERROR=");
       builder.append(TRANSITION_ON_ACTIVATE_ERROR);
-      builder.append(toStringLabels[19]);
+      builder.append("TRANSITION_ON_DEACTIVATE_SUCCESS=");
       builder.append(TRANSITION_ON_DEACTIVATE_SUCCESS);
-      builder.append(toStringLabels[20]);
+      builder.append("TRANSITION_ON_DEACTIVATE_FAILURE=");
       builder.append(TRANSITION_ON_DEACTIVATE_FAILURE);
-      builder.append(toStringLabels[21]);
+      builder.append("TRANSITION_ON_DEACTIVATE_ERROR=");
       builder.append(TRANSITION_ON_DEACTIVATE_ERROR);
-      builder.append(toStringLabels[22]);
+      builder.append("TRANSITION_ON_SHUTDOWN_SUCCESS=");
       builder.append(TRANSITION_ON_SHUTDOWN_SUCCESS);
-      builder.append(toStringLabels[23]);
+      builder.append("TRANSITION_ON_SHUTDOWN_FAILURE=");
       builder.append(TRANSITION_ON_SHUTDOWN_FAILURE);
-      builder.append(toStringLabels[24]);
+      builder.append("TRANSITION_ON_SHUTDOWN_ERROR=");
       builder.append(TRANSITION_ON_SHUTDOWN_ERROR);
-      builder.append(toStringLabels[25]);
+      builder.append("TRANSITION_ON_ERROR_SUCCESS=");
       builder.append(TRANSITION_ON_ERROR_SUCCESS);
-      builder.append(toStringLabels[26]);
+      builder.append("TRANSITION_ON_ERROR_FAILURE=");
       builder.append(TRANSITION_ON_ERROR_FAILURE);
-      builder.append(toStringLabels[27]);
+      builder.append("TRANSITION_ON_ERROR_ERROR=");
       builder.append(TRANSITION_ON_ERROR_ERROR);
-      builder.append(toStringLabels[28]);
+      builder.append("TRANSITION_CALLBACK_SUCCESS=");
       builder.append(TRANSITION_CALLBACK_SUCCESS);
-      builder.append(toStringLabels[29]);
+      builder.append("TRANSITION_CALLBACK_FAILURE=");
       builder.append(TRANSITION_CALLBACK_FAILURE);
-      builder.append(toStringLabels[30]);
+      builder.append("TRANSITION_CALLBACK_ERROR=");
       builder.append(TRANSITION_CALLBACK_ERROR);
-      builder.append(toStringLabels[31]);
+      builder.append("id_=");
       builder.append(id_);
-      builder.append(toStringLabels[32]);
+      builder.append("label_=");
       builder.append(label_.toString());
 
       builder.append('}');

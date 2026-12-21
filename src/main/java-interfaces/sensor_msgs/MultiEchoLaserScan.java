@@ -246,37 +246,30 @@ public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>, ROS2
       return intensities_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"MultiEchoLaserScan {", "header_=", "angle_min_=", "angle_max_=", "angle_increment_=", "time_increment_=", "scan_time_=", "range_min_=", "range_max_=", "ranges_=", "intensities_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("MultiEchoLaserScan {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("angle_min_=");
       builder.append(angle_min_);
-      builder.append(toStringLabels[3]);
+      builder.append("angle_max_=");
       builder.append(angle_max_);
-      builder.append(toStringLabels[4]);
+      builder.append("angle_increment_=");
       builder.append(angle_increment_);
-      builder.append(toStringLabels[5]);
+      builder.append("time_increment_=");
       builder.append(time_increment_);
-      builder.append(toStringLabels[6]);
+      builder.append("scan_time_=");
       builder.append(scan_time_);
-      builder.append(toStringLabels[7]);
+      builder.append("range_min_=");
       builder.append(range_min_);
-      builder.append(toStringLabels[8]);
+      builder.append("range_max_=");
       builder.append(range_max_);
-      builder.append(toStringLabels[9]);
+      builder.append("ranges_=");
       builder.append(ranges_);
-      builder.append(toStringLabels[10]);
+      builder.append("intensities_=");
       builder.append(intensities_);
 
       builder.append('}');

@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Discovery ranges against "another host": a ROS 2 Jazzy container on the default docker bridge network (its own IP, no
  * shared memory). A SUBNET jros2 publisher is heard by the container, a LOCALHOST one is not. Runs only on Linux with docker
- * and the {@value #IMAGE} image available. Creates DDS participants: run under the shared DDS lock in this workstream's domain.
+ * and the {@value #IMAGE} image available. Creates DDS participants: run under the shared DDS lock on the test domain.
  */
 @EnabledOnOs(OS.LINUX)
 public class ROS2DiscoveryDockerTest

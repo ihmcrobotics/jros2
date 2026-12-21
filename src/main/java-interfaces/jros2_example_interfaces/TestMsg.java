@@ -10,14 +10,14 @@ import us.ihmc.jros2.ROS2Message;
 
 /**
 
-/* Test comment escape
-/** Test comment escape 2
+/* Test comment escape * /
+/** Test comment escape 2 ** /
 
 <p>Source (jros2_example_interfaces/TestMsg):
 <pre>{@code
 #
-# /* Test comment escape 
-# /** Test comment escape 2 
+# /* Test comment escape * /
+# /** Test comment escape 2 ** /
 #
 
 std_msgs/Header header
@@ -102,18 +102,18 @@ public class TestMsg implements ROS2Message<TestMsg>, ROS2Message.WithHeader
    public TestMsg()
    {
       header_ = new std_msgs.Header();
-      my_string_ = CDRBuffer.newStringBuilder(16);
+      my_string_ = new StringBuilder(16);
       unbounded_integer_array_ = new IDLIntSequence();
       five_integers_array_ = new int[5];
       up_to_five_integers_array_ = new IDLIntSequence(0, 5);
-      string_of_unbounded_size_ = CDRBuffer.newStringBuilder(16);
-      up_to_ten_characters_string_ = CDRBuffer.newStringBuilder(10);
+      string_of_unbounded_size_ = new StringBuilder(16);
+      up_to_ten_characters_string_ = new StringBuilder(10);
       up_to_five_unbounded_strings_ = new IDLStringSequence(0, 5);
       unbounded_array_of_strings_up_to_ten_characters_each_ = new IDLStringSequence(0, IDLSequence.UNBOUNDED_MAX_SIZE, 10);
       up_to_five_strings_up_to_ten_characters_each_ = new IDLStringSequence(0, 5, 10);
       x_ = (byte) 42;
       y_ = (short) -2000;
-      full_name_ = CDRBuffer.newStringBuilder("John Doe");
+      full_name_ = new StringBuilder("John Doe");
       samples_ = new IDLIntSequence();
       samples_.addAll(new int[] {-200, -100, 0, 100, 200});
       samples2_ = new int[] {-200, -100, 0, 100, 200};
@@ -121,13 +121,13 @@ public class TestMsg implements ROS2Message<TestMsg>, ROS2Message.WithHeader
       // three_strings is defined as a fixed-size array, so it is pre-allocated.
       for (int i = 0; i < three_strings_.length; ++i)
       {
-         three_strings_[i] = CDRBuffer.newStringBuilder(16);
+         three_strings_[i] = new StringBuilder(16);
       }
       three_strings_each_max_length_of_five_chars_ = new StringBuilder[3];
       // three_strings_each_max_length_of_five_chars is defined as a fixed-size array, so it is pre-allocated.
       for (int i = 0; i < three_strings_each_max_length_of_five_chars_.length; ++i)
       {
-         three_strings_each_max_length_of_five_chars_[i] = CDRBuffer.newStringBuilder(5);
+         three_strings_each_max_length_of_five_chars_[i] = new StringBuilder(5);
       }
       three_images_ = new sensor_msgs.Image[3];
       // three_images is defined as a fixed-size array, so it is pre-allocated.
@@ -520,63 +520,56 @@ public class TestMsg implements ROS2Message<TestMsg>, ROS2Message.WithHeader
       return three_images_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"TestMsg {", "header_=", "my_int_=", "my_string_=", "unbounded_integer_array_=", "five_integers_array_=", "up_to_five_integers_array_=", "string_of_unbounded_size_=", "up_to_ten_characters_string_=", "up_to_five_unbounded_strings_=", "unbounded_array_of_strings_up_to_ten_characters_each_=", "up_to_five_strings_up_to_ten_characters_each_=", "x_=", "y_=", "full_name_=", "samples_=", "samples2_=", "X=", "Y=", "FOO=", "EXAMPLE=", "three_strings_=", "three_strings_each_max_length_of_five_chars_=", "three_images_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("TestMsg {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("my_int_=");
       builder.append(my_int_);
-      builder.append(toStringLabels[3]);
+      builder.append("my_string_=");
       builder.append(my_string_.toString());
-      builder.append(toStringLabels[4]);
+      builder.append("unbounded_integer_array_=");
       builder.append(unbounded_integer_array_);
-      builder.append(toStringLabels[5]);
+      builder.append("five_integers_array_=");
       builder.append(java.util.Arrays.toString(five_integers_array_));
-      builder.append(toStringLabels[6]);
+      builder.append("up_to_five_integers_array_=");
       builder.append(up_to_five_integers_array_);
-      builder.append(toStringLabels[7]);
+      builder.append("string_of_unbounded_size_=");
       builder.append(string_of_unbounded_size_.toString());
-      builder.append(toStringLabels[8]);
+      builder.append("up_to_ten_characters_string_=");
       builder.append(up_to_ten_characters_string_.toString());
-      builder.append(toStringLabels[9]);
+      builder.append("up_to_five_unbounded_strings_=");
       builder.append(up_to_five_unbounded_strings_);
-      builder.append(toStringLabels[10]);
+      builder.append("unbounded_array_of_strings_up_to_ten_characters_each_=");
       builder.append(unbounded_array_of_strings_up_to_ten_characters_each_);
-      builder.append(toStringLabels[11]);
+      builder.append("up_to_five_strings_up_to_ten_characters_each_=");
       builder.append(up_to_five_strings_up_to_ten_characters_each_);
-      builder.append(toStringLabels[12]);
+      builder.append("x_=");
       builder.append(x_);
-      builder.append(toStringLabels[13]);
+      builder.append("y_=");
       builder.append(y_);
-      builder.append(toStringLabels[14]);
+      builder.append("full_name_=");
       builder.append(full_name_.toString());
-      builder.append(toStringLabels[15]);
+      builder.append("samples_=");
       builder.append(samples_);
-      builder.append(toStringLabels[16]);
+      builder.append("samples2_=");
       builder.append(java.util.Arrays.toString(samples2_));
-      builder.append(toStringLabels[17]);
+      builder.append("X=");
       builder.append(X);
-      builder.append(toStringLabels[18]);
+      builder.append("Y=");
       builder.append(Y);
-      builder.append(toStringLabels[19]);
+      builder.append("FOO=");
       builder.append(FOO);
-      builder.append(toStringLabels[20]);
+      builder.append("EXAMPLE=");
       builder.append(EXAMPLE);
-      builder.append(toStringLabels[21]);
+      builder.append("three_strings_=");
       builder.append(java.util.Arrays.toString(three_strings_));
-      builder.append(toStringLabels[22]);
+      builder.append("three_strings_each_max_length_of_five_chars_=");
       builder.append(java.util.Arrays.toString(three_strings_each_max_length_of_five_chars_));
-      builder.append(toStringLabels[23]);
+      builder.append("three_images_=");
       builder.append(java.util.Arrays.toString(three_images_));
 
       builder.append('}');

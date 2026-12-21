@@ -72,9 +72,9 @@ public class DiagnosticStatus implements ROS2Message<DiagnosticStatus>
 
    public DiagnosticStatus()
    {
-      name_ = CDRBuffer.newStringBuilder(16);
-      message_ = CDRBuffer.newStringBuilder(16);
-      hardware_id_ = CDRBuffer.newStringBuilder(16);
+      name_ = new StringBuilder(16);
+      message_ = new StringBuilder(16);
+      hardware_id_ = new StringBuilder(16);
       values_ = new IDLObjectSequence<diagnostic_msgs.KeyValue>(diagnostic_msgs.KeyValue.class);
    }
 
@@ -256,35 +256,28 @@ public class DiagnosticStatus implements ROS2Message<DiagnosticStatus>
       return values_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"DiagnosticStatus {", "OK=", "WARN=", "ERROR=", "STALE=", "level_=", "name_=", "message_=", "hardware_id_=", "values_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("DiagnosticStatus {");
+      builder.append("OK=");
       builder.append(OK);
-      builder.append(toStringLabels[2]);
+      builder.append("WARN=");
       builder.append(WARN);
-      builder.append(toStringLabels[3]);
+      builder.append("ERROR=");
       builder.append(ERROR);
-      builder.append(toStringLabels[4]);
+      builder.append("STALE=");
       builder.append(STALE);
-      builder.append(toStringLabels[5]);
+      builder.append("level_=");
       builder.append(level_);
-      builder.append(toStringLabels[6]);
+      builder.append("name_=");
       builder.append(name_.toString());
-      builder.append(toStringLabels[7]);
+      builder.append("message_=");
       builder.append(message_.toString());
-      builder.append(toStringLabels[8]);
+      builder.append("hardware_id_=");
       builder.append(hardware_id_.toString());
-      builder.append(toStringLabels[9]);
+      builder.append("values_=");
       builder.append(values_);
 
       builder.append('}');

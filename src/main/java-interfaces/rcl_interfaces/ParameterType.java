@@ -91,37 +91,30 @@ public class ParameterType implements ROS2Message<ParameterType>
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"ParameterType {", "PARAMETER_NOT_SET=", "PARAMETER_BOOL=", "PARAMETER_INTEGER=", "PARAMETER_DOUBLE=", "PARAMETER_STRING=", "PARAMETER_BYTE_ARRAY=", "PARAMETER_BOOL_ARRAY=", "PARAMETER_INTEGER_ARRAY=", "PARAMETER_DOUBLE_ARRAY=", "PARAMETER_STRING_ARRAY="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("ParameterType {");
+      builder.append("PARAMETER_NOT_SET=");
       builder.append(PARAMETER_NOT_SET);
-      builder.append(toStringLabels[2]);
+      builder.append("PARAMETER_BOOL=");
       builder.append(PARAMETER_BOOL);
-      builder.append(toStringLabels[3]);
+      builder.append("PARAMETER_INTEGER=");
       builder.append(PARAMETER_INTEGER);
-      builder.append(toStringLabels[4]);
+      builder.append("PARAMETER_DOUBLE=");
       builder.append(PARAMETER_DOUBLE);
-      builder.append(toStringLabels[5]);
+      builder.append("PARAMETER_STRING=");
       builder.append(PARAMETER_STRING);
-      builder.append(toStringLabels[6]);
+      builder.append("PARAMETER_BYTE_ARRAY=");
       builder.append(PARAMETER_BYTE_ARRAY);
-      builder.append(toStringLabels[7]);
+      builder.append("PARAMETER_BOOL_ARRAY=");
       builder.append(PARAMETER_BOOL_ARRAY);
-      builder.append(toStringLabels[8]);
+      builder.append("PARAMETER_INTEGER_ARRAY=");
       builder.append(PARAMETER_INTEGER_ARRAY);
-      builder.append(toStringLabels[9]);
+      builder.append("PARAMETER_DOUBLE_ARRAY=");
       builder.append(PARAMETER_DOUBLE_ARRAY);
-      builder.append(toStringLabels[10]);
+      builder.append("PARAMETER_STRING_ARRAY=");
       builder.append(PARAMETER_STRING_ARRAY);
 
       builder.append('}');

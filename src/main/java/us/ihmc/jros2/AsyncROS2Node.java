@@ -19,6 +19,7 @@ import us.ihmc.fastddsjava.profiles.gen.TransportDescriptorType;
 
 import java.util.Arrays;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.logging.Level;
 
@@ -55,6 +56,8 @@ public class AsyncROS2Node extends ROS2Node
    private volatile boolean running;
    private volatile boolean rejectTasks;
    private volatile boolean workPending;
+   /** Number of threads currently inside offer() or addTask() between checking rejectTasks and committing. */
+   private final AtomicInteger pendingEnqueues = new AtomicInteger();
 
    /*
     * Work sources: generic tasks and the publishers' queues
@@ -108,7 +111,7 @@ public class AsyncROS2Node extends ROS2Node
       asyncPublishers = NO_PUBLISHERS;
 
       // Pre-allocate thread name during construction to avoid allocation during runtime
-      threadName = HotPathText.publishThreadName(name);
+      threadName = "AsyncROS2NodePublishThread-" + name;
 
       Thread thread;
       try
@@ -124,7 +127,7 @@ public class AsyncROS2Node extends ROS2Node
             thread = publishThreadFactory.newThread(this::publishLoop);
             if (thread == null)
             {
-               throw new IllegalStateException(HotPathText.publishThreadFactoryReturnedNull(name));
+               throw new IllegalStateException("The publish ThreadFactory of AsyncROS2Node '" + name + "' returned null");
             }
          }
          thread.start();
@@ -150,7 +153,11 @@ public class AsyncROS2Node extends ROS2Node
    {
       if (queueCapacity < 1)
       {
-         throw new IllegalArgumentException(HotPathText.queueCapacityTooSmall(queueCapacity));
+         throw new IllegalArgumentException("queueCapacity must be at least 1: " + queueCapacity);
+      }
+      if (rejectTasks)
+      {
+         return null;
       }
 
       return (AsyncROS2Publisher<T>) createPublisherInternal(topic, qosProfile, queueCapacity);
@@ -234,7 +241,7 @@ public class AsyncROS2Node extends ROS2Node
             }
             if (thread.isAlive())
             {
-               jros2.getLogger().warning(HotPathText.publishThreadDidNotStop(threadName));
+               jros2.getLogger().warning("Publish thread " + threadName + " did not stop within 3 s; closing the node anyway");
             }
          }
       }
@@ -255,12 +262,24 @@ public class AsyncROS2Node extends ROS2Node
    }
 
    /**
-    * @return true once {@link #close()} has started: publishers stop accepting messages so that the publish thread can
-    *       finish writing the queued ones
+    * Registers an in-flight enqueue so {@link #close()} drains it before the publish thread exits.
+    *
+    * @return false if the node is closing or closed
     */
-   boolean isClosing()
+   boolean tryEnterEnqueue()
    {
-      return rejectTasks;
+      pendingEnqueues.incrementAndGet();
+      if (rejectTasks)
+      {
+         pendingEnqueues.decrementAndGet();
+         return false;
+      }
+      return true;
+   }
+
+   void exitEnqueue()
+   {
+      pendingEnqueues.decrementAndGet();
    }
 
    /**
@@ -270,20 +289,27 @@ public class AsyncROS2Node extends ROS2Node
     */
    protected boolean addTask(Runnable task)
    {
-      if (task == null || rejectTasks)
+      if (task == null || !tryEnterEnqueue())
       {
          return false;
       }
 
-      long position = taskQueue.claim();
-      if (position < 0)
+      try
       {
-         return false;
+         long position = taskQueue.claim();
+         if (position < 0)
+         {
+            return false;
+         }
+         tasks[taskQueue.index(position)] = task;
+         taskQueue.commit(position);
+         signalWork();
+         return true;
       }
-      tasks[taskQueue.index(position)] = task;
-      taskQueue.commit(position);
-      signalWork();
-      return true;
+      finally
+      {
+         exitEnqueue();
+      }
    }
 
    /**
@@ -348,10 +374,19 @@ public class AsyncROS2Node extends ROS2Node
          }
       }
 
-      // Write what was queued before close() (bounded by the queue capacities).
-      while (runOnce())
+      // Write what was queued before close() (bounded by the queue capacities), waiting for any in-flight enqueue to commit.
+      while (!Thread.currentThread().isInterrupted())
       {
-         if (Thread.currentThread().isInterrupted())
+         if (runOnce())
+         {
+            continue;
+         }
+         if (pendingEnqueues.get() > 0)
+         {
+            Thread.yield();
+            continue;
+         }
+         if (!runOnce())
          {
             break;
          }
@@ -379,7 +414,7 @@ public class AsyncROS2Node extends ROS2Node
          }
          catch (Throwable throwable)
          {
-            jros2.getLogger().log(Level.SEVERE, HotPathText.publishThreadTaskFailed(threadName), throwable);
+            jros2.getLogger().log(Level.SEVERE, "A task on " + threadName + " failed", throwable);
          }
       }
 
@@ -395,7 +430,7 @@ public class AsyncROS2Node extends ROS2Node
          }
          catch (Throwable throwable)
          {
-            jros2.getLogger().log(Level.SEVERE, HotPathText.publishThreadPublishingFailed(threadName), throwable);
+            jros2.getLogger().log(Level.SEVERE, "Publishing on " + threadName + " failed", throwable);
          }
       }
 

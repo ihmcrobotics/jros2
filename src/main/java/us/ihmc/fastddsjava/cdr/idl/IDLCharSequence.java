@@ -92,7 +92,7 @@ public class IDLCharSequence extends IDLSequence<IDLCharSequence> implements Ite
    {
       if (index < 0)
       {
-         throw IDLSequenceErrors.negativeIndex(index);
+         throw new IndexOutOfBoundsException("Index: " + index);
       }
       ensureSizeWithinBound(index + 1);
       buffer.put(index, value);
@@ -154,7 +154,7 @@ public class IDLCharSequence extends IDLSequence<IDLCharSequence> implements Ite
       int size = buffer.position();
       if (index < 0 || index >= size)
       {
-         throw IDLSequenceErrors.indexOutOfBounds(index, size);
+         throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size);
       }
       char[] array = buffer.array();
       int offset = buffer.arrayOffset();

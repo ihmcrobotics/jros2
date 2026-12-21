@@ -299,6 +299,21 @@ public class CDRBufferStringDifferentialTest
       return inputs;
    }
 
+   private static StringBuilder utf16Builder(int capacity)
+   {
+      StringBuilder builder = new StringBuilder(Math.max(capacity, 1));
+      builder.append('\u20AC');
+      builder.setLength(0);
+      return builder;
+   }
+
+   private static StringBuilder utf16Builder(CharSequence value)
+   {
+      StringBuilder builder = utf16Builder(value.length());
+      builder.append(value);
+      return builder;
+   }
+
    // ========== Writing ==========
 
    private static CDRBuffer writerAt(int offset, int reserve)
@@ -363,7 +378,7 @@ public class CDRBufferStringDifferentialTest
          PlainCharSequence general = new PlainCharSequence(input);
          // A builder in UTF-16 mode (the library's), in Latin-1 mode where possible (a plain JDK builder) and one with
          // stale characters after its length, which must be ignored
-         assertSameWrite(input, CDRBuffer.newStringBuilder(input), general, offset, reserve);
+         assertSameWrite(input, utf16Builder(input), general, offset, reserve);
          assertSameWrite(input, new StringBuilder(input), general, offset, reserve);
          StringBuilder stale = new StringBuilder(input).append('\0').append('€');
          stale.setLength(input.length());
@@ -371,7 +386,7 @@ public class CDRBufferStringDifferentialTest
          assertSameWrite(input, new StringBuilder(input), input, offset, reserve);
 
          assertEquals(CDRBuffer.utf8Length(general), CDRBuffer.utf8Length(new StringBuilder(input)), () -> escape(input));
-         assertEquals(CDRBuffer.utf8Length(general), CDRBuffer.utf8Length(CDRBuffer.newStringBuilder(input)), () -> escape(input));
+         assertEquals(CDRBuffer.utf8Length(general), CDRBuffer.utf8Length(utf16Builder(input)), () -> escape(input));
 
          if (input.indexOf('\0') < 0)
          {
@@ -381,7 +396,7 @@ public class CDRBufferStringDifferentialTest
 
             CDRBuffer buffer = new CDRBuffer();
             buffer.writePayloadHeader();
-            buffer.writeString(CDRBuffer.newStringBuilder(input));
+            buffer.writeString(utf16Builder(input));
             ByteBuffer bytes = buffer.getBufferUnsafe();
             assertEquals(4 + 4 + reference.length + 1, bytes.position(), () -> escape(input));
             assertEquals(reference.length + 1, bytes.order(ByteOrder.LITTLE_ENDIAN).getInt(4), () -> escape(input));
@@ -397,7 +412,7 @@ public class CDRBufferStringDifferentialTest
    {
       CDRBuffer buffer = new CDRBuffer();
       CDRBuffer generalBuffer = new CDRBuffer();
-      StringBuilder value = CDRBuffer.newStringBuilder(8);
+      StringBuilder value = utf16Builder(8);
       StringBuilder latin1 = new StringBuilder(8);
       for (int c = 0; c <= 0xFFFF; c++)
       {
@@ -493,7 +508,7 @@ public class CDRBufferStringDifferentialTest
 
    private static void assertReadInAllDestinations(byte[] body, int offset)
    {
-      assertRead(body, offset, false, CDRBuffer.newStringBuilder("previous € content"));
+      assertRead(body, offset, false, utf16Builder("previous € content"));
       assertRead(body, offset + 1, true, new StringBuilder("previous"));
       assertRead(body, offset + 2, false, new StringBuilder(0));
    }
@@ -527,10 +542,10 @@ public class CDRBufferStringDifferentialTest
    {
       for (int a = 0; a < 256; a++)
       {
-         assertRead(new byte[] {(byte) a}, 0, false, CDRBuffer.newStringBuilder(4));
+         assertRead(new byte[] {(byte) a}, 0, false, utf16Builder(4));
          for (int b = 0; b < 256; b++)
          {
-            assertRead(new byte[] {(byte) a, (byte) b}, 0, false, CDRBuffer.newStringBuilder(4));
+            assertRead(new byte[] {(byte) a, (byte) b}, 0, false, utf16Builder(4));
             assertRead(new byte[] {'x', (byte) a, (byte) b, 0}, 1, false, new StringBuilder(4));
          }
       }
@@ -547,7 +562,7 @@ public class CDRBufferStringDifferentialTest
          byte[] body = new byte[length];
          for (int j = 0; j < length; j++)
             body[j] = random.nextDouble() < specialRate ? (byte) random.nextInt(256) : (byte) (32 + random.nextInt(95));
-         assertRead(body, i & 7, (i & 8) != 0, i % 2 == 0 ? CDRBuffer.newStringBuilder(4) : new StringBuilder(4));
+         assertRead(body, i & 7, (i & 8) != 0, i % 2 == 0 ? utf16Builder(4) : new StringBuilder(4));
       }
    }
 
@@ -567,7 +582,7 @@ public class CDRBufferStringDifferentialTest
          }
          byte[] utf8 = value.toString().getBytes(StandardCharsets.UTF_8);
          assertEquals(value.toString(), new String(utf8, StandardCharsets.UTF_8));
-         assertRead(concat(utf8, new byte[1]), i & 3, false, CDRBuffer.newStringBuilder(4));
+         assertRead(concat(utf8, new byte[1]), i & 3, false, utf16Builder(4));
       }
    }
 
@@ -589,7 +604,7 @@ public class CDRBufferStringDifferentialTest
          // The payload ends one byte early, and right after the length field
          for (int end : new int[] {payload.capacity() - 1, 8})
          {
-            StringBuilder destination = CDRBuffer.newStringBuilder("previous");
+            StringBuilder destination = utf16Builder("previous");
             buffer.beginRead(end);
             buffer.readPayloadHeader();
             CDRDeserializationException exception = assertThrows(CDRDeserializationException.class, () -> buffer.readString(destination));
@@ -614,7 +629,7 @@ public class CDRBufferStringDifferentialTest
                        ascii(513) + "😀", "x\uD800y", ascii(30)};
       Random random = new Random(1213);
       CDRBuffer buffer = new CDRBuffer();
-      StringBuilder destination = CDRBuffer.newStringBuilder(4);
+      StringBuilder destination = utf16Builder(4);
       for (int i = 0; i < 5000; i++)
       {
          String first = pool[random.nextInt(pool.length)];
@@ -622,7 +637,7 @@ public class CDRBufferStringDifferentialTest
          buffer.rewind();
          buffer.writePayloadHeader();
          buffer.writeString(new StringBuilder(first));
-         buffer.writeString(CDRBuffer.newStringBuilder(second));
+         buffer.writeString(utf16Builder(second));
          buffer.beginRead(buffer.getBufferUnsafe().position());
          buffer.readPayloadHeader();
          buffer.readString(destination);

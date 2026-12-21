@@ -244,7 +244,7 @@ public class CameraInfo implements ROS2Message<CameraInfo>, ROS2Message.WithHead
    public CameraInfo()
    {
       header_ = new std_msgs.Header();
-      distortion_model_ = CDRBuffer.newStringBuilder(16);
+      distortion_model_ = new StringBuilder(16);
       d_ = new IDLDoubleSequence();
       k_ = new double[9];
       r_ = new double[9];
@@ -437,39 +437,32 @@ public class CameraInfo implements ROS2Message<CameraInfo>, ROS2Message.WithHead
       return roi_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"CameraInfo {", "header_=", "height_=", "width_=", "distortion_model_=", "d_=", "k_=", "r_=", "p_=", "binning_x_=", "binning_y_=", "roi_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("CameraInfo {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("height_=");
       builder.append(height_);
-      builder.append(toStringLabels[3]);
+      builder.append("width_=");
       builder.append(width_);
-      builder.append(toStringLabels[4]);
+      builder.append("distortion_model_=");
       builder.append(distortion_model_.toString());
-      builder.append(toStringLabels[5]);
+      builder.append("d_=");
       builder.append(d_);
-      builder.append(toStringLabels[6]);
+      builder.append("k_=");
       builder.append(java.util.Arrays.toString(k_));
-      builder.append(toStringLabels[7]);
+      builder.append("r_=");
       builder.append(java.util.Arrays.toString(r_));
-      builder.append(toStringLabels[8]);
+      builder.append("p_=");
       builder.append(java.util.Arrays.toString(p_));
-      builder.append(toStringLabels[9]);
+      builder.append("binning_x_=");
       builder.append(binning_x_);
-      builder.append(toStringLabels[10]);
+      builder.append("binning_y_=");
       builder.append(binning_y_);
-      builder.append(toStringLabels[11]);
+      builder.append("roi_=");
       builder.append(roi_);
 
       builder.append('}');

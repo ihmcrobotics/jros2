@@ -70,6 +70,12 @@ final class ROS2SharedMemoryConfiguration
       this.freeBytes = freeBytes;
    }
 
+   /** Configuration placeholder when custom transports are supplied and jros2's shared-memory transport is not used. */
+   static ROS2SharedMemoryConfiguration unused()
+   {
+      return new ROS2SharedMemoryConfiguration(ROS2NodeOptions.FASTDDS_DEFAULT_SHM_SEGMENT_SIZE, "custom transports", 0, -1);
+   }
+
    /**
     * @param optionValue               the node or context option, or null
     * @param settings                  the jros2 settings

@@ -108,7 +108,7 @@ public class ParameterValue implements ROS2Message<ParameterValue>
 
    public ParameterValue()
    {
-      string_value_ = CDRBuffer.newStringBuilder(16);
+      string_value_ = new StringBuilder(16);
       byte_array_value_ = new IDLByteSequence();
       bool_array_value_ = new IDLBoolSequence();
       integer_array_value_ = new IDLLongSequence();
@@ -292,37 +292,30 @@ public class ParameterValue implements ROS2Message<ParameterValue>
       return string_array_value_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"ParameterValue {", "type_=", "bool_value_=", "integer_value_=", "double_value_=", "string_value_=", "byte_array_value_=", "bool_array_value_=", "integer_array_value_=", "double_array_value_=", "string_array_value_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("ParameterValue {");
+      builder.append("type_=");
       builder.append(type_);
-      builder.append(toStringLabels[2]);
+      builder.append("bool_value_=");
       builder.append(bool_value_);
-      builder.append(toStringLabels[3]);
+      builder.append("integer_value_=");
       builder.append(integer_value_);
-      builder.append(toStringLabels[4]);
+      builder.append("double_value_=");
       builder.append(double_value_);
-      builder.append(toStringLabels[5]);
+      builder.append("string_value_=");
       builder.append(string_value_.toString());
-      builder.append(toStringLabels[6]);
+      builder.append("byte_array_value_=");
       builder.append(byte_array_value_);
-      builder.append(toStringLabels[7]);
+      builder.append("bool_array_value_=");
       builder.append(bool_array_value_);
-      builder.append(toStringLabels[8]);
+      builder.append("integer_array_value_=");
       builder.append(integer_array_value_);
-      builder.append(toStringLabels[9]);
+      builder.append("double_array_value_=");
       builder.append(double_array_value_);
-      builder.append(toStringLabels[10]);
+      builder.append("string_array_value_=");
       builder.append(string_array_value_);
 
       builder.append('}');

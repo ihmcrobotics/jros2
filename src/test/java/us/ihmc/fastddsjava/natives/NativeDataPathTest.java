@@ -288,10 +288,11 @@ public class NativeDataPathTest
             ByteBuffer dst = ByteBuffer.allocateDirect(64);
             assertEquals(48, dataReaderTakeNextToBuffer(reader, topicData, 0, dst, dst.capacity()));
             assertArrayEquals(content, bytes(dst, 48));
-            // A negative capacity means "no destination": the next sample goes to the topic data.
+            // Negative dstCapacity is rejected; dstCapacity == 0 falls back to topic data.
+            assertEquals(badParameter, dataReaderTakeNextToBuffer(reader, topicData, 0, dst, -5), "negative dstCapacity");
             assertEquals(RETCODE_OK, writeBuffer(writer, direct(content, content.length), content.length));
             int[] result = {TAKE_NO_DATA};
-            assertTrue(waitFor(() -> (result[0] = dataReaderTakeNextToBuffer(reader, topicData, 0, dst, -5)) != TAKE_NO_DATA, 10000));
+            assertTrue(waitFor(() -> (result[0] = dataReaderTakeNextToBuffer(reader, topicData, 0, dst, 0)) != TAKE_NO_DATA, 10000));
             assertEquals(48, result[0]);
             assertEquals(48, topicDataSize(topicData));
          }

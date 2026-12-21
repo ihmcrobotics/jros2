@@ -146,7 +146,7 @@ public class State implements ROS2Message<State>
 
    public State()
    {
-      label_ = CDRBuffer.newStringBuilder(16);
+      label_ = new StringBuilder(16);
    }
 
    public State(State from)
@@ -239,43 +239,36 @@ public class State implements ROS2Message<State>
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"State {", "PRIMARY_STATE_UNKNOWN=", "PRIMARY_STATE_UNCONFIGURED=", "PRIMARY_STATE_INACTIVE=", "PRIMARY_STATE_ACTIVE=", "PRIMARY_STATE_FINALIZED=", "TRANSITION_STATE_CONFIGURING=", "TRANSITION_STATE_CLEANINGUP=", "TRANSITION_STATE_SHUTTINGDOWN=", "TRANSITION_STATE_ACTIVATING=", "TRANSITION_STATE_DEACTIVATING=", "TRANSITION_STATE_ERRORPROCESSING=", "id_=", "label_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("State {");
+      builder.append("PRIMARY_STATE_UNKNOWN=");
       builder.append(PRIMARY_STATE_UNKNOWN);
-      builder.append(toStringLabels[2]);
+      builder.append("PRIMARY_STATE_UNCONFIGURED=");
       builder.append(PRIMARY_STATE_UNCONFIGURED);
-      builder.append(toStringLabels[3]);
+      builder.append("PRIMARY_STATE_INACTIVE=");
       builder.append(PRIMARY_STATE_INACTIVE);
-      builder.append(toStringLabels[4]);
+      builder.append("PRIMARY_STATE_ACTIVE=");
       builder.append(PRIMARY_STATE_ACTIVE);
-      builder.append(toStringLabels[5]);
+      builder.append("PRIMARY_STATE_FINALIZED=");
       builder.append(PRIMARY_STATE_FINALIZED);
-      builder.append(toStringLabels[6]);
+      builder.append("TRANSITION_STATE_CONFIGURING=");
       builder.append(TRANSITION_STATE_CONFIGURING);
-      builder.append(toStringLabels[7]);
+      builder.append("TRANSITION_STATE_CLEANINGUP=");
       builder.append(TRANSITION_STATE_CLEANINGUP);
-      builder.append(toStringLabels[8]);
+      builder.append("TRANSITION_STATE_SHUTTINGDOWN=");
       builder.append(TRANSITION_STATE_SHUTTINGDOWN);
-      builder.append(toStringLabels[9]);
+      builder.append("TRANSITION_STATE_ACTIVATING=");
       builder.append(TRANSITION_STATE_ACTIVATING);
-      builder.append(toStringLabels[10]);
+      builder.append("TRANSITION_STATE_DEACTIVATING=");
       builder.append(TRANSITION_STATE_DEACTIVATING);
-      builder.append(toStringLabels[11]);
+      builder.append("TRANSITION_STATE_ERRORPROCESSING=");
       builder.append(TRANSITION_STATE_ERRORPROCESSING);
-      builder.append(toStringLabels[12]);
+      builder.append("id_=");
       builder.append(id_);
-      builder.append(toStringLabels[13]);
+      builder.append("label_=");
       builder.append(label_.toString());
 
       builder.append('}');

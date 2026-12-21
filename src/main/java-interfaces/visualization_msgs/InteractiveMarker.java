@@ -87,8 +87,8 @@ public class InteractiveMarker implements ROS2Message<InteractiveMarker>, ROS2Me
    {
       header_ = new std_msgs.Header();
       pose_ = new geometry_msgs.Pose();
-      name_ = CDRBuffer.newStringBuilder(16);
-      description_ = CDRBuffer.newStringBuilder(16);
+      name_ = new StringBuilder(16);
+      description_ = new StringBuilder(16);
       menu_entries_ = new IDLObjectSequence<visualization_msgs.MenuEntry>(visualization_msgs.MenuEntry.class);
       controls_ = new IDLObjectSequence<visualization_msgs.InteractiveMarkerControl>(visualization_msgs.InteractiveMarkerControl.class);
    }
@@ -258,31 +258,24 @@ public class InteractiveMarker implements ROS2Message<InteractiveMarker>, ROS2Me
       return controls_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"InteractiveMarker {", "header_=", "pose_=", "name_=", "description_=", "scale_=", "menu_entries_=", "controls_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("InteractiveMarker {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("pose_=");
       builder.append(pose_);
-      builder.append(toStringLabels[3]);
+      builder.append("name_=");
       builder.append(name_.toString());
-      builder.append(toStringLabels[4]);
+      builder.append("description_=");
       builder.append(description_.toString());
-      builder.append(toStringLabels[5]);
+      builder.append("scale_=");
       builder.append(scale_);
-      builder.append(toStringLabels[6]);
+      builder.append("menu_entries_=");
       builder.append(menu_entries_);
-      builder.append(toStringLabels[7]);
+      builder.append("controls_=");
       builder.append(controls_);
 
       builder.append('}');

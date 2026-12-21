@@ -8,17 +8,17 @@ Read [Migration from 1.5.x](README.md#migration-from-15x) before upgrading: seve
 - With intraprocess delivery on, creating a publisher or subscription from a subscription callback could deadlock with
   discovery. jros2 now uses Fast-DDS's `USER_DATA_ONLY` mode instead of `FULL`: subscription callbacks still run inside
   `publish()`; discovery data within the process goes through the transports, as between processes. This mode needs
-  Fast-DDS patches 0008 and 0009 (see Added).
+  Fast-DDS patches 0002 and 0003 (see Added).
 - With intraprocess delivery on, deleting publishers and subscriptions of one process at the same time could crash the JVM
   (seen on Linux, macOS and Windows): a reader called a writer of the same process that another thread was deleting.
-  Fast-DDS patch 0008 keeps the writer alive during the call, and patch 0009 closes the same kind of race on readers.
+  Fast-DDS patch 0002 keeps the writer alive during the call, and patch 0003 closes the same kind of race on readers.
 - A subscription could deliver the same message to its callback over and over (about two million times a second) and,
   with intraprocess delivery on, block every publisher of the process on that topic until the callback had run 2^31
   times; `readLatest()` could loop the same way. Fast-DDS 3.6.2 sometimes cannot remove a sample that it returned from the
   reader history (when a sample of another publisher with exactly the same source timestamp precedes it, which the 1 us
   clock of macOS and the 100 ns clock of Windows make likely), and then returns that sample on every later take. Seen
   on Windows with several publishers of one process. jros2 now skips a sample that was taken before and stops taking
-  until the next notification when it gets one again, and Fast-DDS patch 0010 fixes the lookup.
+  until the next notification when it gets one again, and Fast-DDS patch 0004 fixes the lookup.
 - Concurrent `publish()` calls on one `ROS2Publisher` could crash the JVM. Serialization and the native write now run in
   one critical section.
 - Strings are UTF-8 on the wire. 1.5.x cut every character to one byte, so non-ASCII text was garbled for rclcpp and
@@ -31,9 +31,6 @@ Read [Migration from 1.5.x](README.md#migration-from-15x) before upgrading: seve
 - `AsyncROS2Publisher` could publish torn messages: the generated `set()` and copy constructors shared the elements of
   sequences of nested messages (for example `PoseArray`, `MarkerArray`, `TFMessage`), and a queue slot could be published
   before the copy into it had finished. Generated copies are now deep, and the queue publishes a slot only after the copy.
-- `AsyncROS2Publisher` allocated on each of its first publishes, once per queue slot (64 by default), and more now that
-  copies of nested messages are deep. The first publish now fills all the slots, so the publishes after it allocate nothing
-  (see Changed).
 - Closing a node no longer sleeps 50 ms while holding global locks.
 - Closing nodes, contexts, publishers or subscriptions from inside a subscription callback, and creating endpoints from
   callbacks, no longer deadlock (see Changed).
@@ -70,7 +67,7 @@ Read [Migration from 1.5.x](README.md#migration-from-15x) before upgrading: seve
 - Nodes appear in the ROS 2 graph: each participant publishes `ros_discovery_info`, so `ros2 node list`,
   `ros2 node info` and `ros2 topic info -v` show jros2 nodes and their endpoints. Humble (24-byte GID) and Iron+ (16-byte
   GID) formats are selected with `JROS2_GRAPH_COMPATIBILITY` / `jros2.graph.compatibility` (`AUTO`, `IRON_PLUS`, `HUMBLE`,
-  `DUAL`); `AUTO` follows `ROS_DISTRO`. Participants announce their SROS2 enclave like rmw.
+  `DUAL`, `OFF`); `AUTO` follows `ROS_DISTRO`. Participants announce their SROS2 enclave like rmw.
 - RIHS01 type hashes: generated classes have a `typeHash` field, and endpoints advertise it like rmw (shown by
   `ros2 topic info -v` on Iron and newer).
 - Node namespaces and ROS 2 name handling: `ROS2NodeOptions.namespace(...)`, relative and private (`~`) topic names,
@@ -109,48 +106,35 @@ Read [Migration from 1.5.x](README.md#migration-from-15x) before upgrading: seve
 - Generator: the `dependencyPaths` input of `jros2GenTask` resolves types from other packages for the type hashes.
   `IDLObjectSequence.set(other, elementCopier)` makes a deep copy.
 - `CDRDeserializationException` for malformed CDR input, and `CDRBuffer.beginRead(int)`.
-- Generator: `format` of `jros2GenTask` selects the source code format of generated classes: `IHMC` (default) or `GOOGLE`, which
-  applies [google-java-format](https://github.com/google/google-java-format). See `googleJavaFormatVersion`.
 - `ROS2NodeOptions.shmSegmentSize(bytes)` and the `JROS2_SHM_SEGMENT_SIZE` setting (`jros2.shm.segment.size`): the
   shared-memory segment size of a participant (default 4 MiB, 0 for Fast-DDS's default transports).
-- GC-free processes: `EpsilonGcAllocationTest` runs the control loop of the allocation gates on HotSpot with the Epsilon
-  GC, without thread-local allocation buffers, and fails if the heap grows by one byte after the warm-up; the README
-  has the recipe and a sizing rule ("GC-free processes (Epsilon)").
 - Build and test tooling: reproducible Docker builds of the native libraries (`scripts/docker`) and the **Build natives**
-  workflow, the `jros2GenerateDefaultInterfacesLocal` task, the `:jros2-test:allocationTest` allocation gate, and JaCoCo
+  workflow, the `jros2GenerateDefaultInterfacesLocal` task, the `:jros2-test:allocationTest` allocation tests, and JaCoCo
   coverage (`:jros2-test:jacocoTestReport`, `:jros2-test:jacocoTestCoverageVerification`).
-
-- Allocation-free hot paths, proven by zero-tolerance gates (`:jros2-test:allocationTest`, see the README): publishing
+- Allocation-free hot paths on the Java heap (`:jros2-test:allocationTest`, see the README): publishing
   (also concurrent and async), receiving (inline and executor callbacks, polling, `SampleInfo`), per-tick queries,
-  statistics, and serialization, deserialization and `set()` of every message type allocate nothing in steady state,
-  neither on the Java heap of any thread nor on the native heap of the hot-path threads.
+  statistics, and serialization, deserialization and `set()` of messages allocate nothing in steady state.
 - `ROS2CallbackExecutor`: an allocation-free `Executor` for subscription callbacks, with an optional `ThreadFactory` for
   real-time worker threads (the JDK's executors allocate per task).
 - `ROS2Message.WithHeader`: generated messages with a `std_msgs/Header header` field implement it, so publisher age
   statistics read the header without reflection.
-- Generated string setters take a `CharSequence` (`setName(CharSequence)`), and `CDRBuffer.newStringBuilder(...)` creates
-  builders that stay allocation-free for non-Latin-1 text.
+- Generated string setters take a `CharSequence` (`setName(CharSequence)`).
 - Fast-DDS patches (`src/native/fastdds-patches`, applied by `scripts/docker/deps.sh` and `scripts/cppbuild.bash`; part of
-  the dependency cache fingerprint): no heap allocation in Fast-DDS's steady-state publish and receive paths (keyless
-  reader instance, shared-memory buffer handles, shared-memory watchdog, full shared-memory segment or port queue, payload
-  pool growth, send buffers outside the pool). Participant profiles preallocate 80 network buffers per send buffer
-  (`send_buffers.network_buffers_config`), so the gather vectors of the send buffers do not grow in steady state. Patch
-  0008 is not about allocation: a reader of this process holds a counted reference to a writer of this process while it
-  calls it, as writers already did for readers. Patch 0009 isn't either: a writer takes its reference to a reader of this
-  process in one step, and takes the writer lock before it reads that reader in the intraprocess heartbeat. Patch 0010
-  fixes a reader history lookup that missed a sample when a sample of another writer had the same source timestamp. The
-  native libraries of all platforms are built with all ten patches.
+  the dependency cache fingerprint):
+  - `0001-send-buffers-use-network-buffers-config.patch`: applies `send_buffers.network_buffers_config` to send buffers
+    created outside the pool (jros2 preallocates 80 network buffers per send buffer).
+  - `0002-local-writer-lookups-hold-a-reference.patch`: fixes an intraprocess teardown crash where a local reader called a
+    writer while another thread deleted it.
+  - `0003-local-reader-reference-taken-atomically.patch`: fixes the matching intraprocess teardown race on local readers.
+  - `0004-history-lookup-finds-changes-with-equal-timestamps.patch`: fixes a reader history lookup that missed a sample
+    when another writer's sample had the same source timestamp.
 
 ### Changed
 - A KEEP_LAST subscription preallocates as many payloads as its depth instead of Fast-DDS's default of 100
-  (`allocated_samples`). Each payload holds the largest message seen, so a KEEP_LAST(10) subscription to 8 MB messages now
-  uses about 90 MB instead of about 810 MB. Nothing changes on the wire.
-- The first `publish()` on an `AsyncROS2Publisher` makes a deep copy of its message for every queue slot: it takes longer
-  and uses the memory of a full queue at once (64 slots of a 1 MB image are 63 MB). A later message that is larger than the
-  first still grows each slot once, when that slot is used.
+  (`allocated_samples`). Nothing changes on the wire.
 - Generated classes no longer have a blank line before the end of each method, or several blank lines in a row.
-- Publishing, receiving and statistics no longer use `synchronized` blocks on the hot path (a contended monitor makes
-  HotSpot allocate natively); publisher statistics no longer allocate a varargs array per publish.
+- Publishing, receiving and statistics use `ReentrantLock` instead of `synchronized` blocks on the hot path; publisher
+  statistics no longer allocate a varargs array per publish.
 - `IDLStringSequence.add()` and `add(int)` return an empty builder (they returned one with stale contents).
 - `ROS2QoSProfile.DEFAULT` and `new ROS2QoSProfile()` are RELIABLE, VOLATILE, KEEP_LAST(10) for subscriptions too, like
   rclcpp. Default subscriptions no longer receive from BEST_EFFORT publishers.

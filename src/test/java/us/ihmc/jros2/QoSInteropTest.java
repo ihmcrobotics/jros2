@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Interop: the QoS jros2 advertises, as reported by {@code ros2 topic info -v} of a real ROS 2 installation (Galactic or newer, for
- * {@code --spin-time}; the type hashes Iron or newer). Creates DDS participants: run under the shared DDS lock in this workstream's
+ * {@code --spin-time}; the type hashes Iron or newer). Creates DDS participants: run under the shared DDS lock in the test
  * domain.
  */
 public class QoSInteropTest

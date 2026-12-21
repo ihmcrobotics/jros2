@@ -51,8 +51,9 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  * format differs between ROS 2 distributions (24-byte GIDs up to Humble, 16-byte GIDs from Iron on) and follows the
  * {@code JROS2_GRAPH_COMPATIBILITY} environment variable (system property {@code jros2.graph.compatibility},
  * jros2.properties {@code jros2.graph.compatibility}): {@code IRON_PLUS}, {@code HUMBLE}, {@code DUAL} (both formats,
- * for mixed systems) or {@code AUTO} (the default: {@code HUMBLE} when {@code ROS_DISTRO} is foxy, galactic or humble,
- * {@code IRON_PLUS} for iron and newer, {@code DUAL} when it is unset or unknown). With Foxy or Galactic nodes in the
+ * for mixed systems), {@code OFF} (disables the graph writer), or {@code AUTO} (the default: {@code HUMBLE} when
+ * {@code ROS_DISTRO} is foxy, galactic or humble, {@code IRON_PLUS} for iron and newer, {@code DUAL} when it is unset
+ * or unknown). With Foxy or Galactic nodes in the
  * domain, set {@code ROS_DISTRO} (or {@code HUMBLE}): their Fast-DDS based processes abort with {@code std::bad_alloc} on
  * a 16-byte GID sample ({@code DUAL} and {@code IRON_PLUS}), exactly as they do next to a native Iron or newer node.
  * <p>
@@ -222,15 +223,16 @@ public class ROS2Node implements Closeable
 
       // Nodes of a context are closed by the context's shutdown hook
       shutdownHook = context == null ? new Thread(this::close, "ROS2NodeShutdownHook-" + name) : null;
+      boolean hookRegistered = false;
       // Registered before the node becomes reachable through its context, which may close it right away
       activeNodes.add(this);
-      if (shutdownHook != null)
-      {
-         Runtime.getRuntime().addShutdownHook(shutdownHook);
-      }
-
       try
       {
+         if (shutdownHook != null)
+         {
+            Runtime.getRuntime().addShutdownHook(shutdownHook);
+            hookRegistered = true;
+         }
          if (context != null)
          {
             context.attach(this); // Announces the node in the context's graph
@@ -243,7 +245,7 @@ public class ROS2Node implements Closeable
       catch (RuntimeException | Error e)
       {
          activeNodes.remove(this);
-         if (shutdownHook != null)
+         if (hookRegistered)
          {
             try
             {
@@ -253,6 +255,9 @@ public class ROS2Node implements Closeable
             {
                // JVM shutdown already in progress
             }
+         }
+         if (context == null)
+         {
             participant.close();
          }
          throw e;
@@ -732,6 +737,10 @@ public class ROS2Node implements Closeable
             subscriptions.add(subscription);
          }
 
+         // Attach listener and deliver initial matches/TRANSIENT_LOCAL samples after locks are released and the
+         // subscription is registered on this node.
+         subscription.startListening();
+
          participant.publishGraph();
          return subscription;
       }
@@ -758,9 +767,7 @@ public class ROS2Node implements Closeable
    }
 
    /**
-    * See {@link #trackCallback(ROS2SubscriptionCallback)}. A class rather than a lambda: the code of a lambda is a method
-    * of this class, and HotSpot creates this class's string literals on the thread that first triggers the C2
-    * compilation of one of its methods, here the callback thread (see {@link HotPathText}).
+    * See {@link #trackCallback(ROS2SubscriptionCallback)}.
     */
    private static final class TrackedCallback<T extends ROS2Message<T>> implements ROS2SubscriptionCallback<T>
    {

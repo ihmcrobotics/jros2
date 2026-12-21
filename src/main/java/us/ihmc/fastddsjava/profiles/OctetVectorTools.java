@@ -117,7 +117,7 @@ public final class OctetVectorTools
          int value = 0;
          for (int j = 0; j < token.length(); ++j)
          {
-            int digit = Character.digit(token.charAt(j), 16);
+            int digit = asciiHexDigit(token.charAt(j));
             if (digit < 0)
             {
                throw new IllegalArgumentException("Invalid octet '" + token + "' in '" + octetString + "'");
@@ -127,5 +127,16 @@ public final class OctetVectorTools
          bytes[i] = (byte) value;
       }
       return bytes;
+   }
+
+   private static int asciiHexDigit(char c)
+   {
+      if (c >= '0' && c <= '9')
+         return c - '0';
+      if (c >= 'a' && c <= 'f')
+         return c - 'a' + 10;
+      if (c >= 'A' && c <= 'F')
+         return c - 'A' + 10;
+      return -1;
    }
 }

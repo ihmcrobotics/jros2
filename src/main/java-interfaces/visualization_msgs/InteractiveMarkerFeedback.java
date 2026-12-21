@@ -113,9 +113,9 @@ public class InteractiveMarkerFeedback implements ROS2Message<InteractiveMarkerF
    public InteractiveMarkerFeedback()
    {
       header_ = new std_msgs.Header();
-      client_id_ = CDRBuffer.newStringBuilder(16);
-      marker_name_ = CDRBuffer.newStringBuilder(16);
-      control_name_ = CDRBuffer.newStringBuilder(16);
+      client_id_ = new StringBuilder(16);
+      marker_name_ = new StringBuilder(16);
+      control_name_ = new StringBuilder(16);
       pose_ = new geometry_msgs.Pose();
       mouse_point_ = new geometry_msgs.Point();
    }
@@ -344,47 +344,40 @@ public class InteractiveMarkerFeedback implements ROS2Message<InteractiveMarkerF
       this.mouse_point_valid_ = mouse_point_valid_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"InteractiveMarkerFeedback {", "header_=", "client_id_=", "marker_name_=", "control_name_=", "KEEP_ALIVE=", "POSE_UPDATE=", "MENU_SELECT=", "BUTTON_CLICK=", "MOUSE_DOWN=", "MOUSE_UP=", "event_type_=", "pose_=", "menu_entry_id_=", "mouse_point_=", "mouse_point_valid_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("InteractiveMarkerFeedback {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("client_id_=");
       builder.append(client_id_.toString());
-      builder.append(toStringLabels[3]);
+      builder.append("marker_name_=");
       builder.append(marker_name_.toString());
-      builder.append(toStringLabels[4]);
+      builder.append("control_name_=");
       builder.append(control_name_.toString());
-      builder.append(toStringLabels[5]);
+      builder.append("KEEP_ALIVE=");
       builder.append(KEEP_ALIVE);
-      builder.append(toStringLabels[6]);
+      builder.append("POSE_UPDATE=");
       builder.append(POSE_UPDATE);
-      builder.append(toStringLabels[7]);
+      builder.append("MENU_SELECT=");
       builder.append(MENU_SELECT);
-      builder.append(toStringLabels[8]);
+      builder.append("BUTTON_CLICK=");
       builder.append(BUTTON_CLICK);
-      builder.append(toStringLabels[9]);
+      builder.append("MOUSE_DOWN=");
       builder.append(MOUSE_DOWN);
-      builder.append(toStringLabels[10]);
+      builder.append("MOUSE_UP=");
       builder.append(MOUSE_UP);
-      builder.append(toStringLabels[11]);
+      builder.append("event_type_=");
       builder.append(event_type_);
-      builder.append(toStringLabels[12]);
+      builder.append("pose_=");
       builder.append(pose_);
-      builder.append(toStringLabels[13]);
+      builder.append("menu_entry_id_=");
       builder.append(menu_entry_id_);
-      builder.append(toStringLabels[14]);
+      builder.append("mouse_point_=");
       builder.append(mouse_point_);
-      builder.append(toStringLabels[15]);
+      builder.append("mouse_point_valid_=");
       builder.append(mouse_point_valid_);
 
       builder.append('}');

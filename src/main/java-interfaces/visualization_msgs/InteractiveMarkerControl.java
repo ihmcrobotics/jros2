@@ -181,10 +181,10 @@ public class InteractiveMarkerControl implements ROS2Message<InteractiveMarkerCo
 
    public InteractiveMarkerControl()
    {
-      name_ = CDRBuffer.newStringBuilder(16);
+      name_ = new StringBuilder(16);
       orientation_ = new geometry_msgs.Quaternion();
       markers_ = new IDLObjectSequence<visualization_msgs.Marker>(visualization_msgs.Marker.class);
-      description_ = CDRBuffer.newStringBuilder(16);
+      description_ = new StringBuilder(16);
    }
 
    public InteractiveMarkerControl(InteractiveMarkerControl from)
@@ -377,59 +377,52 @@ public class InteractiveMarkerControl implements ROS2Message<InteractiveMarkerCo
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"InteractiveMarkerControl {", "name_=", "orientation_=", "INHERIT=", "FIXED=", "VIEW_FACING=", "orientation_mode_=", "NONE=", "MENU=", "BUTTON=", "MOVE_AXIS=", "MOVE_PLANE=", "ROTATE_AXIS=", "MOVE_ROTATE=", "MOVE_3D=", "ROTATE_3D=", "MOVE_ROTATE_3D=", "interaction_mode_=", "always_visible_=", "markers_=", "independent_marker_orientation_=", "description_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("InteractiveMarkerControl {");
+      builder.append("name_=");
       builder.append(name_.toString());
-      builder.append(toStringLabels[2]);
+      builder.append("orientation_=");
       builder.append(orientation_);
-      builder.append(toStringLabels[3]);
+      builder.append("INHERIT=");
       builder.append(INHERIT);
-      builder.append(toStringLabels[4]);
+      builder.append("FIXED=");
       builder.append(FIXED);
-      builder.append(toStringLabels[5]);
+      builder.append("VIEW_FACING=");
       builder.append(VIEW_FACING);
-      builder.append(toStringLabels[6]);
+      builder.append("orientation_mode_=");
       builder.append(orientation_mode_);
-      builder.append(toStringLabels[7]);
+      builder.append("NONE=");
       builder.append(NONE);
-      builder.append(toStringLabels[8]);
+      builder.append("MENU=");
       builder.append(MENU);
-      builder.append(toStringLabels[9]);
+      builder.append("BUTTON=");
       builder.append(BUTTON);
-      builder.append(toStringLabels[10]);
+      builder.append("MOVE_AXIS=");
       builder.append(MOVE_AXIS);
-      builder.append(toStringLabels[11]);
+      builder.append("MOVE_PLANE=");
       builder.append(MOVE_PLANE);
-      builder.append(toStringLabels[12]);
+      builder.append("ROTATE_AXIS=");
       builder.append(ROTATE_AXIS);
-      builder.append(toStringLabels[13]);
+      builder.append("MOVE_ROTATE=");
       builder.append(MOVE_ROTATE);
-      builder.append(toStringLabels[14]);
+      builder.append("MOVE_3D=");
       builder.append(MOVE_3D);
-      builder.append(toStringLabels[15]);
+      builder.append("ROTATE_3D=");
       builder.append(ROTATE_3D);
-      builder.append(toStringLabels[16]);
+      builder.append("MOVE_ROTATE_3D=");
       builder.append(MOVE_ROTATE_3D);
-      builder.append(toStringLabels[17]);
+      builder.append("interaction_mode_=");
       builder.append(interaction_mode_);
-      builder.append(toStringLabels[18]);
+      builder.append("always_visible_=");
       builder.append(always_visible_);
-      builder.append(toStringLabels[19]);
+      builder.append("markers_=");
       builder.append(markers_);
-      builder.append(toStringLabels[20]);
+      builder.append("independent_marker_orientation_=");
       builder.append(independent_marker_orientation_);
-      builder.append(toStringLabels[21]);
+      builder.append("description_=");
       builder.append(description_.toString());
 
       builder.append('}');

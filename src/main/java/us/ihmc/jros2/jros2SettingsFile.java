@@ -53,6 +53,8 @@ class jros2SettingsFile implements jros2Settings
    private String[] interfaceWhitelist;
 
    private boolean fileExists;
+   private boolean hasDomainId;
+   private boolean hasIntraprocess;
    private String loadedFrom;
    private final Properties loadedProperties = new Properties();
 
@@ -109,6 +111,8 @@ class jros2SettingsFile implements jros2Settings
       {
          properties.store(output, null);
       }
+      hasDomainId = true;
+      hasIntraprocess = true;
    }
 
    private static int deleteRetries = 0;
@@ -182,9 +186,23 @@ class jros2SettingsFile implements jros2Settings
          loadedProperties.putAll(properties);
          try
          {
-            rosDomainId = Integer.parseInt(properties.getProperty(DOMAIN_ID_KEY));
-            intraprocessDelivery = Boolean.parseBoolean(properties.getProperty(INTRAPROCESS_DELIVERY_KEY));
-            interfaceWhitelist = jros2Settings.splitInterfaceWhitelistFromCSV(properties.getProperty(INTERFACE_WHITELIST_KEY));
+            String domainIdProp = properties.getProperty(DOMAIN_ID_KEY);
+            if (domainIdProp != null)
+            {
+               rosDomainId = Integer.parseInt(domainIdProp.trim());
+               hasDomainId = true;
+            }
+            String intraprocessProp = properties.getProperty(INTRAPROCESS_DELIVERY_KEY);
+            if (intraprocessProp != null)
+            {
+               intraprocessDelivery = Boolean.parseBoolean(intraprocessProp.trim());
+               hasIntraprocess = true;
+            }
+            String whitelistProp = properties.getProperty(INTERFACE_WHITELIST_KEY);
+            if (whitelistProp != null)
+            {
+               interfaceWhitelist = jros2Settings.splitInterfaceWhitelistFromCSV(whitelistProp);
+            }
          }
          catch (Exception e)
          {
@@ -244,7 +262,7 @@ class jros2SettingsFile implements jros2Settings
    @Override
    public boolean hasROSDomainId()
    {
-      return fileExists;
+      return hasDomainId;
    }
 
    @Override
@@ -256,7 +274,7 @@ class jros2SettingsFile implements jros2Settings
    @Override
    public boolean hasIntraprocessDelivery()
    {
-      return fileExists;
+      return hasIntraprocess;
    }
 
    @Override

@@ -38,7 +38,7 @@ public class TimeReference implements ROS2Message<TimeReference>, ROS2Message.Wi
    {
       header_ = new std_msgs.Header();
       time_ref_ = new builtin_interfaces.Time();
-      source_ = CDRBuffer.newStringBuilder(16);
+      source_ = new StringBuilder(16);
    }
 
    public TimeReference(TimeReference from)
@@ -135,23 +135,16 @@ public class TimeReference implements ROS2Message<TimeReference>, ROS2Message.Wi
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"TimeReference {", "header_=", "time_ref_=", "source_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("TimeReference {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("time_ref_=");
       builder.append(time_ref_);
-      builder.append(toStringLabels[3]);
+      builder.append("source_=");
       builder.append(source_.toString());
 
       builder.append('}');

@@ -289,4 +289,34 @@ public class ROS2GraphTest
          node.close();
       }
    }
+
+   @Test
+   @Timeout(60)
+   public void testOffModeSkipsGraphWriter()
+   {
+      for (String value : new String[] {"OFF", "NONE", "off"})
+      {
+         System.setProperty(COMPATIBILITY_PROPERTY, value);
+         assertEquals(ROS2Graph.Compatibility.OFF, ROS2Graph.compatibilityFromSettings(), value);
+         ROS2Node node = new ROS2Node("graph_off_node");
+         try
+         {
+            assertNull(node.getParticipant().getGraph(), "graph writer must not be created in OFF mode");
+            ROS2Topic<example_interfaces.Bool> topic = new ROS2Topic<>(PubSubTestTools.uniqueTopicName("graph_off"), example_interfaces.Bool.class);
+            ROS2Subscription<example_interfaces.Bool> sub = node.createSubscription(topic, ROS2QoSProfile.RELIABLE);
+            ROS2Publisher<example_interfaces.Bool> pub = node.createPublisher(topic, ROS2QoSProfile.RELIABLE);
+            PubSubTestTools.awaitMatched(pub, sub);
+            example_interfaces.Bool msg = new example_interfaces.Bool();
+            msg.setData(true);
+            pub.publish(msg);
+            example_interfaces.Bool rx = new example_interfaces.Bool();
+            PubSubTestTools.awaitCondition(() -> sub.read(rx), 10_000, "sample with graph OFF");
+            assertTrue(rx.getData());
+         }
+         finally
+         {
+            node.close();
+         }
+      }
+   }
 }

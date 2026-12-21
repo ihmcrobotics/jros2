@@ -91,9 +91,9 @@ public class MetricsMessage implements ROS2Message<MetricsMessage>
 
    public MetricsMessage()
    {
-      measurement_source_name_ = CDRBuffer.newStringBuilder(16);
-      metrics_source_ = CDRBuffer.newStringBuilder(16);
-      unit_ = CDRBuffer.newStringBuilder(16);
+      measurement_source_name_ = new StringBuilder(16);
+      metrics_source_ = new StringBuilder(16);
+      unit_ = new StringBuilder(16);
       window_start_ = new builtin_interfaces.Time();
       window_stop_ = new builtin_interfaces.Time();
       statistics_ = new IDLObjectSequence<statistics_msgs.StatisticDataPoint>(statistics_msgs.StatisticDataPoint.class);
@@ -281,29 +281,22 @@ public class MetricsMessage implements ROS2Message<MetricsMessage>
       return statistics_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"MetricsMessage {", "measurement_source_name_=", "metrics_source_=", "unit_=", "window_start_=", "window_stop_=", "statistics_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("MetricsMessage {");
+      builder.append("measurement_source_name_=");
       builder.append(measurement_source_name_.toString());
-      builder.append(toStringLabels[2]);
+      builder.append("metrics_source_=");
       builder.append(metrics_source_.toString());
-      builder.append(toStringLabels[3]);
+      builder.append("unit_=");
       builder.append(unit_.toString());
-      builder.append(toStringLabels[4]);
+      builder.append("window_start_=");
       builder.append(window_start_);
-      builder.append(toStringLabels[5]);
+      builder.append("window_stop_=");
       builder.append(window_stop_);
-      builder.append(toStringLabels[6]);
+      builder.append("statistics_=");
       builder.append(statistics_);
 
       builder.append('}');

@@ -60,8 +60,6 @@ public final class jros2InterfaceGenerator
    private boolean cleanOutputDir;
    private boolean useBundledDefinitions = true;
    private Path bundledDefinitionsOutput;
-   private GeneratedCodeFormat format = GeneratedCodeFormat.IHMC;
-   private String googleJavaFormatClasspath = System.getProperty("java.class.path");
 
    /** Adds a ROS 2 package directory (containing package.xml and msg/) to generate classes for. */
    public jros2InterfaceGenerator addPackagePath(Path packagePath)
@@ -114,20 +112,6 @@ public final class jros2InterfaceGenerator
    public jros2InterfaceGenerator setBundledDefinitionsOutput(Path bundledDefinitionsOutput)
    {
       this.bundledDefinitionsOutput = bundledDefinitionsOutput;
-      return this;
-   }
-
-   /** Source code format of the generated classes (default {@link GeneratedCodeFormat#IHMC}). */
-   public jros2InterfaceGenerator setFormat(GeneratedCodeFormat format)
-   {
-      this.format = format;
-      return this;
-   }
-
-   /** Classpath with google-java-format for {@link GeneratedCodeFormat#GOOGLE} (default: the classpath of this JVM). */
-   public jros2InterfaceGenerator setGoogleJavaFormatClasspath(String googleJavaFormatClasspath)
-   {
-      this.googleJavaFormatClasspath = googleJavaFormatClasspath;
       return this;
    }
 
@@ -228,11 +212,6 @@ public final class jros2InterfaceGenerator
          totalInterfacesGenerated++;
       }
 
-      if (format == GeneratedCodeFormat.GOOGLE)
-      {
-         GoogleJavaFormatRunner.format(generatedPaths, googleJavaFormatClasspath);
-      }
-
       int removedOrphans = GeneratedMessageFileCleanup.removeOrphanedGeneratedFiles(outputDirPath, generatedPaths);
 
       if (bundledDefinitionsOutput != null)
@@ -251,11 +230,12 @@ public final class jros2InterfaceGenerator
    }
 
    /**
-    * Parses a .msg file the way the generator does (Javadoc comment terminators are removed from the schema).
+    * Parses a .msg file. Comment-ending sequences ({@code *}{@code /}) are left intact for parsing so string defaults
+    * and constants are not corrupted, and are escaped when emitted into Javadoc comments by {@link ROS2MessageGenerator}.
     */
    static MsgContext parseMsg(String msgFileContent, String packageResourceName) throws InterfaceFieldParsingException
    {
-      return MsgParser.parseMsg(msgFileContent.replaceAll("\\*+/", ""), packageResourceName); // Replace any comment enders in the file
+      return MsgParser.parseMsg(msgFileContent, packageResourceName);
    }
 
    /**

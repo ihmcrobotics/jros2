@@ -237,39 +237,32 @@ public class NavSatFix implements ROS2Message<NavSatFix>, ROS2Message.WithHeader
       this.position_covariance_type_ = position_covariance_type_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"NavSatFix {", "header_=", "status_=", "latitude_=", "longitude_=", "altitude_=", "position_covariance_=", "COVARIANCE_TYPE_UNKNOWN=", "COVARIANCE_TYPE_APPROXIMATED=", "COVARIANCE_TYPE_DIAGONAL_KNOWN=", "COVARIANCE_TYPE_KNOWN=", "position_covariance_type_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("NavSatFix {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("status_=");
       builder.append(status_);
-      builder.append(toStringLabels[3]);
+      builder.append("latitude_=");
       builder.append(latitude_);
-      builder.append(toStringLabels[4]);
+      builder.append("longitude_=");
       builder.append(longitude_);
-      builder.append(toStringLabels[5]);
+      builder.append("altitude_=");
       builder.append(altitude_);
-      builder.append(toStringLabels[6]);
+      builder.append("position_covariance_=");
       builder.append(java.util.Arrays.toString(position_covariance_));
-      builder.append(toStringLabels[7]);
+      builder.append("COVARIANCE_TYPE_UNKNOWN=");
       builder.append(COVARIANCE_TYPE_UNKNOWN);
-      builder.append(toStringLabels[8]);
+      builder.append("COVARIANCE_TYPE_APPROXIMATED=");
       builder.append(COVARIANCE_TYPE_APPROXIMATED);
-      builder.append(toStringLabels[9]);
+      builder.append("COVARIANCE_TYPE_DIAGONAL_KNOWN=");
       builder.append(COVARIANCE_TYPE_DIAGONAL_KNOWN);
-      builder.append(toStringLabels[10]);
+      builder.append("COVARIANCE_TYPE_KNOWN=");
       builder.append(COVARIANCE_TYPE_KNOWN);
-      builder.append(toStringLabels[11]);
+      builder.append("position_covariance_type_=");
       builder.append(position_covariance_type_);
 
       builder.append('}');

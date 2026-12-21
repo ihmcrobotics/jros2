@@ -73,7 +73,7 @@ public class <context.javaClassName> implements ROS2Message\<<context.javaClassN
 for (int i = 0; i \< <field.javaName>.length; ++i)
 {
    <if(field.builtinStringType)>
-   <field.javaName>[i] = CDRBuffer.newStringBuilder(<if(field.stringMaxLength)><field.stringLength><else>16<endif>);
+   <field.javaName>[i] = new StringBuilder(<if(field.stringMaxLength)><field.stringLength><else>16<endif>);
    <else>
    <field.javaName>[i] = new <field.javaType>();
    <endif>
@@ -88,8 +88,17 @@ for (int i = 0; i \< <field.javaName>.length; ++i)
 <field.javaName>.addAll(new <field.sequenceDefaultValueJavaElementType>[] {<field.defaultValueJavaElements; wrap, anchor, separator=", ">\});
 <endif>
       <endif>
-      <elseif(field.builtinStringType)><! string, wstring: see CDRBuffer.newStringBuilder !>
-<field.javaName> = CDRBuffer.newStringBuilder(<if(field.defaultValueJava)><field.defaultValueJava><elseif(field.stringMaxLength)><field.stringLength><else>16<endif>);
+      <elseif(field.builtinStringType)>
+<if(field.defaultValueJava&&field.stringMaxLength)>
+<field.javaName> = new StringBuilder(<field.stringLength>);
+<field.javaName>.append(<field.defaultValueJava>);
+<elseif(field.defaultValueJava)>
+<field.javaName> = new StringBuilder(<field.defaultValueJava>);
+<elseif(field.stringMaxLength)>
+<field.javaName> = new StringBuilder(<field.stringLength>);
+<else>
+<field.javaName> = new StringBuilder(16);
+<endif>
       <elseif(!field.builtinType)><! nested message !>
 <field.javaName> = new <field.javaType>();
       <elseif(field.defaultValueJava)><! Handle default value assignments for builtin types other than string, wstring !>
@@ -310,20 +319,13 @@ public void <field.javaSetterMethodName>(java.lang.CharSequence s)
 <endif>
 <endif>
    }>
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"<context.javaClassName> {"<context.fieldList:{ field |, "<field.javaName>="}>};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
+      builder.append("<context.javaClassName> {");
 <context.fieldList:{ field |
-      builder.append(toStringLabels[<i>]);
+      builder.append("<field.javaName>=");
 <if(field.constantValue)>
       builder.append(<field.javaName>);
 <elseif(field.array&&field.fixedSize)>

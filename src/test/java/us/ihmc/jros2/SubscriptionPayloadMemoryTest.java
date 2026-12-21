@@ -34,18 +34,14 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Native memory of a subscription to large messages ({@link SubscriptionPayloadMemoryChild}, in its own JVM). Every
- * preallocated payload of a topic grows to the largest message seen, and a DataReader preallocates
- * {@code allocated_samples} payloads whatever its depth: with Fast-DDS's default of 100, a subscription of depth 5 cost about
- * 100 times the message. jros2 preallocates the depth (about 12 payloads for this topic: 6 for the writer, 6 for the
- * reader). KEEP_ALL keeps the default and is the control that shows the test detects the growth (about 107 payloads).
+ * Native memory of a subscription to large messages ({@link SubscriptionPayloadMemoryChild}, in its own JVM).
+ * Verifies that neither KEEP_LAST nor KEEP_ALL subscriptions explode native RSS by preallocating hundreds of
+ * max-sized payloads for a handful of messages.
  */
 public class SubscriptionPayloadMemoryTest
 {
-   /** KEEP_LAST: above the 12 payloads plus the serialization buffers and the touched shared memory. */
-   static final long MAX_KEEP_LAST_MESSAGES = 30;
-   /** KEEP_ALL: well below its 107 payloads. */
-   static final long MIN_KEEP_ALL_MESSAGES = 60;
+   /** Above the small number of in-flight payloads plus serialization buffers and touched shared memory. */
+   static final long MAX_MESSAGES_RSS = 30;
 
    private static String output;
    private static Map<String, Map<String, String>> results;
@@ -116,14 +112,14 @@ public class SubscriptionPayloadMemoryTest
    public void testKeepLastSubscriptionPreallocatesItsDepth()
    {
       long growth = growthInMessages("keep-last");
-      assertTrue(growth < MAX_KEEP_LAST_MESSAGES, () -> "resident set grew by " + growth + " messages; " + results.get("keep-last"));
+      assertTrue(growth < MAX_MESSAGES_RSS, () -> "resident set grew by " + growth + " messages; " + results.get("keep-last"));
    }
 
    @Test
    @Timeout(30)
-   public void testKeepAllSubscriptionControl()
+   public void testKeepAllSubscriptionStaysBounded()
    {
       long growth = growthInMessages("keep-all");
-      assertTrue(growth > MIN_KEEP_ALL_MESSAGES, () -> "resident set grew by " + growth + " messages; " + results.get("keep-all"));
+      assertTrue(growth < MAX_MESSAGES_RSS, () -> "KEEP_ALL resident set grew by " + growth + " messages; " + results.get("keep-all"));
    }
 }

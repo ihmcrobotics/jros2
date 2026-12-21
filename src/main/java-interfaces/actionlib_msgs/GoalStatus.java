@@ -86,7 +86,7 @@ public class GoalStatus implements ROS2Message<GoalStatus>
    public GoalStatus()
    {
       goal_id_ = new actionlib_msgs.GoalID();
-      text_ = CDRBuffer.newStringBuilder(16);
+      text_ = new StringBuilder(16);
    }
 
    public GoalStatus(GoalStatus from)
@@ -188,43 +188,36 @@ public class GoalStatus implements ROS2Message<GoalStatus>
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"GoalStatus {", "goal_id_=", "status_=", "PENDING=", "ACTIVE=", "PREEMPTED=", "SUCCEEDED=", "ABORTED=", "REJECTED=", "PREEMPTING=", "RECALLING=", "RECALLED=", "LOST=", "text_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("GoalStatus {");
+      builder.append("goal_id_=");
       builder.append(goal_id_);
-      builder.append(toStringLabels[2]);
+      builder.append("status_=");
       builder.append(status_);
-      builder.append(toStringLabels[3]);
+      builder.append("PENDING=");
       builder.append(PENDING);
-      builder.append(toStringLabels[4]);
+      builder.append("ACTIVE=");
       builder.append(ACTIVE);
-      builder.append(toStringLabels[5]);
+      builder.append("PREEMPTED=");
       builder.append(PREEMPTED);
-      builder.append(toStringLabels[6]);
+      builder.append("SUCCEEDED=");
       builder.append(SUCCEEDED);
-      builder.append(toStringLabels[7]);
+      builder.append("ABORTED=");
       builder.append(ABORTED);
-      builder.append(toStringLabels[8]);
+      builder.append("REJECTED=");
       builder.append(REJECTED);
-      builder.append(toStringLabels[9]);
+      builder.append("PREEMPTING=");
       builder.append(PREEMPTING);
-      builder.append(toStringLabels[10]);
+      builder.append("RECALLING=");
       builder.append(RECALLING);
-      builder.append(toStringLabels[11]);
+      builder.append("RECALLED=");
       builder.append(RECALLED);
-      builder.append(toStringLabels[12]);
+      builder.append("LOST=");
       builder.append(LOST);
-      builder.append(toStringLabels[13]);
+      builder.append("text_=");
       builder.append(text_.toString());
 
       builder.append('}');

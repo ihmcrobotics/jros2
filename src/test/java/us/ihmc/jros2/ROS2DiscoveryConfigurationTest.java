@@ -180,7 +180,7 @@ public class ROS2DiscoveryConfigurationTest
    @Test
    public void testStaticPeersIgnoredForOffAndSystemDefault()
    {
-      // OFF: rcl does not even read ROS_STATIC_PEERS
+      // OFF with ROS_STATIC_PEERS: warned and ignored
       ROS2DiscoveryConfiguration off = ROS2DiscoveryConfiguration.resolve(null,
                                                                           null,
                                                                           settings(jros2Settings.Key.AUTOMATIC_DISCOVERY_RANGE,
@@ -189,13 +189,14 @@ public class ROS2DiscoveryConfigurationTest
                                                                                    "10.0.0.1"));
       assertEquals(ROS2DiscoveryRange.OFF, off.getRange());
       assertTrue(off.getStaticPeers().isEmpty());
-      assertTrue(off.getWarnings().isEmpty());
+      assertEquals(1, off.getWarnings().size());
+      assertTrue(off.getWarnings().get(0).contains("ROS_STATIC_PEERS will be ignored"));
 
-      // OFF with programmatic peers: warned and ignored
+      // OFF with programmatic peers: warned and ignored with a distinct message
       off = ROS2DiscoveryConfiguration.resolve(ROS2DiscoveryRange.OFF, new String[] {"10.0.0.1"}, settings());
       assertTrue(off.getStaticPeers().isEmpty());
       assertEquals(1, off.getWarnings().size());
-      assertTrue(off.getWarnings().get(0).contains("ROS_STATIC_PEERS will be ignored"));
+      assertTrue(off.getWarnings().get(0).contains("Static peers are not used when the discovery range is OFF"), off.getWarnings().get(0));
 
       // SYSTEM_DEFAULT: rmw_fastrtps only applies peers for LOCALHOST and SUBNET
       ROS2DiscoveryConfiguration systemDefault = ROS2DiscoveryConfiguration.resolve(null,

@@ -142,10 +142,6 @@ public final class InterfaceFieldParser
          {
             throw new IllegalArgumentException("'" + typeStr + "' is not a ROS 2 field type; use builtin_interfaces/" + (typeStr.equals("time") ? "Time" : "Duration"));
          }
-         if (builtin && typeStr.contains("/"))
-         {
-            throw new IllegalArgumentException("Invalid type '" + typeToken + "'");
-         }
          if (stringLengthStr != null && !stringType)
          {
             throw new IllegalArgumentException("Only string and wstring can have an upper bound ('<=N'), not '" + typeStr + "'");

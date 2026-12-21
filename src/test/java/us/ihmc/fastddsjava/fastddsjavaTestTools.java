@@ -60,7 +60,7 @@ public final class fastddsjavaTestTools
       long deadline = System.nanoTime() + timeoutMillis * 1_000_000L;
       while (!condition.getAsBoolean())
       {
-         if (System.nanoTime() > deadline)
+         if (System.nanoTime() - deadline > 0)
             return condition.getAsBoolean();
          Thread.sleep(2);
       }

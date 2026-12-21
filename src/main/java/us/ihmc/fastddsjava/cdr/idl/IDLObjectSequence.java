@@ -89,7 +89,7 @@ public class IDLObjectSequence<T extends CDRSerializable> extends IDLSequence<ID
       }
       catch (InvocationTargetException | InstantiationException | IllegalAccessException | NoSuchMethodException e)
       {
-         throw IDLSequenceErrors.cannotCreateElement(clazz, e);
+         throw new RuntimeException("Unable to create an instance of CDRSerializable class: " + clazz.getName(), e);
       }
    }
 
@@ -182,9 +182,15 @@ public class IDLObjectSequence<T extends CDRSerializable> extends IDLSequence<ID
 
    /**
     * Removes the last element from the sequence.
+    *
+    * @throws IndexOutOfBoundsException if the sequence is empty
     */
    public void removeLast()
    {
+      if (position == 0)
+      {
+         throw new IndexOutOfBoundsException("Sequence is empty");
+      }
       position--;
    }
 
@@ -194,9 +200,14 @@ public class IDLObjectSequence<T extends CDRSerializable> extends IDLSequence<ID
     * indices).
     *
     * @param index the index of the element to be removed
+    * @throws IndexOutOfBoundsException if {@code index} is out of bounds
     */
    public void remove(int index)
    {
+      if (index < 0 || index >= position)
+      {
+         throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + position);
+      }
       if (index != position - 1)
       {
          T t = elements[index];
@@ -228,9 +239,14 @@ public class IDLObjectSequence<T extends CDRSerializable> extends IDLSequence<ID
     * Returns the last element in the sequence.
     *
     * @return the last element
+    * @throws IndexOutOfBoundsException if the sequence is empty
     */
    public T getLast()
    {
+      if (position == 0)
+      {
+         throw new IndexOutOfBoundsException("Sequence is empty");
+      }
       return elements[position - 1];
    }
 

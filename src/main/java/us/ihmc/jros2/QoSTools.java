@@ -141,10 +141,10 @@ final class QoSTools
    /**
     * The {@code <topic>} element of a DataReader: its history, plus for a KEEP_LAST history as many preallocated payloads as
     * the history holds. Fast-DDS limits a DataWriter's preallocation to its depth itself, but a DataReader preallocates
-    * {@code allocated_samples} payloads (default 100) whatever its depth. Every preallocated payload of a topic grows to the
-    * largest message seen, so the default would cost 100 times that message for each subscription. Fast-DDS adds its
-    * {@code extra_samples} (1) to this, and adds a payload if more are ever in use at once. This does not change anything on
-    * the wire. KEEP_ALL keeps the default. Returns null when nothing is set.
+    * {@code allocated_samples} payloads (default 100) whatever its depth. Matching {@code allocated_samples} to the
+    * requested depth avoids over-allocating idle payload slots for small-depth subscriptions; Fast-DDS still adds its
+    * {@code extra_samples} (1) and allocates more if needed. This does not change anything on the wire. KEEP_ALL keeps
+    * the default. Returns null when nothing is set.
     */
    static TopicElementType translateReaderHistory(ROS2QoSProfile.History history, int depth)
    {

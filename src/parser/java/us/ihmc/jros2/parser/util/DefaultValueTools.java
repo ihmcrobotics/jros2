@@ -129,9 +129,10 @@ public final class DefaultValueTools
       else
       {
          values = new ArrayList<>();
-         if (!elements.isEmpty())
+         String trimmed = elements.trim();
+         if (!trimmed.isEmpty())
          {
-            for (String element : elements.split(",", -1))
+            for (String element : trimmed.split(",", -1))
             {
                values.add(element.trim());
             }
@@ -151,6 +152,19 @@ public final class DefaultValueTools
    }
 
    /**
+    * Validates and formats an already-parsed string array element (as returned by {@link #splitArrayLiteral}) as a Java
+    * string literal without re-trimming or unquoting it a second time.
+    */
+   public static String stringElementToJavaExpression(String rosType, String parsedValue, int stringBound)
+   {
+      if (stringBound > 0 && parsedValue.codePointCount(0, parsedValue.length()) > stringBound)
+      {
+         throw new IllegalArgumentException(rosType + " default value must not exceed the maximum length of " + stringBound + " characters: " + parsedValue);
+      }
+      return toJavaStringLiteral(parsedValue);
+   }
+
+   /**
     * Parses a string default value the way {@code rosidl_adapter} does (see the class documentation).
     *
     * @return the string value
@@ -167,7 +181,7 @@ public final class DefaultValueTools
             value = value.length() >= 2 ? value.substring(1, value.length() - 1) : "";
             for (int i = 0; i < value.length(); ++i)
             {
-               if (value.charAt(i) == quote && (i == 0 || value.charAt(i - 1) != '\\'))
+               if (value.charAt(i) == quote && !isEscaped(value, i))
                {
                   throw new IllegalArgumentException("String inner quotes not properly escaped: " + literal);
                }
@@ -306,17 +320,42 @@ public final class DefaultValueTools
 
       try
       {
-         if (unsigned.isEmpty() || unsigned.startsWith("_") || unsigned.endsWith("_") || unsigned.contains("__") || !unsigned.matches("[0-9_.e+-]+"))
+         if (unsigned.isEmpty() || !unsigned.matches("[0-9_.e+-]+") || !hasValidFloatUnderscores(unsigned))
          {
             throw new NumberFormatException(literal);
          }
          double value = Double.parseDouble(lower.replace("_", ""));
+         if (Double.isInfinite(value))
+         {
+            return value < 0 ? "java.lang.Double.NEGATIVE_INFINITY" : "java.lang.Double.POSITIVE_INFINITY";
+         }
          return Double.toString(value);
       }
       catch (NumberFormatException e)
       {
          throw new IllegalArgumentException(rosType + " value must be a floating point number using '.' as the separator, not '" + literal + "'");
       }
+   }
+
+   /** In Python float literals, underscores may only appear directly between two decimal digits. */
+   private static boolean hasValidFloatUnderscores(String s)
+   {
+      for (int i = 0; i < s.length(); ++i)
+      {
+         if (s.charAt(i) == '_')
+         {
+            if (i == 0 || i == s.length() - 1 || !isAsciiDigit(s.charAt(i - 1)) || !isAsciiDigit(s.charAt(i + 1)))
+            {
+               return false;
+            }
+         }
+      }
+      return true;
+   }
+
+   private static boolean isAsciiDigit(char c)
+   {
+      return c >= '0' && c <= '9';
    }
 
    /** {@code rosidl_adapter.parser.parse_string_array_value_string}: quoted elements may contain commas. */
@@ -363,8 +402,12 @@ public final class DefaultValueTools
          }
 
          rest = stripLeadingSpaces(rest);
-         if (!rest.isEmpty() && rest.charAt(0) == ',')
+         if (!rest.isEmpty())
          {
+            if (rest.charAt(0) != ',')
+            {
+               throw new IllegalArgumentException("Expected ',' between string array elements before [" + rest + "]");
+            }
             rest = rest.substring(1);
          }
       }
@@ -372,17 +415,28 @@ public final class DefaultValueTools
       return values;
    }
 
-   /** Index of the next quote character after index 0 that is not preceded by a backslash, or -1. */
+   /** Index of the next unescaped quote character after index 0, or -1. */
    private static int findMatchingEndQuote(String string, char quote)
    {
       for (int i = 1; i < string.length(); ++i)
       {
-         if (string.charAt(i) == quote && string.charAt(i - 1) != '\\')
+         if (string.charAt(i) == quote && !isEscaped(string, i))
          {
             return i;
          }
       }
       return -1;
+   }
+
+   /** Returns true if the character at {@code index} is preceded by an odd number of backslashes. */
+   private static boolean isEscaped(String string, int index)
+   {
+      int backslashes = 0;
+      for (int j = index - 1; j >= 0 && string.charAt(j) == '\\'; --j)
+      {
+         backslashes++;
+      }
+      return (backslashes & 1) == 1;
    }
 
    private static String stripLeadingSpaces(String string)

@@ -115,23 +115,16 @@ public class Joy implements ROS2Message<Joy>, ROS2Message.WithHeader
       return buttons_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"Joy {", "header_=", "axes_=", "buttons_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("Joy {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("axes_=");
       builder.append(axes_);
-      builder.append(toStringLabels[3]);
+      builder.append("buttons_=");
       builder.append(buttons_);
 
       builder.append('}');

@@ -44,7 +44,7 @@ public class TF2Error implements ROS2Message<TF2Error>
 
    public TF2Error()
    {
-      error_string_ = CDRBuffer.newStringBuilder(16);
+      error_string_ = new StringBuilder(16);
    }
 
    public TF2Error(TF2Error from)
@@ -137,35 +137,28 @@ public class TF2Error implements ROS2Message<TF2Error>
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"TF2Error {", "NO_ERROR=", "LOOKUP_ERROR=", "CONNECTIVITY_ERROR=", "EXTRAPOLATION_ERROR=", "INVALID_ARGUMENT_ERROR=", "TIMEOUT_ERROR=", "TRANSFORM_ERROR=", "error_=", "error_string_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("TF2Error {");
+      builder.append("NO_ERROR=");
       builder.append(NO_ERROR);
-      builder.append(toStringLabels[2]);
+      builder.append("LOOKUP_ERROR=");
       builder.append(LOOKUP_ERROR);
-      builder.append(toStringLabels[3]);
+      builder.append("CONNECTIVITY_ERROR=");
       builder.append(CONNECTIVITY_ERROR);
-      builder.append(toStringLabels[4]);
+      builder.append("EXTRAPOLATION_ERROR=");
       builder.append(EXTRAPOLATION_ERROR);
-      builder.append(toStringLabels[5]);
+      builder.append("INVALID_ARGUMENT_ERROR=");
       builder.append(INVALID_ARGUMENT_ERROR);
-      builder.append(toStringLabels[6]);
+      builder.append("TIMEOUT_ERROR=");
       builder.append(TIMEOUT_ERROR);
-      builder.append(toStringLabels[7]);
+      builder.append("TRANSFORM_ERROR=");
       builder.append(TRANSFORM_ERROR);
-      builder.append(toStringLabels[8]);
+      builder.append("error_=");
       builder.append(error_);
-      builder.append(toStringLabels[9]);
+      builder.append("error_string_=");
       builder.append(error_string_.toString());
 
       builder.append('}');

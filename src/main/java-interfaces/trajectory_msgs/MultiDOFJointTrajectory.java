@@ -108,23 +108,16 @@ public class MultiDOFJointTrajectory implements ROS2Message<MultiDOFJointTraject
       return points_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"MultiDOFJointTrajectory {", "header_=", "joint_names_=", "points_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("MultiDOFJointTrajectory {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("joint_names_=");
       builder.append(joint_names_);
-      builder.append(toStringLabels[3]);
+      builder.append("points_=");
       builder.append(points_);
 
       builder.append('}');

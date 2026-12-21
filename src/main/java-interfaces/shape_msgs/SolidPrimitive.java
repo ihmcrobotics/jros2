@@ -178,51 +178,44 @@ public class SolidPrimitive implements ROS2Message<SolidPrimitive>
       return polygon_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"SolidPrimitive {", "BOX=", "SPHERE=", "CYLINDER=", "CONE=", "PRISM=", "type_=", "dimensions_=", "BOX_X=", "BOX_Y=", "BOX_Z=", "SPHERE_RADIUS=", "CYLINDER_HEIGHT=", "CYLINDER_RADIUS=", "CONE_HEIGHT=", "CONE_RADIUS=", "PRISM_HEIGHT=", "polygon_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("SolidPrimitive {");
+      builder.append("BOX=");
       builder.append(BOX);
-      builder.append(toStringLabels[2]);
+      builder.append("SPHERE=");
       builder.append(SPHERE);
-      builder.append(toStringLabels[3]);
+      builder.append("CYLINDER=");
       builder.append(CYLINDER);
-      builder.append(toStringLabels[4]);
+      builder.append("CONE=");
       builder.append(CONE);
-      builder.append(toStringLabels[5]);
+      builder.append("PRISM=");
       builder.append(PRISM);
-      builder.append(toStringLabels[6]);
+      builder.append("type_=");
       builder.append(type_);
-      builder.append(toStringLabels[7]);
+      builder.append("dimensions_=");
       builder.append(dimensions_);
-      builder.append(toStringLabels[8]);
+      builder.append("BOX_X=");
       builder.append(BOX_X);
-      builder.append(toStringLabels[9]);
+      builder.append("BOX_Y=");
       builder.append(BOX_Y);
-      builder.append(toStringLabels[10]);
+      builder.append("BOX_Z=");
       builder.append(BOX_Z);
-      builder.append(toStringLabels[11]);
+      builder.append("SPHERE_RADIUS=");
       builder.append(SPHERE_RADIUS);
-      builder.append(toStringLabels[12]);
+      builder.append("CYLINDER_HEIGHT=");
       builder.append(CYLINDER_HEIGHT);
-      builder.append(toStringLabels[13]);
+      builder.append("CYLINDER_RADIUS=");
       builder.append(CYLINDER_RADIUS);
-      builder.append(toStringLabels[14]);
+      builder.append("CONE_HEIGHT=");
       builder.append(CONE_HEIGHT);
-      builder.append(toStringLabels[15]);
+      builder.append("CONE_RADIUS=");
       builder.append(CONE_RADIUS);
-      builder.append(toStringLabels[16]);
+      builder.append("PRISM_HEIGHT=");
       builder.append(PRISM_HEIGHT);
-      builder.append(toStringLabels[17]);
+      builder.append("polygon_=");
       builder.append(polygon_);
 
       builder.append('}');

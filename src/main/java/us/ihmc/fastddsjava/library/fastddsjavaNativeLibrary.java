@@ -174,7 +174,10 @@ public final class fastddsjavaNativeLibrary
       return loadError;
    }
 
-   private static boolean isAndroid()
+   /**
+    * @return whether the current JVM is running on Android
+    */
+   public static boolean isAndroid()
    {
       boolean android;
 
@@ -266,7 +269,7 @@ public final class fastddsjavaNativeLibrary
       {
          bases.add(Paths.get(System.getProperty("java.io.tmpdir")));
          String home = System.getProperty("user.home");
-         if (home != null && !home.isEmpty())
+         if (home != null && !home.isEmpty() && !"?".equals(home))
             bases.add(Paths.get(home, ".cache", "jros2"));
       }
 
@@ -301,10 +304,22 @@ public final class fastddsjavaNativeLibrary
             {
                // The JVM binds a library path to one class loader. Another class loader of this JVM loaded the cached
                // copy, so this one needs its own copy.
-               Path copy = extract(bundle, base, true);
-               for (String name : bundle.names)
-                  System.load(copy.resolve(name).toAbsolutePath().toString());
-               return copy;
+               try
+               {
+                  Path copy = extract(bundle, base, true);
+                  for (String name : bundle.names)
+                     System.load(copy.resolve(name).toAbsolutePath().toString());
+                  return copy;
+               }
+               catch (IOException | UnsatisfiedLinkError retryError)
+               {
+                  if (i == bases.size() - 1)
+                     throw new IOException("Cannot load the " + bundle.platform + " natives from a private copy under " + base + ": " + retryError.getMessage(), retryError);
+                  failure = addSuppressed(failure,
+                                          new IOException("Cannot load the " + bundle.platform + " natives from a private copy under " + base + ": "
+                                                          + retryError.getMessage(), retryError));
+                  continue;
+               }
             }
             // Nothing loaded yet (typically a noexec mount): another base directory may work. Otherwise give up.
             if (!first || i == bases.size() - 1)
@@ -547,14 +562,38 @@ public final class fastddsjavaNativeLibrary
       if (currentUserCache == null)
       {
          // The owner of a file we just created is the identity the OS checks; user.name may not match it (containers).
-         Path probe = Files.createTempFile(probeDirectory, ".jros2-owner-", TEMP_FILE_SUFFIX);
          try
          {
-            currentUserCache = Files.getOwner(probe, LinkOption.NOFOLLOW_LINKS);
+            Path probe = Files.createTempFile(probeDirectory, ".jros2-owner-", TEMP_FILE_SUFFIX);
+            try
+            {
+               currentUserCache = Files.getOwner(probe, LinkOption.NOFOLLOW_LINKS);
+            }
+            finally
+            {
+               Files.deleteIfExists(probe);
+            }
          }
-         finally
+         catch (IOException probeFailed)
          {
-            Files.deleteIfExists(probe);
+            // Read-only pre-populated cache directory: fall back to looking up user.name via the filesystem.
+            String userName = System.getProperty("user.name");
+            if (userName != null && !userName.isEmpty() && !"?".equals(userName))
+            {
+               try
+               {
+                  currentUserCache = probeDirectory.getFileSystem().getUserPrincipalLookupService().lookupPrincipalByName(userName);
+               }
+               catch (IOException | UnsupportedOperationException lookupFailed)
+               {
+                  probeFailed.addSuppressed(lookupFailed);
+                  throw probeFailed;
+               }
+            }
+            else
+            {
+               throw probeFailed;
+            }
          }
       }
       return currentUserCache;

@@ -43,7 +43,7 @@ final class CallbackContext
 
    private static final ExecutorService DEFERRED = Executors.newSingleThreadExecutor(runnable ->
    {
-      Thread thread = new Thread(runnable, HotPathText.deferredThreadName());
+      Thread thread = new Thread(runnable, "jros2-deferred-teardown");
       thread.setDaemon(true);
       deferredThread = thread;
       return thread;
@@ -104,7 +104,7 @@ final class CallbackContext
             }
             catch (Throwable throwable)
             {
-               jros2.getLogger().log(Level.SEVERE, HotPathText.deferredTaskFailed(), throwable);
+               jros2.getLogger().log(Level.SEVERE, "Deferred jros2 teardown task failed", throwable);
             }
          });
       }

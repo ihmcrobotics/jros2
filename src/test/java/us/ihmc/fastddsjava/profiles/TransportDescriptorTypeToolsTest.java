@@ -475,9 +475,11 @@ public class TransportDescriptorTypeToolsTest
 
       assertFalse(config.shouldUseBuiltinTransports());
       assertNotNull(config.getTransports());
+      assertEquals(1, config.getTransports().length);
 
-      // Custom transport should have whitelist applied
-      InterfaceWhiteList interfaceWhiteList = customTransport.getInterfaceWhiteList();
+      // Whitelist is applied to a derived copy; caller's descriptor is not mutated in place
+      assertNull(customTransport.getInterfaceWhiteList());
+      InterfaceWhiteList interfaceWhiteList = config.getTransports()[0].getInterfaceWhiteList();
       assertNotNull(interfaceWhiteList);
       assertTrue(interfaceWhiteList.getAddressOrInterface().size() >= 1);
    }
@@ -495,9 +497,11 @@ public class TransportDescriptorTypeToolsTest
 
       // SHM should not have whitelist applied
       assertNull(shmTransport.getInterfaceWhiteList());
+      assertNull(config.getTransports()[0].getInterfaceWhiteList());
 
-      // UDP should have whitelist applied
-      assertNotNull(udpTransport.getInterfaceWhiteList());
+      // Returned UDP descriptor has whitelist; cached/caller descriptor stays unmutated
+      assertNull(udpTransport.getInterfaceWhiteList());
+      assertNotNull(config.getTransports()[1].getInterfaceWhiteList());
    }
 
    @Test
@@ -748,6 +752,46 @@ public class TransportDescriptorTypeToolsTest
             }
          }
       }
+   }
+
+   @Test
+   public void testCidrPrefixZeroAndIpv6Rejection()
+   {
+      // 0.0.0.0/0 must match IPv4 interfaces (regression: 0xFFFFFFFF << 32 was a no-op in Java)
+      String[] matched = TransportDescriptorTypeTools.expandInterfaceWhitelist(new String[] {"0.0.0.0/0"});
+      assertTrue(matched.length >= 1, "0.0.0.0/0 should match at least loopback 127.0.0.1");
+      assertTrue(contains(matched, "127.0.0.1"), "0.0.0.0/0 should include 127.0.0.1");
+
+      // IPv6 CIDR is not a valid IPv4 CIDR and must be rejected
+      assertThrows(IllegalArgumentException.class, () -> TransportDescriptorTypeTools.expandInterfaceWhitelist(new String[] {"::1/128"}));
+      assertThrows(IllegalArgumentException.class, () -> TransportDescriptorTypeTools.expandInterfaceWhitelist(new String[] {"::1/24"}));
+   }
+
+   @Test
+   public void testInterfaceWhitelistXmlAddressesAndListEntries()
+   {
+      assertEquals("<interfaceWhiteList><address>192.168.1.41</address><address>eth0</address></interfaceWhiteList>",
+                   whitelistXml("192.168.1.41", "eth0"));
+      assertEquals("<interfaceWhiteList></interfaceWhiteList>", whitelistXml());
+      assertEquals("<interfaceWhiteList><address>127.0.0.1</address><address>10.0.0.1</address><address>10.0.0.2</address><address>eth1</address></interfaceWhiteList>",
+                   whitelistXml("127.0.0.1", java.util.List.of("10.0.0.1", "10.0.0.2"), "eth1"));
+      assertEquals("<interfaceWhiteList></interfaceWhiteList>", whitelistXml(java.util.List.of()));
+      assertEquals("<interfaceWhiteList><address>a&lt;b</address></interfaceWhiteList>", whitelistXml(java.util.List.of("a<b")));
+   }
+
+   private static String whitelistXml(Object... entries)
+   {
+      TransportDescriptorType descriptor = new TransportDescriptorType();
+      descriptor.setTransportId("whitelist_xml_test");
+      descriptor.setType("UDPv4");
+      InterfaceWhiteList whiteList = new InterfaceWhiteList();
+      whiteList.getAddressOrInterface().addAll(java.util.Arrays.asList(entries));
+      descriptor.setInterfaceWhiteList(whiteList);
+
+      StringBuilder xml = new StringBuilder();
+      ProfilesXMLWriter.writeTransportDescriptor(xml, descriptor);
+      String text = xml.toString();
+      return text.substring(text.indexOf("<interfaceWhiteList>"), text.indexOf("</interfaceWhiteList>") + "</interfaceWhiteList>".length());
    }
 
    // Helper method to check if array contains a value

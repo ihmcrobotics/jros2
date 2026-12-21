@@ -101,29 +101,22 @@ public class StatisticDataType implements ROS2Message<StatisticDataType>
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"StatisticDataType {", "STATISTICS_DATA_TYPE_UNINITIALIZED=", "STATISTICS_DATA_TYPE_AVERAGE=", "STATISTICS_DATA_TYPE_MINIMUM=", "STATISTICS_DATA_TYPE_MAXIMUM=", "STATISTICS_DATA_TYPE_STDDEV=", "STATISTICS_DATA_TYPE_SAMPLE_COUNT="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("StatisticDataType {");
+      builder.append("STATISTICS_DATA_TYPE_UNINITIALIZED=");
       builder.append(STATISTICS_DATA_TYPE_UNINITIALIZED);
-      builder.append(toStringLabels[2]);
+      builder.append("STATISTICS_DATA_TYPE_AVERAGE=");
       builder.append(STATISTICS_DATA_TYPE_AVERAGE);
-      builder.append(toStringLabels[3]);
+      builder.append("STATISTICS_DATA_TYPE_MINIMUM=");
       builder.append(STATISTICS_DATA_TYPE_MINIMUM);
-      builder.append(toStringLabels[4]);
+      builder.append("STATISTICS_DATA_TYPE_MAXIMUM=");
       builder.append(STATISTICS_DATA_TYPE_MAXIMUM);
-      builder.append(toStringLabels[5]);
+      builder.append("STATISTICS_DATA_TYPE_STDDEV=");
       builder.append(STATISTICS_DATA_TYPE_STDDEV);
-      builder.append(toStringLabels[6]);
+      builder.append("STATISTICS_DATA_TYPE_SAMPLE_COUNT=");
       builder.append(STATISTICS_DATA_TYPE_SAMPLE_COUNT);
 
       builder.append('}');

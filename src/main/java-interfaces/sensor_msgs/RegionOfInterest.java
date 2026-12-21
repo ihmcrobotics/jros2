@@ -174,27 +174,20 @@ public class RegionOfInterest implements ROS2Message<RegionOfInterest>
       this.do_rectify_ = do_rectify_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"RegionOfInterest {", "x_offset_=", "y_offset_=", "height_=", "width_=", "do_rectify_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("RegionOfInterest {");
+      builder.append("x_offset_=");
       builder.append(x_offset_);
-      builder.append(toStringLabels[2]);
+      builder.append("y_offset_=");
       builder.append(y_offset_);
-      builder.append(toStringLabels[3]);
+      builder.append("height_=");
       builder.append(height_);
-      builder.append(toStringLabels[4]);
+      builder.append("width_=");
       builder.append(width_);
-      builder.append(toStringLabels[5]);
+      builder.append("do_rectify_=");
       builder.append(do_rectify_);
 
       builder.append('}');

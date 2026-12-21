@@ -54,7 +54,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Every XML feature {@link ProfilesXMLWriter} emits, loaded through the bundled Fast-DDS natives
  * ({@code load_XML_profiles_string}) and used to create a participant, topic, data writer and data reader.
- * Creates DDS participants: run under the shared DDS lock in this workstream's domain.
+ * Creates DDS participants: run under the shared DDS lock on the test domain.
  */
 public class ProfilesXMLNativeLoadTest
 {

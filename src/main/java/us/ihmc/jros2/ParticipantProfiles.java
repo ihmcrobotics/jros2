@@ -149,6 +149,8 @@ final class ParticipantProfiles
       final ROS2DiscoveryConfiguration discovery;
       /** The shared-memory segment size of jros2's shared-memory transport (unused with custom transports or UDPv4 only). */
       final ROS2SharedMemoryConfiguration sharedMemory;
+      /** The value of FASTDDS_BUILTIN_TRANSPORTS when builtin transports were selected, or null. */
+      final String builtinTransportsVariable;
       final List<String> resolvedStaticPeers;
       final String enclave;
       final ROS2SecurityConfiguration security;
@@ -160,6 +162,7 @@ final class ParticipantProfiles
                                boolean customTransports,
                                ROS2DiscoveryConfiguration discovery,
                                ROS2SharedMemoryConfiguration sharedMemory,
+                               String builtinTransportsVariable,
                                List<String> resolvedStaticPeers,
                                String enclave,
                                ROS2SecurityConfiguration security,
@@ -171,6 +174,7 @@ final class ParticipantProfiles
          this.customTransports = customTransports;
          this.discovery = discovery;
          this.sharedMemory = sharedMemory;
+         this.builtinTransportsVariable = builtinTransportsVariable;
          this.resolvedStaticPeers = Collections.unmodifiableList(resolvedStaticPeers);
          this.enclave = enclave;
          this.security = security;
@@ -209,7 +213,19 @@ final class ParticipantProfiles
                                         ProfilesXML profilesXML)
    {
       ParticipantConfiguration configuration = build(profileName, participantName, domainId, options, Environment.current());
+      return registerAndAdd(profileName, participantName, nodeClass, configuration, profilesXML);
+   }
 
+   /**
+    * Registers the selected transport descriptors with Fast-DDS, logs configuration warnings/printout, and adds the
+    * built participant profile to {@code profilesXML}. Must be called under the creation lock.
+    */
+   static ParticipantProfileType registerAndAdd(String profileName,
+                                                String participantName,
+                                                Class<? extends ROS2Node> nodeClass,
+                                                ParticipantConfiguration configuration,
+                                                ProfilesXML profilesXML)
+   {
       try
       {
          TransportDescriptorTypeTools.ensureRegistered(configuration.transports);
@@ -223,14 +239,17 @@ final class ParticipantProfiles
       {
          jros2.getLogger().warning(warning);
       }
-      String sharedMemoryWarning = configuration.sharedMemory.fallbackWarning(participantName);
-      if (sharedMemoryWarning != null)
+      if (!configuration.customTransports)
       {
-         // Once per process: in a container with a small /dev/shm, every further participant falls back the same way
-         if (SHARED_MEMORY_FALLBACK_WARNED.compareAndSet(false, true))
-            jros2.getLogger().warning(sharedMemoryWarning + " (Logged once; later participants fall back silently.)");
-         else
-            jros2.getLogger().fine(sharedMemoryWarning);
+         String sharedMemoryWarning = configuration.sharedMemory.fallbackWarning(participantName);
+         if (sharedMemoryWarning != null)
+         {
+            // Once per process: in a container with a small /dev/shm, every further participant falls back the same way
+            if (SHARED_MEMORY_FALLBACK_WARNED.compareAndSet(false, true))
+               jros2.getLogger().warning(sharedMemoryWarning + " (Logged once; later participants fall back silently.)");
+            else
+               jros2.getLogger().fine(sharedMemoryWarning);
+         }
       }
 
       checkSHMAvailabilityWindows(configuration);
@@ -276,11 +295,14 @@ final class ParticipantProfiles
       participantProfile.setRtps(rtps);
 
       // Transports
-      ROS2SharedMemoryConfiguration sharedMemory = ROS2SharedMemoryConfiguration.resolve(options.getShmSegmentSize(),
-                                                                                         environment.settings,
-                                                                                         environment.builtinTransportsVariable,
-                                                                                         environment.android,
-                                                                                         environment.sharedMemoryFreeBytes.getAsLong());
+      boolean customTransports = options.getTransports() != null && options.getTransports().length > 0;
+      ROS2SharedMemoryConfiguration sharedMemory = customTransports
+            ? ROS2SharedMemoryConfiguration.unused()
+            : ROS2SharedMemoryConfiguration.resolve(options.getShmSegmentSize(),
+                                                    environment.settings,
+                                                    environment.builtinTransportsVariable,
+                                                    environment.android,
+                                                    environment.sharedMemoryFreeBytes.getAsLong());
       TransportDescriptorType[] transports = selectTransports(options.getTransports(), discovery.getRange(), threadSettings, sharedMemory.getSegmentSize(), environment);
       if (transports == null)
       {
@@ -381,8 +403,17 @@ final class ParticipantProfiles
          }
       }
 
-      boolean customTransports = options.getTransports() != null && options.getTransports().length > 0;
-      return new ParticipantConfiguration(participantProfile, transports, customTransports, discovery, sharedMemory, resolvedPeers, enclave, security, threadSettings, warnings);
+      return new ParticipantConfiguration(participantProfile,
+                                          transports,
+                                          customTransports,
+                                          discovery,
+                                          sharedMemory,
+                                          environment.builtinTransportsVariable,
+                                          resolvedPeers,
+                                          enclave,
+                                          security,
+                                          threadSettings,
+                                          warnings);
    }
 
    /**

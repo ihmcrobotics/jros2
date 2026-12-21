@@ -50,7 +50,7 @@ public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
    {
       header_ = new std_msgs.Header();
       pose_ = new geometry_msgs.Pose();
-      name_ = CDRBuffer.newStringBuilder(16);
+      name_ = new StringBuilder(16);
    }
 
    public InteractiveMarkerPose(InteractiveMarkerPose from)
@@ -147,23 +147,16 @@ public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
       }
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"InteractiveMarkerPose {", "header_=", "pose_=", "name_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("InteractiveMarkerPose {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("pose_=");
       builder.append(pose_);
-      builder.append(toStringLabels[3]);
+      builder.append("name_=");
       builder.append(name_.toString());
 
       builder.append('}');

@@ -43,9 +43,8 @@ import us.ihmc.fastddsjava.profiles.gen.Udpv4LocatorType;
 import java.math.BigInteger;
 
 /**
- * The research reference profile {@code /mnt/jros2-build/research/fastdds-xml/cases/Z_golden.xml} (validated against Fast-DDS
- * 3.6.2: parser rc=0, XSD-valid, every entity created, wire values observed by a Jazzy peer), and a builder that reproduces it
- * with the generated profile classes.
+ * A golden Fast-DDS XML reference profile (validated against Fast-DDS 3.6.2: parser rc=0, XSD-valid, every entity
+ * created, wire values observed by a Jazzy peer), and a builder that reproduces it with the generated profile classes.
  */
 final class GoldenProfiles
 {

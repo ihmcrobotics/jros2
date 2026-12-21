@@ -138,7 +138,16 @@ final class ROS2SecurityConfiguration
       }
 
       String override = settings.apply(jros2Settings.Key.SECURITY_ENCLAVE_OVERRIDE);
-      String lookupEnclave = override == null || override.isEmpty() ? enclave : override;
+      String lookupEnclave;
+      if (override == null || override.isEmpty())
+      {
+         lookupEnclave = enclave;
+      }
+      else
+      {
+         validateEnclave(override);
+         lookupEnclave = override;
+      }
       File directory = securityDirectory(keystore, lookupEnclave);
       if (!directory.isDirectory())
       {

@@ -151,13 +151,6 @@ jobs:
           set -euo pipefail
           JOBS=$(nproc) bash scripts/docker/build-natives.sh "${{ matrix.platform }}" . "$OUT_DIR"
 
-      - name: Re-verify with the runner's readelf
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/docker/verify-natives.sh "${{ matrix.platform }}" "$OUT_DIR/${{ matrix.platform }}" \
-            src/main/java/us/ihmc/fastddsjava/natives/fastddsjava.java
-
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:

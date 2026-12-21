@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Functional tests of {@link ROS2CallbackExecutor}; its allocation behavior is checked by
- * {@code CallbackExecutorAllocationTest}.
+ * {@link ROS2AllocationTest}.
  */
 public class ROS2CallbackExecutorUnitTest
 {
@@ -216,6 +216,87 @@ public class ROS2CallbackExecutorUnitTest
       assertThrows(IllegalArgumentException.class, () -> new ROS2CallbackExecutor("bad", 0, 1, null));
       assertThrows(IllegalArgumentException.class, () -> new ROS2CallbackExecutor("bad", 1, 0, null));
       assertThrows(IllegalStateException.class, () -> new ROS2CallbackExecutor("bad", 1, 1, runnable -> null));
+   }
+
+   @Test
+   @Timeout(30)
+   public void testCapacityOneDoesNotLivelockOrOverwrite() throws InterruptedException
+   {
+      try (ROS2CallbackExecutor executor = new ROS2CallbackExecutor("executor-cap1", 2, 1, null))
+      {
+         int producers = 3;
+         int tasksPerProducer = 2_000;
+         AtomicInteger ran = new AtomicInteger();
+         Thread[] threads = new Thread[producers];
+         for (int p = 0; p < producers; ++p)
+         {
+            threads[p] = new Thread(() ->
+            {
+               for (int i = 0; i < tasksPerProducer; ++i)
+               {
+                  for (;;)
+                  {
+                     try
+                     {
+                        executor.execute(ran::incrementAndGet);
+                        break;
+                     }
+                     catch (RejectedExecutionException full)
+                     {
+                        Thread.yield();
+                     }
+                  }
+               }
+            });
+            threads[p].start();
+         }
+         for (Thread thread : threads)
+            thread.join();
+         PubSubTestTools.awaitCondition(() -> ran.get() == producers * tasksPerProducer, 10_000, "all capacity-1 tasks ran");
+         assertEquals(0, executor.getQueuedTaskCount());
+      }
+   }
+
+   @Test
+   @Timeout(30)
+   public void testConcurrentExecuteAndCloseNeverDropsAcceptedTask() throws InterruptedException
+   {
+      for (int iter = 0; iter < 50; ++iter)
+      {
+         ROS2CallbackExecutor executor = new ROS2CallbackExecutor("executor-race-" + iter, 1, 64, null);
+         AtomicInteger accepted = new AtomicInteger();
+         AtomicInteger executed = new AtomicInteger();
+         CountDownLatch start = new CountDownLatch(1);
+         Thread producer = new Thread(() ->
+         {
+            try
+            {
+               start.await();
+            }
+            catch (InterruptedException e)
+            {
+               return;
+            }
+            for (int i = 0; i < 200; ++i)
+            {
+               try
+               {
+                  executor.execute(executed::incrementAndGet);
+                  accepted.incrementAndGet();
+               }
+               catch (RejectedExecutionException ignored)
+               {
+                  break;
+               }
+            }
+         });
+         producer.start();
+         start.countDown();
+         Thread.yield();
+         executor.close();
+         producer.join(5_000);
+         assertEquals(accepted.get(), executed.get(), "iteration " + iter + " dropped an accepted task");
+      }
    }
 
    /** Subscription callbacks of a node run on the executor's worker. */

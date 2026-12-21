@@ -135,29 +135,22 @@ public class JoyFeedback implements ROS2Message<JoyFeedback>
       this.intensity_ = intensity_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"JoyFeedback {", "TYPE_LED=", "TYPE_RUMBLE=", "TYPE_BUZZER=", "type_=", "id_=", "intensity_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("JoyFeedback {");
+      builder.append("TYPE_LED=");
       builder.append(TYPE_LED);
-      builder.append(toStringLabels[2]);
+      builder.append("TYPE_RUMBLE=");
       builder.append(TYPE_RUMBLE);
-      builder.append(toStringLabels[3]);
+      builder.append("TYPE_BUZZER=");
       builder.append(TYPE_BUZZER);
-      builder.append(toStringLabels[4]);
+      builder.append("type_=");
       builder.append(type_);
-      builder.append(toStringLabels[5]);
+      builder.append("id_=");
       builder.append(id_);
-      builder.append(toStringLabels[6]);
+      builder.append("intensity_=");
       builder.append(intensity_);
 
       builder.append('}');

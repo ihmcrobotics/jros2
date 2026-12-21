@@ -60,7 +60,7 @@ public class PointField implements ROS2Message<PointField>
 
    public PointField()
    {
-      name_ = CDRBuffer.newStringBuilder(16);
+      name_ = new StringBuilder(16);
    }
 
    public PointField(PointField from)
@@ -180,41 +180,34 @@ public class PointField implements ROS2Message<PointField>
       this.count_ = count_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"PointField {", "INT8=", "UINT8=", "INT16=", "UINT16=", "INT32=", "UINT32=", "FLOAT32=", "FLOAT64=", "name_=", "offset_=", "datatype_=", "count_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("PointField {");
+      builder.append("INT8=");
       builder.append(INT8);
-      builder.append(toStringLabels[2]);
+      builder.append("UINT8=");
       builder.append(UINT8);
-      builder.append(toStringLabels[3]);
+      builder.append("INT16=");
       builder.append(INT16);
-      builder.append(toStringLabels[4]);
+      builder.append("UINT16=");
       builder.append(UINT16);
-      builder.append(toStringLabels[5]);
+      builder.append("INT32=");
       builder.append(INT32);
-      builder.append(toStringLabels[6]);
+      builder.append("UINT32=");
       builder.append(UINT32);
-      builder.append(toStringLabels[7]);
+      builder.append("FLOAT32=");
       builder.append(FLOAT32);
-      builder.append(toStringLabels[8]);
+      builder.append("FLOAT64=");
       builder.append(FLOAT64);
-      builder.append(toStringLabels[9]);
+      builder.append("name_=");
       builder.append(name_.toString());
-      builder.append(toStringLabels[10]);
+      builder.append("offset_=");
       builder.append(offset_);
-      builder.append(toStringLabels[11]);
+      builder.append("datatype_=");
       builder.append(datatype_);
-      builder.append(toStringLabels[12]);
+      builder.append("count_=");
       builder.append(count_);
 
       builder.append('}');

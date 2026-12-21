@@ -19,6 +19,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicIntegerArray;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicLongArray;
@@ -59,6 +60,8 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
    private final Thread[] workers;
    /** 1 while the worker with that index is (about to be) parked waiting for work. */
    private final AtomicIntegerArray idle;
+   /** Number of threads currently inside {@link #execute(Runnable)} between checking {@link #closed} and committing a slot. */
+   private final AtomicInteger pendingOffers = new AtomicInteger();
    private volatile boolean closed;
    private final EndpointSupport.RateLimiter taskErrorLog = new EndpointSupport.RateLimiter(5, TimeUnit.SECONDS);
 
@@ -82,18 +85,18 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
    {
       if (threadCount < 1)
       {
-         throw new IllegalArgumentException(HotPathText.executorThreadCountTooSmall(threadCount));
+         throw new IllegalArgumentException("threadCount must be at least 1: " + threadCount);
       }
       if (capacity < 1)
       {
-         throw new IllegalArgumentException(HotPathText.capacityTooSmall(capacity));
+         throw new IllegalArgumentException("capacity must be at least 1: " + capacity);
       }
       this.name = name;
       this.capacity = capacity;
       sequences = new AtomicLongArray(capacity);
       for (int i = 0; i < capacity; ++i)
       {
-         sequences.set(i, i);
+         sequences.set(i, 2L * i);
       }
       tasks = new AtomicReferenceArray<>(capacity);
       idle = new AtomicIntegerArray(threadCount);
@@ -108,7 +111,7 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
             Thread worker;
             if (threadFactory == null)
             {
-               worker = new Thread(loop, HotPathText.executorWorkerName(name, i));
+               worker = new Thread(loop, name + "-" + i);
                worker.setDaemon(true);
             }
             else
@@ -116,7 +119,7 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
                worker = threadFactory.newThread(loop);
                if (worker == null)
                {
-                  throw new IllegalStateException(HotPathText.executorThreadFactoryReturnedNull(name));
+                  throw new IllegalStateException("The ThreadFactory of ROS2CallbackExecutor '" + name + "' returned null");
                }
             }
             workers[i] = worker;
@@ -144,18 +147,31 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
    {
       if (task == null)
       {
-         throw new NullPointerException(HotPathText.executorTaskParameter());
+         throw new NullPointerException("task");
       }
-      if (closed || !offer(task))
+      pendingOffers.incrementAndGet();
+      boolean accepted;
+      boolean wasClosed;
+      try
       {
-         throw new RejectedExecutionException(closed ? HotPathText.executorClosed(name) : HotPathText.executorFull(name, capacity));
+         wasClosed = closed;
+         accepted = !wasClosed && offer(task);
+      }
+      finally
+      {
+         pendingOffers.decrementAndGet();
+      }
+      if (!accepted)
+      {
+         throw new RejectedExecutionException(wasClosed ? "ROS2CallbackExecutor '" + name + "' is closed"
+                                                        : "The queue of ROS2CallbackExecutor '" + name + "' is full (" + capacity + " tasks)");
       }
       wakeIdleWorker();
    }
 
    /**
-    * D. Vyukov's bounded MPMC queue: the sequence of a slot is its position while free and position + 1 while it holds a
-    * task.
+    * D. Vyukov's bounded MPMC queue with 2*p / 2*p+1 / 2*(p+capacity) sequence stamps so that capacity == 1 distinguishes
+    * a committed slot (2*p + 1) from the next free cycle (2*(p + 1)).
     */
    private boolean offer(Runnable task)
    {
@@ -163,13 +179,14 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
       for (;;)
       {
          int index = (int) (position % capacity);
-         long difference = sequences.get(index) - position;
+         long expected = 2L * position;
+         long difference = sequences.get(index) - expected;
          if (difference == 0)
          {
             if (producerPosition.compareAndSet(position, position + 1))
             {
                tasks.set(index, task);
-               sequences.set(index, position + 1);
+               sequences.set(index, expected + 1);
                return true;
             }
             position = producerPosition.get();
@@ -191,14 +208,15 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
       for (;;)
       {
          int index = (int) (position % capacity);
-         long difference = sequences.get(index) - (position + 1);
+         long expected = 2L * position + 1;
+         long difference = sequences.get(index) - expected;
          if (difference == 0)
          {
             if (consumerPosition.compareAndSet(position, position + 1))
             {
                Runnable task = tasks.get(index);
                tasks.set(index, null);
-               sequences.set(index, position + capacity);
+               sequences.set(index, 2L * (position + capacity));
                return task;
             }
             position = consumerPosition.get();
@@ -239,7 +257,18 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
          }
          if (closed)
          {
-            // Tasks queued before close() have run.
+            // Wait for any execute() that observed !closed before close() set closed = true to finish committing.
+            if (pendingOffers.get() > 0 || producerPosition.get() != consumerPosition.get())
+            {
+               Thread.yield();
+               continue;
+            }
+            task = poll();
+            if (task != null)
+            {
+               run(task);
+               continue;
+            }
             return;
          }
          // Announce the wait before looking at the queue a last time: a producer that commits a task afterward sees the
@@ -257,7 +286,7 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
    private boolean isEmpty()
    {
       long position = consumerPosition.get();
-      return sequences.get((int) (position % capacity)) != position + 1;
+      return sequences.get((int) (position % capacity)) != 2L * position + 1;
    }
 
    private void run(Runnable task)
@@ -268,7 +297,7 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
       }
       catch (Throwable throwable)
       {
-         EndpointSupport.logRateLimited(taskErrorLog, Level.SEVERE, HotPathText.executorTaskFailed(name), throwable);
+         EndpointSupport.logRateLimited(taskErrorLog, Level.SEVERE, "A task of ROS2CallbackExecutor '" + name + "' failed", throwable);
       }
    }
 
@@ -339,7 +368,7 @@ public class ROS2CallbackExecutor implements Executor, AutoCloseable
          }
          if (worker.isAlive())
          {
-            jros2.getLogger().warning(HotPathText.executorWorkerDidNotEnd(name));
+            jros2.getLogger().warning("A worker of ROS2CallbackExecutor '" + name + "' did not end within 5 s");
          }
       }
       if (interrupted)

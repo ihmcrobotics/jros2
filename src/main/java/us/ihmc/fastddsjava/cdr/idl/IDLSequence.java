@@ -33,6 +33,7 @@ public abstract class IDLSequence<T extends IDLSequence<T>> implements CDRSerial
 {
    public static final int UNBOUNDED_MAX_SIZE = Integer.MAX_VALUE;
    public static final int CAPACITY_GROW_SCALAR = 2;
+   private static final int MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
 
    /**
     * The maximum size of the sequence. {@link #UNBOUNDED_MAX_SIZE} indicates the maximum maxSize.
@@ -43,12 +44,17 @@ public abstract class IDLSequence<T extends IDLSequence<T>> implements CDRSerial
    {
       if (maxSize < 0)
       {
-         throw IDLSequenceErrors.negativeMaxSize();
+         throw new IllegalArgumentException("IDLSequence maxSize cannot be negative");
+      }
+
+      if (capacity < 0)
+      {
+         throw new IllegalArgumentException("IDLSequence capacity cannot be negative: " + capacity);
       }
 
       if (capacity > maxSize)
       {
-         throw IDLSequenceErrors.capacityAboveMaxSize();
+         throw new IllegalArgumentException("IDLSequence capacity cannot be larger than maxSize");
       }
 
       this.maxSize = maxSize;
@@ -157,7 +163,12 @@ public abstract class IDLSequence<T extends IDLSequence<T>> implements CDRSerial
       }
 
       long grown = Math.max((long) desiredCapacity, (long) currentCapacity * CAPACITY_GROW_SCALAR);
-      return (int) Math.min(grown, maxSize);
+      long limit = Math.min((long) maxSize, MAX_ARRAY_SIZE);
+      if (desiredCapacity > limit)
+      {
+         return -1;
+      }
+      return (int) Math.min(grown, limit);
    }
 
    /**
@@ -175,7 +186,7 @@ public abstract class IDLSequence<T extends IDLSequence<T>> implements CDRSerial
 
    protected IllegalArgumentException exceedsUpperBound(long size)
    {
-      return IDLSequenceErrors.exceedsUpperBound(size, maxSize);
+      return new IllegalArgumentException("array size exceeds upper bound: " + size + " > " + maxSize);
    }
 
    /**
@@ -196,16 +207,22 @@ public abstract class IDLSequence<T extends IDLSequence<T>> implements CDRSerial
     */
    protected static int primitiveSequenceSizeBytes(int currentAlignment, int size, int elementSizeBytes)
    {
-      int initialAlignment = currentAlignment;
+      long alignment = currentAlignment;
+      long initialAlignment = alignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // Length header
+      alignment += 4L + CDRBuffer.alignment((int) (alignment & 7L), 4); // Length header
 
       if (size > 0)
       {
-         currentAlignment += CDRBuffer.alignment(currentAlignment, elementSizeBytes) + size * elementSizeBytes;
+         alignment += CDRBuffer.alignment((int) (alignment & 7L), elementSizeBytes) + (long) size * elementSizeBytes;
       }
 
-      return currentAlignment - initialAlignment;
+      long total = alignment - initialAlignment;
+      if (total > Integer.MAX_VALUE)
+      {
+         throw new IllegalArgumentException("Sequence serialized size overflows int: " + total);
+      }
+      return (int) total;
    }
 
    @Override

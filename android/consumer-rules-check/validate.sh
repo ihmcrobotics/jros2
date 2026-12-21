@@ -80,8 +80,12 @@ for mode in with-rules without-rules; do
 
    echo
    echo "===== $mode: R8 dex (--min-api 26)"
-   java -cp "$R8_JAR" com.android.tools.r8.R8 --release --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" \
-        "${confs[@]}" --pg-conf "$out/report.pro" "$WORK/sample.jar" "$JROS2_JAR" 2>&1 | grep -v '^Warning: Resource' || true
+   if ! java -cp "$R8_JAR" com.android.tools.r8.R8 --release --min-api 26 --lib "$ANDROID_JAR" --output "$out/dex" \
+        "${confs[@]}" --pg-conf "$out/report.pro" "$WORK/sample.jar" "$JROS2_JAR" > "$out/r8-dex.log" 2>&1; then
+      cat "$out/r8-dex.log" >&2
+      exit 1
+   fi
+   grep -v '^Warning: Resource' "$out/r8-dex.log" || true
    "$DEXDUMP" "$out"/dex/classes*.dex > "$out/dexdump.txt"
    set +e
    python3 -I "$HERE/check_dex.py" "$out/mapping.txt" "$out/dexdump.txt" "$NATIVE_COUNT" "$EXPECT_TYPE_HASH"
@@ -90,8 +94,12 @@ for mode in with-rules without-rules; do
 
    if [ "${SKIP_JVM_RUN:-0}" != 1 ]; then
       echo "===== $mode: R8 class files, run on the JVM (DDS domain $DOMAIN)"
-      java -cp "$R8_JAR" com.android.tools.r8.R8 --classfile --release --lib "$JDK_HOME" --output "$out/shrunk.jar" \
-           "${confs[@]}" --pg-conf "$out/report-classfile.pro" "$WORK/sample.jar" "$JROS2_JAR" 2>&1 | grep -v '^Warning: Resource' || true
+      if ! java -cp "$R8_JAR" com.android.tools.r8.R8 --classfile --release --lib "$JDK_HOME" --output "$out/shrunk.jar" \
+           "${confs[@]}" --pg-conf "$out/report-classfile.pro" "$WORK/sample.jar" "$JROS2_JAR" > "$out/r8-classfile.log" 2>&1; then
+         cat "$out/r8-classfile.log" >&2
+         exit 1
+      fi
+      grep -v '^Warning: Resource' "$out/r8-classfile.log" || true
       set +e
       timeout 120 java -Dexpect.typeHash="$EXPECT_TYPE_HASH" -Dros.domain.id="$DOMAIN" -cp "$out/shrunk.jar:$WORK/resources.jar" \
            us.ihmc.jros2.r8check.R8Sample 2>&1 | grep -E '^\[r8-check\]|Exception|Error' | head -40

@@ -24,6 +24,7 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.logging.Level;
 
@@ -92,10 +93,9 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
    private final long fastddsTopicData;
 
    /*
-    * Write buffer, guarded by writeLock (re-entrant for intraprocess callbacks that publish again; allocation-free when
-    * several threads publish at once, unlike a contended monitor)
+    * Write buffer, guarded by writeLock (re-entrant for intraprocess callbacks that publish again)
     */
-   private final AllocationFreeLock writeLock;
+   private final ReentrantLock writeLock;
    private final CDRBuffer writeBuffer;
    private int lastPayloadSizeBytes;
    private final EndpointSupport.RateLimiter writeErrorLog;
@@ -106,7 +106,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
    private volatile boolean statisticsEnabled;
    private final int statisticsCalculatorCount;
    private final StatisticsCalculator[] statisticsCalculators;
-   private final AllocationFreeLock statisticsLock;
+   private final ReentrantLock statisticsLock;
    private Method getHeaderMethod;
    /** The message type implements {@link ROS2Message.WithHeader}: no reflection for the age statistic. */
    private boolean headerFromInterface;
@@ -150,12 +150,12 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
 
       if (topicData == null || topicData.fastddsTopic == 0)
       {
-         throw new IllegalStateException(HotPathText.publisherTopicMissing(topic.getName()));
+         throw new IllegalStateException("Cannot create a publisher for topic '" + topic.getName() + "': the Fast-DDS topic does not exist");
       }
 
       useWriteBufferAbi = EndpointSupport.useNativeAbiV2();
 
-      writeLock = new AllocationFreeLock();
+      writeLock = new ReentrantLock();
       writeBuffer = new CDRBuffer();
       writeErrorLog = new EndpointSupport.RateLimiter(5, TimeUnit.SECONDS);
 
@@ -168,7 +168,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
       statisticsEnabled = false;
       statisticsCalculatorCount = MessageMetadataType.values.length;
       statisticsCalculators = new StatisticsCalculator[statisticsCalculatorCount];
-      statisticsLock = new AllocationFreeLock();
+      statisticsLock = new ReentrantLock();
       for (int i = 0; i < statisticsCalculatorCount; ++i)
       {
          statisticsCalculators[i] = new StatisticsCalculator();
@@ -191,7 +191,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
             topicDataHandle = fastddsjava.createData(topicData.fastddsTopicDataWrapperType);
             if (topicDataHandle == 0)
             {
-               throw new IllegalStateException(HotPathText.writeBufferAllocationFailed(topic.getName()));
+               throw new IllegalStateException("Failed to allocate the native write buffer for topic '" + topic.getName() + "'");
             }
             fastddsjava.topicDataResize(topicDataHandle, initialPayloadSizeBytes);
          }
@@ -199,20 +199,21 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
          listener = fastddsjava.createDataWriterListener();
          if (listener == 0)
          {
-            throw new IllegalStateException(HotPathText.dataWriterListenerCreationFailed(topic.getName()));
+            throw new IllegalStateException("Failed to create a Fast-DDS DataWriterListener for topic '" + topic.getName() + "'");
          }
          fastddsjava.dataWriterListenerSetOnPublicationMatched(listener, publicationMatchedTrampoline);
 
          publisher = fastddsjava.createPublisher(fastddsParticipant, publisherProfileName);
          if (publisher == 0)
          {
-            throw new IllegalStateException(HotPathText.publisherCreationFailed(topic.getName(), publisherProfileName));
+            throw new IllegalStateException("Fast-DDS failed to create a Publisher for topic '" + topic.getName() + "' with profile '" + publisherProfileName + "'");
          }
 
          writer = fastddsjava.createDataWriter(publisher, topicData.fastddsTopic, publisherProfileName);
          if (writer == 0)
          {
-            throw new IllegalStateException(HotPathText.dataWriterCreationFailed(topic.getName(), topic.getType().getName(), publisherProfileName));
+            throw new IllegalStateException("Fast-DDS failed to create a DataWriter for topic '" + topic.getName() + "' (type " + topic.getType().getName()
+                                            + ") with profile '" + publisherProfileName + "'. Check the QoS settings.");
          }
       }
       catch (RuntimeException | Error e)
@@ -223,7 +224,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
             int ret = fastddsjava.deletePublisher(fastddsParticipant, publisher);
             if (ret != RETCODE_OK)
             {
-               jros2.getLogger().warning(HotPathText.partialPublisherDeletionFailed(ret));
+               jros2.getLogger().warning("Failed to delete a partially created Fast-DDS Publisher (retcode " + ret + ")");
             }
          }
          if (listener != 0)
@@ -251,7 +252,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
       int setListenerRet = fastddsjava.dataWriterSetListener(fastddsDataWriter, fastddsDataWriterListener);
       if (setListenerRet != RETCODE_OK)
       {
-         jros2.getLogger().warning(HotPathText.publicationListenerAttachFailed(topic.getName(), setListenerRet));
+         jros2.getLogger().warning("Failed to attach the publication matched listener on topic '" + topic.getName() + "' (retcode " + setListenerRet + ")");
       }
 
       // Check if subscription is already matched (outside of discovery lock to avoid nested synchronization)
@@ -374,7 +375,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
 
       if (statisticsEnabled)
       {
-         recordStatistics(message, payloadSizeBytes, System.currentTimeMillis());
+         recordStatistics(message, payloadSizeBytes);
       }
    }
 
@@ -408,7 +409,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
    {
       if (!payload.isDirect())
       {
-         throw new IllegalArgumentException(HotPathText.payloadNotDirect());
+         throw new IllegalArgumentException("payload must be a direct ByteBuffer");
       }
       if (!gate.enter())
       {
@@ -448,11 +449,13 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
       return useWriteBufferAbi;
    }
 
-   private void recordStatistics(T message, long messageSizeBytes, long publishTimeMillis)
+   private void recordStatistics(T message, long messageSizeBytes)
    {
       statisticsLock.lock();
       try
       {
+         long publishTimeMillis = System.currentTimeMillis();
+
          // Record message size
          statisticsCalculators[SIZE.ordinal()].record(messageSizeBytes);
 
@@ -477,7 +480,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
             }
             catch (IllegalAccessException | InvocationTargetException | RuntimeException e)
             {
-               jros2.logError(HotPathText.headerLookupFailed(), e);
+               jros2.logError("Failed to get the message header. Not recording message age statistics from now on.", e);
                getHeaderMethod = null;
             }
          }
@@ -490,6 +493,10 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
 
    private void recordAge(std_msgs.Header header, long publishTimeMillis)
    {
+      if (header == null || header.getStamp() == null)
+      {
+         return;
+      }
       long timestampMillis = (1000L * header.getStamp().getSec()) + (header.getStamp().getNanosec() / 1000000L);
       statisticsCalculators[AGE.ordinal()].record(publishTimeMillis - timestampMillis);
    }
@@ -545,7 +552,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
             }
             catch (IllegalAccessException | InvocationTargetException | RuntimeException e)
             {
-               jros2.logError(HotPathText.headerLookupFailed(), e);
+               jros2.logError("Failed to get the message header. Not recording message age statistics from now on.", e);
                getHeaderMethod = null;
             }
          }
@@ -632,7 +639,8 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
          }
          else
          {
-            jros2.getLogger().log(Level.SEVERE, HotPathText.dataWriterDeletionFailed(topic.getName(), ret));
+            jros2.getLogger().log(Level.SEVERE,
+                                  "Fast-DDS failed to delete the DataWriter of topic '" + topic.getName() + "' (retcode " + ret + "); keeping its listener alive");
          }
 
          if (fastddsTopicData != 0)
@@ -643,7 +651,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
          ret = fastddsjava.deletePublisher(fastddsParticipant, fastddsPublisher);
          if (ret != RETCODE_OK)
          {
-            jros2.getLogger().log(Level.WARNING, HotPathText.publisherDeletionFailed(topic.getName(), ret));
+            jros2.getLogger().log(Level.WARNING, "Fast-DDS failed to delete the Publisher of topic '" + topic.getName() + "' (retcode " + ret + ")");
          }
       }
    }
@@ -677,10 +685,13 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
       CallbackContext.enter();
       try
       {
-         synchronized (discoveryLock)
+         if (getPublicationMatchedStatus() > 0)
          {
-            subscriptionDiscovered = true;
-            discoveryLock.notifyAll();
+            synchronized (discoveryLock)
+            {
+               subscriptionDiscovered = true;
+               discoveryLock.notifyAll();
+            }
          }
       }
       finally

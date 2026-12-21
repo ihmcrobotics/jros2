@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static us.ihmc.fastddsjava.fastddsjavaTools.retcodeName;
 import static us.ihmc.fastddsjava.natives.fastddsjava.RETCODE_OK;
@@ -49,14 +48,17 @@ final class ROS2Graph
    static final String TYPE_NAME = ParticipantEntitiesInfo.name;
    static final String TYPE_HASH = ParticipantEntitiesInfo.typeHash;
 
-   private static final AtomicLong graphWriterIdCounter = new AtomicLong(0);
+   /** Loaded once per history depth (1 or 2) under {@link ProfilesXML#getLoadLock()}. */
+   private static final boolean[] graphProfileLoaded = new boolean[3];
 
    /**
     * Which {@code rmw_dds_common} wire format to publish. Humble and older use 24-byte GIDs, Iron and newer use 16-byte
-    * GIDs, and the two are not compatible.
+    * GIDs, and the two are not compatible. {@link #OFF} disables publishing on {@code ros_discovery_info}.
     */
    enum Compatibility
    {
+      /** Do not create a {@code ros_discovery_info} writer. */
+      OFF(),
       /** 16-byte GIDs: visible to Iron, Jazzy, Kilted, Lyrical and Rolling. */
       IRON_PLUS(RmwDdsCommonMessages.GID_SIZE_IRON_PLUS),
       /** 24-byte GIDs: visible to Foxy, Galactic and Humble. */
@@ -92,15 +94,18 @@ final class ROS2Graph
    /**
     * Resolves the {@code GRAPH_COMPATIBILITY} setting.
     *
-    * @param setting   AUTO (or null/empty), IRON_PLUS, HUMBLE or DUAL, case-insensitive
+    * @param setting   AUTO (or null/empty), OFF (or NONE), IRON_PLUS, HUMBLE or DUAL, case-insensitive
     * @param rosDistro the ROS_DISTRO setting, used for AUTO
-    * @return HUMBLE for foxy/galactic/humble, IRON_PLUS for iron and newer, DUAL when the distro is unset or unknown
+    * @return OFF if disabled, HUMBLE for foxy/galactic/humble, IRON_PLUS for iron and newer, DUAL when the distro is unset or unknown
     */
    static Compatibility resolveCompatibility(String setting, String rosDistro)
    {
       String value = setting == null ? "" : setting.trim().toUpperCase(Locale.ROOT);
       switch (value)
       {
+         case "OFF":
+         case "NONE":
+            return Compatibility.OFF;
          case "IRON_PLUS":
          case "IRON+":
          case "IRON":
@@ -113,7 +118,7 @@ final class ROS2Graph
          case "AUTO":
             break;
          default:
-            jros2.getLogger().warning("Unknown graph compatibility '" + setting + "'; expected AUTO, IRON_PLUS, HUMBLE or DUAL. Using AUTO.");
+            jros2.getLogger().warning("Unknown graph compatibility '" + setting + "'; expected AUTO, OFF, IRON_PLUS, HUMBLE or DUAL. Using AUTO.");
             break;
       }
 
@@ -213,30 +218,35 @@ final class ROS2Graph
       this.fastddsParticipant = fastddsParticipant;
       this.topicData = topicData;
 
-      ROS2QoSProfile qos = new ROS2QoSProfile();
-      qos.history(ROS2QoSProfile.History.KEEP_LAST);
-      qos.depth(compatibility.historyDepth());
-      qos.reliability(ROS2QoSProfile.Reliability.RELIABLE);
-      qos.durability(ROS2QoSProfile.Durability.TRANSIENT_LOCAL);
-
-      ProfilesXML profilesXML = ROS2Participant.newProfilesXML();
-      PublisherProfileType publisherProfile = new PublisherProfileType();
-      String profileName = "graph_pub_" + graphWriterIdCounter.getAndIncrement();
-      publisherProfile.setProfileName(profileName);
-      QoSTools.translateQoS(qos, publisherProfile, TYPE_HASH);
-      profilesXML.addPublisherProfile(publisherProfile);
+      int historyDepth = compatibility.historyDepth();
+      String profileName = "jros2_graph_pub_" + historyDepth;
 
       long publisher;
       long writer = 0;
       synchronized (ProfilesXML.getLoadLock())
       {
-         try
+         if (!graphProfileLoaded[historyDepth])
          {
-            profilesXML.load();
-         }
-         catch (fastddsjavaException e)
-         {
-            throw new IllegalStateException("Failed to load the ROS graph writer profile '" + profileName + "'", e);
+            ROS2QoSProfile qos = new ROS2QoSProfile();
+            qos.history(ROS2QoSProfile.History.KEEP_LAST);
+            qos.depth(historyDepth);
+            qos.reliability(ROS2QoSProfile.Reliability.RELIABLE);
+            qos.durability(ROS2QoSProfile.Durability.TRANSIENT_LOCAL);
+
+            ProfilesXML profilesXML = ROS2Participant.newProfilesXML();
+            PublisherProfileType publisherProfile = new PublisherProfileType();
+            publisherProfile.setProfileName(profileName);
+            QoSTools.translateQoS(qos, publisherProfile, TYPE_HASH);
+            profilesXML.addPublisherProfile(publisherProfile);
+            try
+            {
+               profilesXML.load();
+            }
+            catch (fastddsjavaException e)
+            {
+               throw new IllegalStateException("Failed to load the ROS graph writer profile '" + profileName + "'", e);
+            }
+            graphProfileLoaded[historyDepth] = true;
          }
          publisher = fastddsjava.createPublisher(fastddsParticipant, profileName);
          if (publisher != 0)
@@ -256,9 +266,17 @@ final class ROS2Graph
                                          + retcodeName(rc) + ")");
       }
 
+      long data = fastddsjava.createData(topicData.fastddsTopicDataWrapperType);
+      if (data == 0)
+      {
+         fastddsjava.deleteDataWriter(publisher, writer);
+         fastddsjava.deletePublisher(fastddsParticipant, publisher);
+         throw new IllegalStateException("Failed to allocate native data buffer for the ROS graph topic '" + DDS_TOPIC_NAME + "'");
+      }
+
       fastddsPublisher = publisher;
       fastddsDataWriter = writer;
-      fastddsData = fastddsjava.createData(topicData.fastddsTopicDataWrapperType);
+      fastddsData = data;
    }
 
    Compatibility getCompatibility()
@@ -280,22 +298,32 @@ final class ROS2Graph
          return false;
       }
 
-      List<byte[]> samples = serializeSamples(compatibility, participantGuid, nodes);
+      List<byte[]> samples = new ArrayList<>(compatibility.gidSizes.length);
       boolean ok = true;
-      for (byte[] sample : samples)
+      for (int gidSize : compatibility.gidSizes)
       {
+         ParticipantEntitiesInfo message = createMessage(gidSize, participantGuid, nodes);
+         int estimatedSize = CDRBuffer.PAYLOAD_HEADER.length + message.calculateSizeBytes(0);
          buffer.rewind();
-         buffer.ensureRemainingCapacity(sample.length);
+         buffer.ensureRemainingCapacity(estimatedSize);
          buffer.rewind();
-         buffer.getBufferUnsafe().put(sample);
-         fastddsjava.topicDataResize(fastddsData, sample.length);
-         fastddsjava.topicDataWriteBuffer(fastddsData, buffer.getBufferUnsafe(), 0, sample.length);
+         buffer.writePayloadHeader();
+         message.serialize(buffer);
+         int length = buffer.getBufferUnsafe().position();
+
+         fastddsjava.topicDataResize(fastddsData, length);
+         fastddsjava.topicDataWriteBuffer(fastddsData, buffer.getBufferUnsafe(), 0, length);
          int rc = fastddsjava.dataWriterWrite(fastddsDataWriter, fastddsData);
          if (rc != RETCODE_OK)
          {
             ok = false;
             jros2.getLogger().warning("Failed to publish the ROS graph (" + DDS_TOPIC_NAME + "): " + retcodeName(rc));
          }
+
+         byte[] snapshot = new byte[length];
+         buffer.getBufferUnsafe().flip();
+         buffer.getBufferUnsafe().get(snapshot);
+         samples.add(snapshot);
       }
       lastSamples = Collections.unmodifiableList(samples);
       publishCount++;

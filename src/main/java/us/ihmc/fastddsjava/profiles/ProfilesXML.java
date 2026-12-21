@@ -164,7 +164,8 @@ public class ProfilesXML
 
       // Add library settings
       xml.append("    <library_settings>\n");
-      xml.append("        <intraprocess_delivery>").append(librarySettingsType.getIntraprocessDelivery()).append("</intraprocess_delivery>\n");
+      String delivery = librarySettingsType.getIntraprocessDelivery();
+      xml.append("        <intraprocess_delivery>").append(delivery == null ? "" : ProfilesXMLWriter.escape(delivery)).append("</intraprocess_delivery>\n");
       xml.append("    </library_settings>\n");
 
       xml.append("</dds>\n");

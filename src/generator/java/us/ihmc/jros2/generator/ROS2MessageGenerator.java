@@ -135,27 +135,37 @@ public class ROS2MessageGenerator
    }
 
    /**
-    * Makes text safe to place in a Java comment. javac translates unicode escapes everywhere in a source file, comments
-    * included, so a backslash followed by {@code u} (for example a .msg comment mentioning the Windows path
-    * {@code C:\\users}) would be an illegal unicode escape, or could even end a line comment (backslash, {@code u000a}).
-    * A backslash only starts a unicode escape when it is preceded by an even number of backslashes, so one backslash is
-    * added to every odd-length run of backslashes that is followed by {@code u}.
+    * Makes text safe to place in a Java comment.
+    * <ul>
+    *    <li>Escapes block-comment terminators ({@code *}{@code /} -> {@code * /}) so they cannot prematurely close
+    *    Javadoc comments while leaving string defaults/constants untouched during parsing.</li>
+    *    <li>Escapes odd-length runs of backslashes followed by {@code u} so javac does not interpret them as unicode
+    *    escapes inside comments (e.g. {@code C:\\users} or a backslash followed by {@code u000a}).</li>
+    * </ul>
     *
     * @param text the comment text
-    * @return text in which no unicode escape is recognized by javac
+    * @return text safe for placement in a Java comment
     */
    static String escapeForJavaComment(String text)
    {
-      if (text.indexOf('\\') < 0)
+      boolean hasCommentClose = text.contains("*/");
+      boolean hasBackslash = text.indexOf('\\') >= 0;
+      if (!hasCommentClose && !hasBackslash)
       {
          return text;
       }
 
-      StringBuilder escaped = new StringBuilder(text.length() + 8);
-      int i = 0;
-      while (i < text.length())
+      String sanitized = hasCommentClose ? text.replace("*/", "* /") : text;
+      if (!hasBackslash)
       {
-         char c = text.charAt(i);
+         return sanitized;
+      }
+
+      StringBuilder escaped = new StringBuilder(sanitized.length() + 8);
+      int i = 0;
+      while (i < sanitized.length())
+      {
+         char c = sanitized.charAt(i);
          if (c != '\\')
          {
             escaped.append(c);
@@ -164,13 +174,13 @@ public class ROS2MessageGenerator
          }
 
          int runStart = i;
-         while (i < text.length() && text.charAt(i) == '\\')
+         while (i < sanitized.length() && sanitized.charAt(i) == '\\')
          {
             ++i;
          }
          int runLength = i - runStart;
-         escaped.append(text, runStart, i);
-         if (runLength % 2 == 1 && i < text.length() && text.charAt(i) == 'u')
+         escaped.append(sanitized, runStart, i);
+         if (runLength % 2 == 1 && i < sanitized.length() && sanitized.charAt(i) == 'u')
          {
             escaped.append('\\');
          }

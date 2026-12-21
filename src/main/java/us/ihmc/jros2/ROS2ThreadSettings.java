@@ -20,6 +20,7 @@ import us.ihmc.fastddsjava.profiles.gen.ThreadSettingsType;
 import java.math.BigInteger;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Scheduling settings for the native Fast-DDS threads of a participant (receive threads, event thread, asynchronous
@@ -201,11 +202,12 @@ public final class ROS2ThreadSettings
 
    /**
     * @param kind a kind of thread
-    * @return the override for {@code kind}, or null
+    * @return a defensive copy of the override for {@code kind}, or null
     */
    public ROS2ThreadSettings getOverride(Kind kind)
    {
-      return overrides.get(kind);
+      ROS2ThreadSettings override = overrides.get(kind);
+      return override == null ? null : new ROS2ThreadSettings(override);
    }
 
    /**
@@ -318,6 +320,30 @@ public final class ROS2ThreadSettings
          builder.append(' ');
       }
       return builder;
+   }
+
+   @Override
+   public boolean equals(Object obj)
+   {
+      if (this == obj)
+      {
+         return true;
+      }
+      if (!(obj instanceof ROS2ThreadSettings other))
+      {
+         return false;
+      }
+      return schedulingPolicy == other.schedulingPolicy
+             && priority == other.priority
+             && affinityMask == other.affinityMask
+             && stackSizeBytes == other.stackSizeBytes
+             && overrides.equals(other.overrides);
+   }
+
+   @Override
+   public int hashCode()
+   {
+      return Objects.hash(schedulingPolicy, priority, affinityMask, stackSizeBytes, overrides);
    }
 
    @Override

@@ -61,7 +61,7 @@ public class Image implements ROS2Message<Image>, ROS2Message.WithHeader
    public Image()
    {
       header_ = new std_msgs.Header();
-      encoding_ = CDRBuffer.newStringBuilder(16);
+      encoding_ = new StringBuilder(16);
       data_ = new IDLByteSequence();
    }
 
@@ -214,31 +214,24 @@ public class Image implements ROS2Message<Image>, ROS2Message.WithHeader
       return data_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"Image {", "header_=", "height_=", "width_=", "encoding_=", "is_bigendian_=", "step_=", "data_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("Image {");
+      builder.append("header_=");
       builder.append(header_);
-      builder.append(toStringLabels[2]);
+      builder.append("height_=");
       builder.append(height_);
-      builder.append(toStringLabels[3]);
+      builder.append("width_=");
       builder.append(width_);
-      builder.append(toStringLabels[4]);
+      builder.append("encoding_=");
       builder.append(encoding_.toString());
-      builder.append(toStringLabels[5]);
+      builder.append("is_bigendian_=");
       builder.append(is_bigendian_);
-      builder.append(toStringLabels[6]);
+      builder.append("step_=");
       builder.append(step_);
-      builder.append(toStringLabels[7]);
+      builder.append("data_=");
       builder.append(data_);
 
       builder.append('}');

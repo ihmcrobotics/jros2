@@ -166,8 +166,14 @@ public class InterfaceFieldParserTest
       assertEquals("java.lang.Double.POSITIVE_INFINITY", single("float64 i inf").getDefaultValueJava());
       assertEquals("(float) java.lang.Double.NEGATIVE_INFINITY", single("float32 i -Infinity").getDefaultValueJava());
       assertEquals("java.lang.Double.NaN", single("float64 n nan").getDefaultValueJava());
+      assertEquals("java.lang.Double.POSITIVE_INFINITY", single("float64 ovf 1e400").getDefaultValueJava());
+      assertEquals("java.lang.Double.NEGATIVE_INFINITY", single("float64 novf -1e400").getDefaultValueJava());
       rejected("float64 f 1,5");
       rejected("float64 f 0x10");
+      rejected("float64 f 1._0");
+      rejected("float64 f 1_.0");
+      rejected("float64 f 1e_5");
+      rejected("float64 f 1_e5");
    }
 
    @Test
@@ -176,13 +182,19 @@ public class InterfaceFieldParserTest
       assertEquals(List.of("1", "-2", "3"), single("int32[3] arr [1, -2, 3]").getDefaultValueJavaElements());
       assertEquals(List.of("1.0", "2.5"), single("float64[] farr [1, 2.5]").getDefaultValueJavaElements());
       assertEquals(List.of("\"a,b\"", "\"c\"", "\"d\""), single("string[] sarr [\"a,b\", 'c', d]").getDefaultValueJavaElements());
+      // Quoted string-array elements must preserve inner quotes and leading/trailing spaces without double-unquoting.
+      // Outside escaped quotes, backslashes are literal in .msg (so "a\\" holds two literal backslashes).
+      assertEquals(List.of("\"'hello'\"", "\"  padded  \"", "\"\\\"hi\\\"\"", "\"\\\"\"", "\"a\\\\\\\\\""),
+                   single("string[] quoted [\"'hello'\", \"  padded  \", \"\\\"hi\\\"\", \"\\\"\", \"a\\\\\"]").getDefaultValueJavaElements());
       assertTrue(single("uint8[] empty []").getDefaultValueJavaElements().isEmpty());
+      assertTrue(single("string[] blank [   ]").getDefaultValueJavaElements().isEmpty());
       assertTrue(single("int32[] samples [-200, -100, 0, 100, 200]").isDefaultValueArray());
 
       rejected("int32[3] arr [1, 2]"); // fixed size needs exactly N
       rejected("int32[<=2] arr [1, 2, 3]"); // bounded needs at most N
       rejected("int32[] arr 1, 2"); // brackets required
       rejected("string[] s [\"a]"); // unterminated quote
+      rejected("string[] s [\"a\" \"b\"]"); // missing comma between elements
       rejected("string[] s [, \"a\"]");
    }
 

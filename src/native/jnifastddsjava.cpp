@@ -2,6 +2,8 @@
 
 #include <jni.h>
 
+#include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <functional>
 #include <memory>
@@ -12,9 +14,9 @@
 
 namespace
 {
-JavaVM* g_jvm = nullptr;
+std::atomic<JavaVM*> g_jvm{nullptr};
 jclass g_nativeCallbackClass = nullptr;
-jmethodID g_callbackCallMethod = nullptr;
+std::atomic<jmethodID> g_callbackCallMethod{nullptr};
 std::mutex g_callbackMethodMutex;
 
 /** Owns the JNI global reference of one Java callback. Destroyed on whichever thread drops the last reference. */
@@ -24,11 +26,12 @@ struct JniCallback
 
    ~JniCallback()
    {
+      JavaVM* jvm = g_jvm.load(std::memory_order_acquire);
       // While the process exits the JVM may be gone; calling into it could block this thread forever.
-      if (g_jvm != nullptr && global_ref != nullptr && !fastddsjava_process_exiting())
+      if (jvm != nullptr && global_ref != nullptr && !fastddsjava_process_exiting())
       {
          JNIEnv* env = nullptr;
-         jint status = g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+         jint status = jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
          if (status == JNI_OK && env != nullptr)
          {
             env->DeleteGlobalRef(global_ref);
@@ -38,13 +41,13 @@ struct JniCallback
             // A thread that never called Java (e.g. a native thread dropping the last reference): attach just long
             // enough to release the reference, then restore its detached state.
 #if defined(__ANDROID__)
-            if (g_jvm->AttachCurrentThread(&env, nullptr) == JNI_OK && env != nullptr)
+            if (jvm->AttachCurrentThread(&env, nullptr) == JNI_OK && env != nullptr)
 #else
-            if (g_jvm->AttachCurrentThread(reinterpret_cast<void**>(&env), nullptr) == JNI_OK && env != nullptr)
+            if (jvm->AttachCurrentThread(reinterpret_cast<void**>(&env), nullptr) == JNI_OK && env != nullptr)
 #endif
             {
                env->DeleteGlobalRef(global_ref);
-               g_jvm->DetachCurrentThread();
+               jvm->DetachCurrentThread();
             }
          }
          global_ref = nullptr;
@@ -69,8 +72,9 @@ struct AttachedThreadGuard
 
    ~AttachedThreadGuard()
    {
-      if (attached && g_jvm != nullptr && !fastddsjava_process_exiting())
-         g_jvm->DetachCurrentThread();
+      JavaVM* jvm = g_jvm.load(std::memory_order_acquire);
+      if (attached && jvm != nullptr && !fastddsjava_process_exiting())
+         jvm->DetachCurrentThread();
    }
 };
 
@@ -80,10 +84,11 @@ thread_local AttachedThreadGuard t_attached_thread;
 JNIEnv* getEnv()
 {
    JNIEnv* env = nullptr;
+   JavaVM* jvm = g_jvm.load(std::memory_order_acquire);
 
-   if (g_jvm != nullptr)
+   if (jvm != nullptr)
    {
-      jint status = g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+      jint status = jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
       if (status == JNI_EDETACHED)
       {
          // Attach as daemon and leave attached for the lifetime of the Fast-DDS thread (detached when it ends, see
@@ -93,9 +98,9 @@ JNIEnv* getEnv()
          args.name = const_cast<char*>("fastdds-callback");
          args.group = nullptr;
 #if defined(__ANDROID__)
-         if (g_jvm->AttachCurrentThreadAsDaemon(&env, &args) != JNI_OK)
+         if (jvm->AttachCurrentThreadAsDaemon(&env, &args) != JNI_OK)
 #else
-         if (g_jvm->AttachCurrentThreadAsDaemon(reinterpret_cast<void**>(&env), &args) != JNI_OK)
+         if (jvm->AttachCurrentThreadAsDaemon(reinterpret_cast<void**>(&env), &args) != JNI_OK)
 #endif
          {
             env = nullptr;
@@ -118,12 +123,13 @@ JNIEnv* getEnv()
 
 void invokeCallback(jobject global_ref)
 {
-   if (global_ref != nullptr && g_callbackCallMethod != nullptr)
+   jmethodID callMethod = g_callbackCallMethod.load(std::memory_order_acquire);
+   if (global_ref != nullptr && callMethod != nullptr)
    {
       JNIEnv* env = getEnv();
       if (env != nullptr)
       {
-         env->CallVoidMethod(global_ref, g_callbackCallMethod);
+         env->CallVoidMethod(global_ref, callMethod);
          if (env->ExceptionCheck())
          {
             env->ExceptionDescribe();
@@ -183,14 +189,16 @@ bool lookupCallbackMethod(JNIEnv* env)
    }
 
    g_nativeCallbackClass = global;
-   g_callbackCallMethod = method;
+   g_callbackCallMethod.store(method, std::memory_order_release);
    return true;
 }
 
 bool ensureCallbackMethod(JNIEnv* env)
 {
+   if (g_callbackCallMethod.load(std::memory_order_acquire) != nullptr)
+      return true;
    std::lock_guard<std::mutex> lock(g_callbackMethodMutex);
-   return g_callbackCallMethod != nullptr || lookupCallbackMethod(env);
+   return g_callbackCallMethod.load(std::memory_order_relaxed) != nullptr || lookupCallbackMethod(env);
 }
 
 std::function<void()> makeJavaCallback(JNIEnv* env, jobject callback)
@@ -211,14 +219,14 @@ std::function<void()> makeJavaCallback(JNIEnv* env, jobject callback)
 
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*)
 {
-   g_jvm = vm;
+   g_jvm.store(vm, std::memory_order_release);
 
    // Resolve the callback method eagerly (with the class loader that loads this library); fall back to lazy lookup.
    JNIEnv* env = nullptr;
    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK && env != nullptr)
    {
       std::lock_guard<std::mutex> lock(g_callbackMethodMutex);
-      if (g_callbackCallMethod == nullptr)
+      if (g_callbackCallMethod.load(std::memory_order_relaxed) == nullptr)
          lookupCallbackMethod(env);
    }
 
@@ -228,15 +236,16 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*)
 extern "C" JNIEXPORT void JNICALL JNI_OnUnload(JavaVM*, void*)
 {
    std::lock_guard<std::mutex> lock(g_callbackMethodMutex);
-   if (g_jvm != nullptr && g_nativeCallbackClass != nullptr)
+   JavaVM* jvm = g_jvm.load(std::memory_order_acquire);
+   if (jvm != nullptr && g_nativeCallbackClass != nullptr)
    {
       JNIEnv* env = nullptr;
-      if (g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK && env != nullptr)
+      if (jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK && env != nullptr)
          env->DeleteGlobalRef(g_nativeCallbackClass);
    }
    g_nativeCallbackClass = nullptr;
-   g_callbackCallMethod = nullptr;
-   g_jvm = nullptr;
+   g_callbackCallMethod.store(nullptr, std::memory_order_release);
+   g_jvm.store(nullptr, std::memory_order_release);
 }
 
 #define JNIFASTDDS(name) Java_us_ihmc_fastddsjava_natives_fastddsjava_##name
@@ -408,6 +417,8 @@ extern "C" JNIEXPORT jint JNICALL JNIFASTDDS(dataReaderTakeNextCustom)(JNIEnv*, 
 extern "C" JNIEXPORT jint JNICALL JNIFASTDDS(dataReaderTakeNextToBuffer)(JNIEnv* env, jclass, jlong reader, jlong data, jlong sampleInfo,
                                                                          jobject dst, jint dstCapacity)
 {
+   if (dstCapacity < 0)
+      return -(FASTDDSJAVA_TAKE_ERROR_BASE + static_cast<jint>(eprosima::fastdds::dds::RETCODE_BAD_PARAMETER));
    uint8_t* address = nullptr;
    uint32_t capacity = 0;
    if (dst != nullptr && dstCapacity > 0)
@@ -492,25 +503,21 @@ extern "C" JNIEXPORT void JNICALL JNIFASTDDS(topicDataWrite)(JNIEnv* env, jclass
 {
    if (data == 0 || src == nullptr || length <= 0 || !inRange(offset, length, env->GetArrayLength(src)))
       return;
-   // Prefer critical access to avoid an intermediate native copy of the heap array.
-   jbyte* bytes = static_cast<jbyte*>(env->GetPrimitiveArrayCritical(src, nullptr));
-   if (bytes == nullptr)
-      return;
-   fastddsjava_topic_data_write(reinterpret_cast<fastddsjava_TopicDataWrapper*>(data), reinterpret_cast<const uint8_t*>(bytes + offset),
-                                static_cast<size_t>(length));
-   env->ReleasePrimitiveArrayCritical(src, bytes, JNI_ABORT);
+   auto* wrapper = reinterpret_cast<fastddsjava_TopicDataWrapper*>(data);
+   size_t required = static_cast<size_t>(length);
+   if (wrapper->data_vector.size() < required)
+      wrapper->data_vector.resize(required);
+   env->GetByteArrayRegion(src, offset, length, reinterpret_cast<jbyte*>(wrapper->data_vector.data()));
 }
 
 extern "C" JNIEXPORT void JNICALL JNIFASTDDS(topicDataRead)(JNIEnv* env, jclass, jlong data, jbyteArray dst, jint offset, jint length)
 {
    if (data == 0 || dst == nullptr || length <= 0 || !inRange(offset, length, env->GetArrayLength(dst)))
       return;
-   jbyte* bytes = static_cast<jbyte*>(env->GetPrimitiveArrayCritical(dst, nullptr));
-   if (bytes == nullptr)
-      return;
-   fastddsjava_topic_data_read(reinterpret_cast<fastddsjava_TopicDataWrapper*>(data), reinterpret_cast<uint8_t*>(bytes + offset),
-                               static_cast<size_t>(length));
-   env->ReleasePrimitiveArrayCritical(dst, bytes, 0);
+   auto* wrapper = reinterpret_cast<fastddsjava_TopicDataWrapper*>(data);
+   size_t n = std::min(static_cast<size_t>(length), wrapper->data_vector.size());
+   if (n > 0)
+      env->SetByteArrayRegion(dst, offset, static_cast<jsize>(n), reinterpret_cast<const jbyte*>(wrapper->data_vector.data()));
 }
 
 extern "C" JNIEXPORT void JNICALL JNIFASTDDS(topicDataWriteBuffer)(JNIEnv* env, jclass, jlong data, jobject src, jint offset, jint length)

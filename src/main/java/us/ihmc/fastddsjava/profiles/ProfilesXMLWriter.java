@@ -74,7 +74,7 @@ import java.util.regex.Pattern;
  */
 final class ProfilesXMLWriter
 {
-   private static final Pattern ENVIRONMENT_VARIABLE = Pattern.compile("\\$\\{[A-Z_][A-Z0-9_]*\\}");
+   private static final Pattern ENVIRONMENT_VARIABLE = Pattern.compile("\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}");
    /**
     * Smallest thread stack size written: glibc on aarch64 refuses stacks below 128 KiB ({@code PTHREAD_STACK_MIN}), and Fast-DDS
     * then throws from a native thread constructor, which aborts the JVM. Same value as {@code ROS2ThreadSettings.MIN_STACK_SIZE_BYTES}.
@@ -130,6 +130,14 @@ final class ProfilesXMLWriter
 
    static void writeTransportDescriptor(StringBuilder xml, TransportDescriptorType descriptor)
    {
+      if (descriptor.getInterfaces() != null)
+      {
+         throw new IllegalArgumentException("<transport_descriptor><interfaces> is not supported by the jros2 profile writer");
+      }
+      if (descriptor.getTls() != null)
+      {
+         throw new IllegalArgumentException("<transport_descriptor><tls> is not supported by the jros2 profile writer");
+      }
       open(xml, "transport_descriptor");
       writeText(xml, "transport_id", descriptor.getTransportId());
       writeText(xml, "type", descriptor.getType());
@@ -848,6 +856,14 @@ final class ProfilesXMLWriter
     */
    static String escape(String value)
    {
+      for (int i = 0; i < value.length(); ++i)
+      {
+         char c = value.charAt(i);
+         if ((c < 0x20 && c != '\t' && c != '\n' && c != '\r') || c == 0xFFFE || c == 0xFFFF)
+         {
+            throw new IllegalArgumentException("Illegal XML 1.0 character U+" + String.format("%04X", (int) c) + " in Fast-DDS XML profile value");
+         }
+      }
       if (value.contains("${") && ENVIRONMENT_VARIABLE.matcher(value).find())
       {
          throw new IllegalArgumentException("'" + value + "' cannot be written to a Fast-DDS XML profile: Fast-DDS would replace '${...}' with an environment variable");

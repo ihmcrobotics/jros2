@@ -38,7 +38,7 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
 
    public MultiArrayDimension()
    {
-      label_ = CDRBuffer.newStringBuilder(16);
+      label_ = new StringBuilder(16);
    }
 
    public MultiArrayDimension(MultiArrayDimension from)
@@ -144,23 +144,16 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
       this.stride_ = stride_;
    }
 
-   /**
-    * The text of {@link #toString()} between the field values. An array initialized with the class: a string literal that
-    * has not been used yet is created by HotSpot, on the thread that first requests a C2 compilation of a method of the
-    * class, which may be a control thread in its steady state.
-    */
-   private static final java.lang.String[] toStringLabels = {"MultiArrayDimension {", "label_=", "size_=", "stride_="};
-
    @Override
    public java.lang.String toString()
    {
       java.lang.StringBuilder builder = new java.lang.StringBuilder();
-      builder.append(toStringLabels[0]);
-      builder.append(toStringLabels[1]);
+      builder.append("MultiArrayDimension {");
+      builder.append("label_=");
       builder.append(label_.toString());
-      builder.append(toStringLabels[2]);
+      builder.append("size_=");
       builder.append(size_);
-      builder.append(toStringLabels[3]);
+      builder.append("stride_=");
       builder.append(stride_);
 
       builder.append('}');

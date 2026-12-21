@@ -15,6 +15,8 @@
  */
 package us.ihmc.jros2;
 
+import java.util.concurrent.locks.ReentrantLock;
+
 import static us.ihmc.jros2.Statistics.StatisticDataType.*;
 
 class StatisticsCalculator
@@ -27,16 +29,11 @@ class StatisticsCalculator
    private double total;
    private double latest;
 
-   /**
-    * Readers (any thread) and the recording endpoint exclude each other. Not a ReadWriteLock: a contended
-    * ReentrantReadWriteLock allocates queue nodes, and its read lock allocates a hold counter per reading thread whenever
-    * two readers overlap.
-    */
-   private final AllocationFreeLock lock;
+   private final ReentrantLock lock;
 
    StatisticsCalculator()
    {
-      lock = new AllocationFreeLock();
+      lock = new ReentrantLock();
       reset();
    }
 
@@ -155,14 +152,16 @@ class StatisticsCalculator
       lock.lock();
       try
       {
-         return HotPathText.statisticsCalculatorToString(getClass().getSimpleName(),
-                                                         average,
-                                                         min,
-                                                         max,
-                                                         Math.sqrt(m2 / sampleCount),
-                                                         (double) sampleCount,
-                                                         total,
-                                                         latest);
+         // String.format rather than String.formatted: the latter needs Android API 34.
+         return String.format("%s: {AVERAGE=%f, MINIMUM=%f, MAXIMUM=%f, STDDEV=%f, SAMPLE_COUNT=%f, TOTAL=%f, LATEST=%f}",
+                              getClass().getSimpleName(),
+                              average,
+                              min,
+                              max,
+                              Math.sqrt(m2 / sampleCount),
+                              (double) sampleCount,
+                              total,
+                              latest);
       }
       finally
       {

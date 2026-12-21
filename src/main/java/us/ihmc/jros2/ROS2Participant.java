@@ -122,17 +122,21 @@ final class ROS2Participant
 
    static ROS2Participant create(String participantName, int domainId, ROS2NodeOptions options, Class<? extends ROS2Node> nodeClass)
    {
-      // Setup work that keeps the JIT from allocating on the hot threads later (once per process)
-      JdkStringConstants.prepare();
+      // Build the profile outside CREATION_LOCK so DNS resolution (ROS_STATIC_PEERS), /dev/shm checks, and SROS2
+      // keystore I/O do not block endpoint creation on other participants.
+      String profileName = "p_" + participantIdCounter.getAndIncrement();
+      ParticipantProfiles.ParticipantConfiguration configuration = ParticipantProfiles.build(profileName,
+                                                                                             participantName,
+                                                                                             domainId,
+                                                                                             options,
+                                                                                             ParticipantProfiles.Environment.current());
 
-      // ParticipantProfiles may load transport profiles, so it runs under the creation lock as well
+      // ParticipantProfiles.registerAndAdd may load transport profiles, so it runs under the creation lock as well.
       lockCreation("node or context");
       try
       {
          ProfilesXML profilesXML = newProfilesXML();
-         // Prefix with "p_" to ensure valid XML identifier
-         String profileName = "p_" + participantIdCounter.getAndIncrement();
-         ParticipantProfiles.create(profileName, participantName, domainId, options, nodeClass, profilesXML);
+         ParticipantProfiles.registerAndAdd(profileName, participantName, nodeClass, configuration, profilesXML);
 
          long handle;
          synchronized (ProfilesXML.getLoadLock())
@@ -311,6 +315,10 @@ final class ROS2Participant
 
    private void createGraph(ROS2Graph.Compatibility compatibility)
    {
+      if (compatibility == ROS2Graph.Compatibility.OFF)
+      {
+         return;
+      }
       TopicData topicData = acquireTopic(ROS2Graph.DDS_TOPIC_NAME, ROS2Graph.TYPE_NAME);
       try
       {
@@ -707,15 +715,11 @@ final class ROS2Participant
    }
 
    /**
-    * The participants whose user callbacks are running on the current thread, innermost last. The static methods are the
-    * entry points of the callback path (see {@link ROS2Node}'s tracked callbacks); this class holds no string literal
-    * (see {@link HotPathText}), unlike {@link ROS2Participant}.
+    * The participants whose user callbacks are running on the current thread, innermost last.
     */
    static final class CallbackStack
    {
       private static final ThreadLocal<CallbackStack> STACK = ThreadLocal.withInitial(CallbackStack::new);
-      /** Not the compile-time constant itself: javac would copy it into this class as a string literal. */
-      private static final String NATIVE_THREAD_NAME = nativeCallbackThreadName();
 
       private ROS2Participant[] participants = new ROS2Participant[4];
       private int depth;
@@ -741,7 +745,7 @@ final class ROS2Participant
       /** @return true if the current thread is a native Fast-DDS thread attached to the JVM */
       static boolean isNativeCallbackThread()
       {
-         return NATIVE_THREAD_NAME.equals(Thread.currentThread().getName());
+         return NATIVE_CALLBACK_THREAD_NAME.equals(Thread.currentThread().getName());
       }
 
       void push(ROS2Participant participant)
@@ -772,11 +776,6 @@ final class ROS2Participant
          }
          return false;
       }
-   }
-
-   private static String nativeCallbackThreadName()
-   {
-      return NATIVE_CALLBACK_THREAD_NAME;
    }
 
    /* ------------------------------------------------------------------------------------------------------------

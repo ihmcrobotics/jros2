@@ -375,9 +375,11 @@ public class InterfaceField
       {
          List<String> elements = DefaultValueTools.splitArrayLiteral(type, defaultValue, isFixedSize() ? length : -1, upperBounded ? length : -1);
          List<String> javaElements = new ArrayList<>(elements.size());
+         boolean stringType = isBuiltinStringType();
          for (String element : elements)
          {
-            javaElements.add(DefaultValueTools.toJavaExpression(type, element, stringLength, isSequence()));
+            javaElements.add(stringType ? DefaultValueTools.stringElementToJavaExpression(type, element, stringLength)
+                                        : DefaultValueTools.toJavaExpression(type, element, stringLength, isSequence()));
          }
          this.defaultValueJavaElements = Collections.unmodifiableList(javaElements);
          this.defaultValueJava = null;

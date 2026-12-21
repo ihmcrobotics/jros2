@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -87,7 +88,15 @@ public final class ROS2Context implements Closeable
       participant = ROS2Participant.create("jros2_context_" + contextIdCounter.getAndIncrement(), domainId, this.options, ROS2Node.class);
 
       shutdownHook = new Thread(this::close, "ROS2ContextShutdownHook");
-      Runtime.getRuntime().addShutdownHook(shutdownHook);
+      try
+      {
+         Runtime.getRuntime().addShutdownHook(shutdownHook);
+      }
+      catch (RuntimeException | Error e)
+      {
+         participant.close();
+         throw e;
+      }
    }
 
    /**
@@ -166,9 +175,10 @@ public final class ROS2Context implements Closeable
       {
          throw conflict("shmSegmentSize", nodeOptions.getShmSegmentSize(), options.getShmSegmentSize());
       }
-      if (nodeOptions.getEnclave() != null && !nodeOptions.getEnclave().equals(options.getEnclave()))
+      String contextEnclave = options.getEnclave() == null ? ParticipantProfiles.DEFAULT_ENCLAVE : options.getEnclave();
+      if (nodeOptions.getEnclave() != null && !nodeOptions.getEnclave().equals(contextEnclave))
       {
-         throw conflict("enclave", nodeOptions.getEnclave(), options.getEnclave());
+         throw conflict("enclave", nodeOptions.getEnclave(), contextEnclave);
       }
       if (nodeOptions.getDiscoveryRange() != null && nodeOptions.getDiscoveryRange() != options.getDiscoveryRange())
       {
@@ -178,9 +188,9 @@ public final class ROS2Context implements Closeable
       {
          throw conflict("staticPeers", Arrays.toString(nodeOptions.getStaticPeers()), Arrays.toString(options.getStaticPeers()));
       }
-      if (nodeOptions.getThreadSettings() != null && !sameThreadSettings(nodeOptions.getThreadSettings(), options.getThreadSettings()))
+      if (nodeOptions.getThreadSettings() != null && !Objects.equals(nodeOptions.getThreadSettings(), options.getThreadSettings()))
       {
-         throw conflict("threadSettings", "(node value)", "(context value)");
+         throw conflict("threadSettings", nodeOptions.getThreadSettings(), options.getThreadSettings());
       }
    }
 
@@ -231,41 +241,6 @@ public final class ROS2Context implements Closeable
          ids.add(transport == null ? "null" : transport.getTransportId());
       }
       return ids.toString();
-   }
-
-   private static boolean sameThreadSettings(ROS2ThreadSettings a, ROS2ThreadSettings b)
-   {
-      if (a == b)
-      {
-         return true;
-      }
-      if (a == null || b == null)
-      {
-         return false;
-      }
-      if (declaresMethod("equals", Object.class))
-      {
-         return a.equals(b);
-      }
-      if (a.getSchedulingPolicy() != b.getSchedulingPolicy() || a.getPriority() != b.getPriority() || a.getAffinityMask() != b.getAffinityMask()
-          || a.getStackSizeBytes() != b.getStackSizeBytes())
-      {
-         return false;
-      }
-      // Settings that are not part of the getters above (e.g. per thread kind) show up in the description
-      return !declaresMethod("toString") || a.toString().equals(b.toString());
-   }
-
-   private static boolean declaresMethod(String name, Class<?>... parameterTypes)
-   {
-      try
-      {
-         return ROS2ThreadSettings.class.getMethod(name, parameterTypes).getDeclaringClass() == ROS2ThreadSettings.class;
-      }
-      catch (NoSuchMethodException e)
-      {
-         return false;
-      }
    }
 
    /**

@@ -94,11 +94,10 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
 
    /*
     * Fast-DDS pointers and buffers of the polling path (read()/readLatest() outside of a callback), guarded by pollLock
-    * (allocation-free when several threads poll at once, unlike a contended monitor)
     */
    private final TopicData topicData;
    private final boolean useTakeToBufferAbi;
-   private final AllocationFreeLock pollLock;
+   private final ReentrantLock pollLock;
    protected final long fastddsUserSampleData;
    protected final SampleInfo userSampleInfo;
    protected final CDRBuffer readBuffer;
@@ -127,7 +126,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
    private volatile boolean statisticsEnabled;
    private final int statisticsCalculatorCount;
    private final StatisticsCalculator[] statisticsCalculators;
-   private final AllocationFreeLock statisticsLock;
+   private final ReentrantLock statisticsLock;
    private long lastReceiveTime;
 
    /*
@@ -202,11 +201,11 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
 
       if (topicData == null || topicData.fastddsTopic == 0)
       {
-         throw new IllegalStateException(HotPathText.subscriptionTopicMissing(topic.getName()));
+         throw new IllegalStateException("Cannot create a subscription for topic '" + topic.getName() + "': the Fast-DDS topic does not exist");
       }
 
       useTakeToBufferAbi = EndpointSupport.useNativeAbiV2();
-      pollLock = new AllocationFreeLock();
+      pollLock = new ReentrantLock();
       dispatchLock = new ReentrantLock();
       dispatchPending = false;
       drainScheduled = new AtomicBoolean(false);
@@ -231,7 +230,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
       statisticsEnabled = false;
       statisticsCalculatorCount = MessageMetadataType.values.length;
       statisticsCalculators = new StatisticsCalculator[statisticsCalculatorCount];
-      statisticsLock = new AllocationFreeLock();
+      statisticsLock = new ReentrantLock();
       for (int i = 0; i < statisticsCalculatorCount; ++i)
       {
          statisticsCalculators[i] = new StatisticsCalculator();
@@ -270,7 +269,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
          listener = fastddsjava.createDataReaderListener();
          if (listener == 0)
          {
-            throw new IllegalStateException(HotPathText.dataReaderListenerCreationFailed(topic.getName()));
+            throw new IllegalStateException("Failed to create a Fast-DDS DataReaderListener for topic '" + topic.getName() + "'");
          }
          fastddsjava.dataReaderListenerSetOnDataAvailable(listener, dataAvailableTrampoline);
          fastddsjava.dataReaderListenerSetOnSubscriptionMatched(listener, subscriptionMatchedTrampoline);
@@ -278,13 +277,14 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
          subscriber = fastddsjava.createSubscriber(fastddsParticipant, subscriberProfileName);
          if (subscriber == 0)
          {
-            throw new IllegalStateException(HotPathText.subscriberCreationFailed(topic.getName(), subscriberProfileName));
+            throw new IllegalStateException("Fast-DDS failed to create a Subscriber for topic '" + topic.getName() + "' with profile '" + subscriberProfileName + "'");
          }
 
          reader = fastddsjava.createDataReader(subscriber, topicData.fastddsTopic, 0, subscriberProfileName);
          if (reader == 0)
          {
-            throw new IllegalStateException(HotPathText.dataReaderCreationFailed(topic.getName(), topic.getType().getName(), subscriberProfileName));
+            throw new IllegalStateException("Fast-DDS failed to create a DataReader for topic '" + topic.getName() + "' (type " + topic.getType().getName()
+                                            + ") with profile '" + subscriberProfileName + "'. Check the QoS settings.");
          }
       }
       catch (RuntimeException | Error e)
@@ -296,7 +296,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
             int ret = fastddsjava.deleteSubscriber(fastddsParticipant, subscriber);
             if (ret != RETCODE_OK)
             {
-               jros2.getLogger().warning(HotPathText.partialSubscriberDeletionFailed(ret));
+               jros2.getLogger().warning("Failed to delete a partially created Fast-DDS Subscriber (retcode " + ret + ")");
             }
          }
          if (listener != 0)
@@ -333,13 +333,27 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
       fastddsSubscriber = subscriber;
       fastddsDataReader = reader;
       fastddsjava.getReaderGuid(fastddsDataReader, guidBytes);
+   }
+
+   /**
+    * Attaches the native listener and delivers any matches or samples (e.g. TRANSIENT_LOCAL history) that already
+    * arrived before the listener was attached. Called by {@link ROS2Node#createSubscription} after releasing the
+    * process-wide creation locks and registering this subscription on the node, so user callbacks never run under
+    * creation locks and can safely destroy this subscription or create endpoints on other participants.
+    */
+   void startListening()
+   {
+      if (closed)
+      {
+         return;
+      }
 
       // Publish all fields to the callback threads before the listener can run.
       listenerReady = true;
       int setListenerRet = fastddsjava.dataReaderSetListener(fastddsDataReader, fastddsDataReaderListener);
       if (setListenerRet != RETCODE_OK)
       {
-         jros2.getLogger().warning(HotPathText.subscriptionListenerAttachFailed(topic.getName(), setListenerRet));
+         jros2.getLogger().warning("Failed to attach the listener of the subscription on topic '" + topic.getName() + "' (retcode " + setListenerRet + ")");
       }
 
       // Fast-DDS does not notify matches or samples (e.g. TRANSIENT_LOCAL history) that arrived before the listener was set.
@@ -365,7 +379,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
       long data = fastddsjava.createData(topicData.fastddsTopicDataWrapperType);
       if (data == 0)
       {
-         throw new IllegalStateException(HotPathText.sampleBufferAllocationFailed(topic.getName()));
+         throw new IllegalStateException("Failed to allocate a native sample buffer for topic '" + topic.getName() + "'");
       }
       return data;
    }
@@ -431,7 +445,8 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
             drainScheduled.set(false);
             EndpointSupport.logRateLimited(executorErrorLog,
                                            Level.SEVERE,
-                                           HotPathText.callbackExecutorRejected(topic.getName()),
+                                           "The callback executor of the subscription on topic '" + topic.getName()
+                                           + "' rejected a task; samples stay queued until the next notification",
                                            e);
          }
       }
@@ -668,7 +683,8 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
          malformedSampleCount.incrementAndGet();
          EndpointSupport.logRateLimited(malformedSampleLog,
                                         Level.WARNING,
-                                        HotPathText.malformedSample(topic.getType().getSimpleName(), sizeBytes, topic.getName()),
+                                        "Dropped a malformed " + topic.getType().getSimpleName() + " sample (" + sizeBytes + " bytes) on topic '"
+                                        + topic.getName() + "'",
                                         e);
          return false;
       }
@@ -687,7 +703,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
    {
       if (sampleInfo != null && sampleInfo.isClosed())
       {
-         throw new IllegalArgumentException(HotPathText.sampleInfoClosed());
+         throw new IllegalArgumentException("SampleInfo has been closed");
       }
    }
 
@@ -780,6 +796,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
       {
          boolean hasMatchChange = false;
          boolean matched = false;
+         boolean hasMatchedPublishers = false;
          Guid publicationGuid = null;
 
          synchronized (matchLock)
@@ -791,6 +808,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
             try
             {
                int currentCount = fastddsjava.dataReaderGetSubscriptionMatchedStatus(fastddsDataReader, subscriptionMatchedGuidBytes);
+               hasMatchedPublishers = currentCount > 0;
                if (currentCount != previousMatchedPublicationCount)
                {
                   hasMatchChange = true;
@@ -806,10 +824,13 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
             }
          }
 
-         synchronized (discoveryLock)
+         if (hasMatchedPublishers)
          {
-            publisherDiscovered = true;
-            discoveryLock.notifyAll();
+            synchronized (discoveryLock)
+            {
+               publisherDiscovered = true;
+               discoveryLock.notifyAll();
+            }
          }
 
          Runnable matchedCallback = subscriptionMatchedCallback;
@@ -1104,7 +1125,6 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
       }
       else
       {
-         awaitRunningCallback();
          releaseNatives(fastddsParticipant);
       }
    }
@@ -1115,7 +1135,8 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
     * <p>
     * Inline callbacks are also fenced by Fast-DDS (deleting the DataReader waits for its listener), but a callback running
     * on a callback executor is not, so without this a callback could still run after {@code destroySubscription()}
-    * returned. Never called on a dispatching thread: those are inside a {@link CallbackContext} and defer the teardown.
+    * returned or touch freed callback sample buffers during deferred teardown. Never called on a dispatching thread:
+    * those are inside a {@link CallbackContext} and defer the teardown.
     */
    private void awaitRunningCallback()
    {
@@ -1142,7 +1163,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
                interrupted = true;
                continue;
             }
-            jros2.getLogger().warning(HotPathText.stillWaitingForCallback(topic.getName()));
+            jros2.getLogger().warning("Still waiting for a callback of the subscription on topic '" + topic.getName() + "' to return before closing it");
          }
       }
       finally
@@ -1164,6 +1185,9 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
          }
          nativesReleased = true;
 
+         // Wait for any callback running on a callback executor (even when teardown was deferred from another callback).
+         awaitRunningCallback();
+
          // Wait for native calls (takes, status queries) that entered before the gate closed.
          gate.awaitIdle();
 
@@ -1176,7 +1200,8 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
          }
          else
          {
-            jros2.getLogger().log(Level.SEVERE, HotPathText.dataReaderDeletionFailed(topic.getName(), ret));
+            jros2.getLogger().log(Level.SEVERE,
+                                  "Fast-DDS failed to delete the DataReader of topic '" + topic.getName() + "' (retcode " + ret + "); keeping its listener alive");
          }
 
          // Nothing in Java touches these any more: every use goes through the closed gate.
@@ -1191,7 +1216,7 @@ public class ROS2Subscription<T extends ROS2Message<T>> implements ROS2MessageRe
          ret = fastddsjava.deleteSubscriber(fastddsParticipant, fastddsSubscriber);
          if (ret != RETCODE_OK)
          {
-            jros2.getLogger().log(Level.WARNING, HotPathText.subscriberDeletionFailed(topic.getName(), ret));
+            jros2.getLogger().log(Level.WARNING, "Fast-DDS failed to delete the Subscriber of topic '" + topic.getName() + "' (retcode " + ret + ")");
          }
       }
    }
