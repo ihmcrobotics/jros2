@@ -69,16 +69,17 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  * <b>Callbacks.</b> Subscription callbacks run on Fast-DDS threads unless {@link ROS2NodeOptions#callbackExecutor} is
  * set. From such a callback you may publish, destroy publishers and subscriptions and close nodes and contexts (the
  * native teardown is deferred to a jros2 thread), and create publishers and subscriptions on <i>other</i> participants.
- * Creating a publisher or subscription on the participant whose callback is running deadlocks inside Fast-DDS (measured
- * with Fast-DDS 3.6.2 for data callbacks delivered by the network transports and for matched callbacks, with and without
- * intraprocess delivery), so it throws an {@link IllegalStateException}. Creating publishers, subscriptions and nodes
+ * Creating a publisher or subscription on a participant involved in the running callback — the subscribing participant,
+ * or with intraprocess delivery the publishing participant whose {@code publish()} invoked the callback synchronously —
+ * deadlocks inside Fast-DDS (measured with Fast-DDS 3.6.2 for data callbacks, matched callbacks, and intraprocess writes),
+ * so it throws an {@link IllegalStateException}. Creating publishers, subscriptions and nodes
  * on other participants from such a callback works, but jros2 serializes all DDS entity creation in the process, and a
  * creation running on another thread at the same time can itself be waiting inside Fast-DDS for the callback to return
  * (a creation on the callback's participant always is, and with intraprocess delivery so is the creation of an
  * endpoint that matches the callback's subscription). The creation from the callback then fails with an
  * {@link IllegalStateException} after a short wait instead of deadlocking. Data callbacks dispatched to a callback
- * executor do not block a Fast-DDS thread and may create endpoints of their own participant without these limits; the
- * executor must run tasks on its own threads for that.
+ * executor do not block a Fast-DDS thread and may create endpoints of their own or the publishing participant without
+ * these limits; the executor must run tasks on its own threads for that.
  */
 public class ROS2Node implements Closeable
 {
@@ -370,8 +371,9 @@ public class ROS2Node implements Closeable
    {
       if (participant.isInFastddsCallbackOfThisParticipant())
       {
-         throw new IllegalStateException("Cannot create a " + what + " on node '" + fullyQualifiedName + "' from inside a callback of a subscription of the same "
-                                         + "DDS participant: Fast-DDS deadlocks in that case. Set ROS2NodeOptions.callbackExecutor(...) on the subscribing node "
+         throw new IllegalStateException("Cannot create a " + what + " on node '" + fullyQualifiedName + "' from inside a Fast-DDS callback that involves this "
+                                         + "node's DDS participant (either the subscribing participant or, with intraprocess delivery, the publishing participant): "
+                                         + "Fast-DDS deadlocks in that case. Set ROS2NodeOptions.callbackExecutor(...) on the subscribing node "
                                          + "so callbacks run on an executor thread, or create the " + what + " from another thread.");
       }
    }
@@ -589,7 +591,7 @@ public class ROS2Node implements Closeable
                                                                       TopicData topicData,
                                                                       int asyncQueueCapacity)
    {
-      return new ROS2Publisher<>(fastddsParticipant, publisherProfileName, topic, topicData);
+      return new ROS2Publisher<>(participant, fastddsParticipant, publisherProfileName, topic, topicData);
    }
 
    public <T extends ROS2Message<T>> ROS2Publisher<T> createPublisher(ROS2Topic<T> topic)

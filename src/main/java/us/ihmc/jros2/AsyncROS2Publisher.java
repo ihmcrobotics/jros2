@@ -65,7 +65,7 @@ public class AsyncROS2Publisher<T extends ROS2Message<T>> extends ROS2Publisher<
                                 TopicData topicData,
                                 int queueCapacity)
    {
-      super(fastddsParticipant, checkCapacity(queueCapacity, publisherProfileName), topic, topicData);
+      super(node.getParticipant(), fastddsParticipant, checkCapacity(queueCapacity, publisherProfileName), topic, topicData);
 
       this.node = node;
       this.queueCapacity = queueCapacity;

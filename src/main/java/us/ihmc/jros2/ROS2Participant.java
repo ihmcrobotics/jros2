@@ -681,8 +681,10 @@ final class ROS2Participant
    }
 
    /**
-    * Marks the current thread as running a user callback of this participant until {@link #exitUserCallback()}.
-    * Allocation-free after the first call on a thread.
+    * Marks the current thread as inside a Fast-DDS call or user callback of this participant until
+    * {@link #exitUserCallback()}. With intraprocess delivery, {@link ROS2Publisher} also enters this around its native
+    * write so that any inline subscription callback running inside the write knows the publishing participant's locks are
+    * held on this thread. Allocation-free after the first call on a thread.
     */
    void enterUserCallback()
    {
@@ -697,8 +699,9 @@ final class ROS2Participant
 
    /**
     * @return true if the current thread is inside a Fast-DDS callback ({@link CallbackContext#isInCallback()}) that
-    *       belongs to an endpoint of this participant. Creating or deleting endpoints of this participant there deadlocks
-    *       inside Fast-DDS.
+    *       involves an endpoint of this participant (either as the subscribing participant or, with intraprocess delivery,
+    *       as the publishing participant). Creating or deleting endpoints of this participant there deadlocks inside
+    *       Fast-DDS.
     */
    boolean isInFastddsCallbackOfThisParticipant()
    {

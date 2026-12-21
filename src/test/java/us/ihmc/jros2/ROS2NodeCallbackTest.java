@@ -35,10 +35,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Measured with Fast-DDS 3.6.2 (each case in its own JVM with an 8 s watchdog, without the jros2 guard): creating a
  * publisher or subscription on the participant whose callback is running deadlocks in {@code create_datawriter} /
  * {@code create_datareader} for data callbacks with intraprocess delivery OFF and for matched callbacks with
- * intraprocess delivery OFF and FULL; with FULL it returned for data callbacks, but a callback cannot tell whether its
- * sample came through intraprocess delivery or a network transport, so jros2 rejects every such call. Creating it on
- * another participant worked in every case. Deleting endpoints of the same participant from a callback deadlocks as
- * well, so closing is deferred.
+ * intraprocess delivery OFF and FULL; with intraprocess delivery ON, creating an endpoint on the publishing participant
+ * from an inline data callback also deadlocks with EDP because Fast-DDS holds the writer's lock during delivery. A
+ * callback cannot tell whether its sample came through intraprocess delivery or a network transport, so jros2 rejects
+ * endpoint creation on any participant involved in the running callback. Creating on an unrelated participant works in
+ * every case. Deleting endpoints of the same participant from a callback deadlocks as well, so closing is deferred.
  */
 public class ROS2NodeCallbackTest
 {
@@ -246,11 +247,14 @@ public class ROS2NodeCallbackTest
       ROS2Node otherNode = new ROS2Node("other_cb_target");
       try
       {
-         ROS2Topic<example_interfaces.Bool> topic = new ROS2Topic<>("/create_elsewhere", example_interfaces.Bool.class, QOS);
-         AtomicReference<Object> created = new AtomicReference<>();
+         ROS2Topic<example_interfaces.Bool> topic = new ROS2Topic<>(PubSubTestTools.uniqueTopicName("create_elsewhere"), example_interfaces.Bool.class, QOS);
+         ROS2Topic<example_interfaces.Bool> createdTopic = new ROS2Topic<>(PubSubTestTools.uniqueTopicName("created_elsewhere"), example_interfaces.Bool.class);
+         AtomicReference<Object> createdOnOther = new AtomicReference<>();
+         AtomicReference<Object> createdOnPublisher = new AtomicReference<>();
+         AtomicReference<Throwable> publisherCreateError = new AtomicReference<>();
          AtomicReference<Throwable> error = new AtomicReference<>();
          CountDownLatch done = new CountDownLatch(1);
-         subscriberNode.createSubscription(topic, reader ->
+         ROS2Subscription<example_interfaces.Bool> subscription = subscriberNode.createSubscription(topic, reader ->
          {
             reader.read();
             if (done.getCount() > 0)
@@ -259,29 +263,53 @@ public class ROS2NodeCallbackTest
                {
                   try
                   {
-                     ROS2Publisher<example_interfaces.Bool> fromCallback = otherNode.createPublisher(new ROS2Topic<>("/created_elsewhere",
-                                                                                                                     example_interfaces.Bool.class));
+                     ROS2Publisher<example_interfaces.Bool> fromCallback = otherNode.createPublisher(createdTopic);
                      fromCallback.publish(new example_interfaces.Bool());
-                     created.set(fromCallback);
-                     // The publishing participant works as well
-                     created.set(publisherNode.createSubscription(new ROS2Topic<>("/created_elsewhere", example_interfaces.Bool.class)));
+                     createdOnOther.set(fromCallback);
                   }
                   catch (Throwable e)
                   {
                      error.set(e);
+                  }
+                  try
+                  {
+                     // With intraprocess delivery, this callback runs synchronously inside publisherNode's write(), so
+                     // creating on publisherNode must be rejected; without intraprocess delivery it runs on a network
+                     // thread and publisherNode is an unrelated participant.
+                     createdOnPublisher.set(publisherNode.createSubscription(createdTopic));
+                  }
+                  catch (Throwable e)
+                  {
+                     publisherCreateError.set(e);
                   }
                });
                done.countDown();
             }
          });
          ROS2Publisher<example_interfaces.Bool> publisher = publisherNode.createPublisher(topic);
+         PubSubTestTools.awaitMatched(publisher, subscription);
          publishUntil(publisher, done);
 
          assertEquals(0, done.getCount());
          assertNull(error.get(), () -> "unexpected " + error.get());
-         assertNotNull(created.get());
+         assertNotNull(createdOnOther.get());
          assertEquals(1, otherNode.getPublishers().size());
-         assertEquals(1, publisherNode.getSubscriptions().size());
+         if (jros2.get().intraprocessDelivery())
+         {
+            assertNull(createdOnPublisher.get());
+            assertInstanceOf(IllegalStateException.class, publisherCreateError.get());
+            assertTrue(publisherCreateError.get().getMessage().contains("ROS2NodeOptions.callbackExecutor"),
+                       publisherCreateError.get().getMessage());
+            assertTrue(publisherNode.getSubscriptions().isEmpty());
+            // Outside of the callback, creating on the publishing node works
+            assertNotNull(publisherNode.createSubscription(createdTopic));
+         }
+         else
+         {
+            assertNull(publisherCreateError.get(), () -> "unexpected " + publisherCreateError.get());
+            assertNotNull(createdOnPublisher.get());
+            assertEquals(1, publisherNode.getSubscriptions().size());
+         }
       }
       finally
       {
@@ -359,6 +387,7 @@ public class ROS2NodeCallbackTest
       {
          ROS2Topic<example_interfaces.Bool> topic = new ROS2Topic<>("/create_in_executor_callback", example_interfaces.Bool.class, QOS);
          AtomicReference<Object> created = new AtomicReference<>();
+         AtomicReference<Object> createdOnPublisher = new AtomicReference<>();
          AtomicBoolean onExecutor = new AtomicBoolean();
          CountDownLatch done = new CountDownLatch(1);
          subscriberNode.createSubscription(topic, reader ->
@@ -373,9 +402,11 @@ public class ROS2NodeCallbackTest
                   {
                      try
                      {
-                        // The Fast-DDS thread is not blocked by this callback, so the subscriber's own participant may
-                        // create endpoints here
+                        // Neither Fast-DDS nor the publishing thread is blocked by this callback, so both participants
+                        // may create endpoints here
                         created.set(subscriberNode.createPublisher(new ROS2Topic<>("/created_in_executor_callback", example_interfaces.Bool.class)));
+                        createdOnPublisher.set(publisherNode.createSubscription(new ROS2Topic<>("/created_in_executor_callback_pub",
+                                                                                                example_interfaces.Bool.class)));
                      }
                      catch (Throwable e)
                      {
@@ -392,7 +423,9 @@ public class ROS2NodeCallbackTest
          assertTrue(onExecutor.get(), "ROS2Subscription must dispatch callbacks to ROS2NodeOptions.callbackExecutor");
 
          assertInstanceOf(ROS2Publisher.class, created.get(), () -> "unexpected " + created.get());
+         assertInstanceOf(ROS2Subscription.class, createdOnPublisher.get(), () -> "unexpected " + createdOnPublisher.get());
          assertEquals(1, subscriberNode.getPublishers().size());
+         assertEquals(1, publisherNode.getSubscriptions().size());
       }
       finally
       {

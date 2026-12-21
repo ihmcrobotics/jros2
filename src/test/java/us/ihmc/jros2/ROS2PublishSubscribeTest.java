@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
@@ -503,76 +504,103 @@ public class ROS2PublishSubscribeTest
    {
       Instant start = Instant.now();
 
-      ROS2Topic<example_interfaces.Bool> topic = new ROS2Topic<>("/ihmc/test_topic", example_interfaces.Bool.class);
+      ROS2Topic<example_interfaces.Bool> topic = new ROS2Topic<>(PubSubTestTools.uniqueTopicName("crazy_mt"), example_interfaces.Bool.class);
       ROS2Node publisherNode = new ROS2Node("publisher_node");
       ROS2Node subscriberNode = new ROS2Node("subscriber_node");
-
-      ROS2Publisher<example_interfaces.Bool> publisher = publisherNode.createPublisher(topic);
-
-      Thread destroyThread = new Thread(() ->
-      {
-         int threadCount = 100;
-         List<Thread> threads = new ArrayList<>();
-         for (int i = 0; i < threadCount; ++i)
-         {
-            Thread thread = new Thread(() ->
-            {
-               LockSupport.parkNanos(RANDOM.nextLong((long) 1E8)); // park up to 0.1 seconds
-
-               ROS2Subscription<example_interfaces.Bool> subscription = subscriberNode.createSubscription(topic, subscriber ->
-               {
-                  example_interfaces.Bool data = new example_interfaces.Bool();
-                  subscriber.read(data);
-               }, ROS2QoSProfile.DEFAULT);
-
-               LockSupport.parkNanos(RANDOM.nextLong((long) 1E8)); // park up to 0.1 seconds
-
-               subscriberNode.destroySubscription(subscription);
-               subscriberNode.destroySubscription(subscription); // Call destroy multiple times for better test coverage
-            }, "thread_" + i);
-            thread.start();
-            threads.add(thread);
-         }
-
-         for (int i = 0; i < threadCount; ++i)
-         {
-            try
-            {
-               threads.get(i).join();
-            }
-            catch (InterruptedException e)
-            {
-               throw new RuntimeException(e);
-            }
-         }
-      }, "destroyThread");
-      destroyThread.start();
-
-      example_interfaces.Bool messageToPublish = new example_interfaces.Bool();
-      messageToPublish.setData(true);
-      Thread publishThread = new Thread(() ->
-      {
-         while (destroyThread.isAlive())
-         {
-            LockSupport.parkNanos(RANDOM.nextLong((long) 1E8)); // park up to 0.1 seconds
-
-            publisher.publish(messageToPublish);
-         }
-      }, "publishThread");
-      publishThread.start();
-
+      AtomicBoolean keepPublishing = new AtomicBoolean(true);
+      Thread destroyThread = null;
+      Thread publishThread = null;
       try
       {
-         destroyThread.join();
-         publishThread.join();
-      }
-      catch (InterruptedException interruptedException)
-      {
-         throw new RuntimeException(interruptedException);
-      }
+         ROS2Publisher<example_interfaces.Bool> publisher = publisherNode.createPublisher(topic);
 
-      publisherNode.close();
-      subscriberNode.close();
+         destroyThread = new Thread(() ->
+         {
+            int threadCount = 100;
+            List<Thread> threads = new ArrayList<>(threadCount);
+            for (int i = 0; i < threadCount; ++i)
+            {
+               Thread thread = new Thread(() ->
+               {
+                  LockSupport.parkNanos(RANDOM.nextLong((long) 1E8)); // park up to 0.1 seconds
+
+                  ROS2Subscription<example_interfaces.Bool> subscription = subscriberNode.createSubscription(topic, subscriber ->
+                  {
+                     example_interfaces.Bool data = new example_interfaces.Bool();
+                     subscriber.read(data);
+                  }, ROS2QoSProfile.DEFAULT);
+
+                  LockSupport.parkNanos(RANDOM.nextLong((long) 1E8)); // park up to 0.1 seconds
+
+                  subscriberNode.destroySubscription(subscription);
+                  subscriberNode.destroySubscription(subscription); // Call destroy multiple times for better test coverage
+               }, "thread_" + i);
+               thread.start();
+               threads.add(thread);
+            }
+
+            for (int i = 0; i < threadCount; ++i)
+            {
+               try
+               {
+                  threads.get(i).join();
+               }
+               catch (InterruptedException e)
+               {
+                  for (Thread thread : threads)
+                  {
+                     thread.interrupt();
+                  }
+                  Thread.currentThread().interrupt();
+                  return;
+               }
+            }
+         }, "destroyThread");
+         destroyThread.start();
+
+         example_interfaces.Bool messageToPublish = new example_interfaces.Bool();
+         messageToPublish.setData(true);
+         publishThread = new Thread(() ->
+         {
+            while (keepPublishing.get() && !Thread.currentThread().isInterrupted())
+            {
+               LockSupport.parkNanos(RANDOM.nextLong((long) 1E8)); // park up to 0.1 seconds
+
+               if (keepPublishing.get())
+               {
+                  publisher.publish(messageToPublish);
+               }
+            }
+         }, "publishThread");
+         publishThread.start();
+
+         try
+         {
+            destroyThread.join();
+            keepPublishing.set(false);
+            publishThread.interrupt();
+            publishThread.join();
+         }
+         catch (InterruptedException interruptedException)
+         {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(interruptedException);
+         }
+      }
+      finally
+      {
+         keepPublishing.set(false);
+         if (publishThread != null)
+         {
+            publishThread.interrupt();
+         }
+         if (destroyThread != null)
+         {
+            destroyThread.interrupt();
+         }
+         publisherNode.close();
+         subscriberNode.close();
+      }
 
       long durationMillis = start.until(Instant.now(), ChronoUnit.MILLIS);
       jros2.getLogger().fine("Test Duration: " + (durationMillis / 1000) + "s" + (durationMillis % 1000) + "ms");

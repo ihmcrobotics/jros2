@@ -40,10 +40,12 @@ import static us.ihmc.jros2.MessageStatisticsProvider.MessageMetadataType.*;
  * {@code publish()}; publishing again (also on this publisher) or closing endpoints from such a callback is safe.
  * <p>
  * With intraprocess delivery, Fast-DDS holds the writer's lock while it delivers to the subscription callbacks of the
- * same process. Two threads that publish on publishers A and B at the same time, whose callbacks publish on B and A
- * respectively, therefore deadlock inside Fast-DDS (the same applies to any lock the callbacks share). Use a callback
- * executor (see {@link ROS2NodeOptions#callbackExecutor(java.util.concurrent.Executor)}) or an {@link AsyncROS2Node} for
- * such request/response cycles.
+ * same process. Creating a publisher or subscription on this publisher's participant from such an inline callback
+ * deadlocks inside Fast-DDS and therefore throws an {@link IllegalStateException}, and two threads that publish on
+ * publishers A and B at the same time, whose callbacks publish on B and A respectively, deadlock inside Fast-DDS (the
+ * same applies to any lock the callbacks share). Use a callback executor (see
+ * {@link ROS2NodeOptions#callbackExecutor(java.util.concurrent.Executor)}) or an {@link AsyncROS2Node} for such
+ * request/response cycles or to create endpoints from callbacks.
  */
 public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatisticsProvider
 {
@@ -87,6 +89,8 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
    /*
     * Fast-DDS pointers
     */
+   private final ROS2Participant participant;
+   private final boolean trackIntraprocessParticipant;
    private final TopicData topicData;
    private final boolean useWriteBufferAbi;
    /** Native topic data wrapper used by the ABI v1 write path; 0 with ABI v2. */
@@ -136,6 +140,20 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
     */
    ROS2Publisher(long fastddsParticipant, String publisherProfileName, ROS2Topic<T> topic, TopicData topicData)
    {
+      this(null, fastddsParticipant, publisherProfileName, topic, topicData);
+   }
+
+   /**
+    * Use {@link ROS2Node#createPublisher(ROS2Topic, ROS2QoSProfile)}
+    *
+    * @param participant owning participant used to guard against intraprocess callback deadlocks, or null in tests
+    * @throws IllegalStateException if Fast-DDS refuses to create the publisher or data writer (for example an invalid QoS
+    *                               profile, or a topic name already used with a different type); nothing is leaked
+    */
+   ROS2Publisher(ROS2Participant participant, long fastddsParticipant, String publisherProfileName, ROS2Topic<T> topic, TopicData topicData)
+   {
+      this.participant = participant;
+      trackIntraprocessParticipant = participant != null && jros2.get().intraprocessDelivery();
       this.topic = topic;
       this.topicData = topicData;
 
@@ -383,6 +401,27 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
     * Writes {@code length} bytes of {@code buffer} (CDR header included). The caller holds {@link #writeLock} and the gate.
     */
    private int writeNative(ByteBuffer buffer, int length)
+   {
+      if (trackIntraprocessParticipant)
+      {
+         // With intraprocess delivery, Fast-DDS invokes local subscription callbacks synchronously on this thread while
+         // holding this writer's lock. Record the publishing participant on the callback stack (allocation-free after
+         // warm-up; CallbackContext is still only entered by callbacks themselves) so that creating an endpoint on this
+         // participant from such a callback throws instead of deadlocking inside Fast-DDS.
+         participant.enterUserCallback();
+         try
+         {
+            return writeNativeUnchecked(buffer, length);
+         }
+         finally
+         {
+            participant.exitUserCallback();
+         }
+      }
+      return writeNativeUnchecked(buffer, length);
+   }
+
+   private int writeNativeUnchecked(ByteBuffer buffer, int length)
    {
       if (useWriteBufferAbi)
       {

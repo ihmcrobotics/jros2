@@ -226,9 +226,10 @@ so subscribe to them with `SENSOR_DATA` or `BEST_EFFORT`.
 - Data callbacks run on the Fast-DDS receive thread by default. With `ROS2NodeOptions.callbackExecutor(executor)` they
   run on your `Executor` instead, one at a time per subscription. Matched callbacks are not run on the executor.
 - From a callback you may publish, destroy publishers and subscriptions, and close nodes and contexts. Closing from a
-  callback finishes after the callback returns. Creating publishers or subscriptions on the participant whose callback is
-  running throws an `IllegalStateException`, because Fast-DDS would deadlock. Use a callback executor if a data callback
-  must create endpoints. Details are in [Migration from 1.5.x](#migration-from-15x).
+  callback finishes after the callback returns. Creating publishers or subscriptions on the subscribing participant (or,
+  with intraprocess delivery, the publishing participant) from an inline callback throws an `IllegalStateException`,
+  because Fast-DDS would deadlock. Use a callback executor if a data callback must create endpoints. Details are in
+  [Migration from 1.5.x](#migration-from-15x).
 - `ROS2ThreadSettings` sets the scheduling policy, priority, CPU affinity and stack size of the native Fast-DDS threads of
   a participant, for all threads or per kind of thread:
   ```java
@@ -578,8 +579,9 @@ messages without fields, and copy nested message sequences by reference in `set(
   graph. Relative topic names are resolved against the node namespace (1.5.x only warned and used them as they were).
 - **Creating endpoints from callbacks.** Creating a publisher or subscription from inside a subscription callback (data or
   matched callback) that runs on a Fast-DDS thread:
-  - on the participant of that subscription (the same node, or any node of the same `ROS2Context`) throws an
-    `IllegalStateException` right away, because Fast-DDS deadlocks in that case;
+  - on the participant of that subscription (the same node, or any node of the same `ROS2Context`) — or, with
+    intraprocess delivery enabled, on the publishing participant whose `publish()` invoked the callback synchronously —
+    throws an `IllegalStateException` right away, because Fast-DDS deadlocks in that case;
   - on another participant is allowed. jros2 creates DDS entities one at a time per process, though. If another thread
     holds that creation lock while it creates an endpoint on the callback's participant for 500 ms, or the lock stays busy
     for 5 s, the call from the callback throws an `IllegalStateException` instead of deadlocking.
