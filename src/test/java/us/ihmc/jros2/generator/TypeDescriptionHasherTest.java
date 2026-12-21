@@ -296,6 +296,6 @@ public class TypeDescriptionHasherTest
       {
          assertEquals(entry.getValue(), hasher.hash(entry.getKey()), entry.getKey());
       }
-      assertEquals(190, jazzy.size());
+      assertEquals(194, jazzy.size());
    }
 }
