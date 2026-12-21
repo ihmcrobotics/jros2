@@ -143,6 +143,15 @@ public class ROS2Node implements Closeable
     * A list of {@link ROS2Subscription}\s managed by this node. Guarded by its own monitor.
     */
    private final List<ROS2Subscription<?>> subscriptions;
+   private final List<ROS2Service<?, ?>> services;
+   private final List<ROS2Client<?, ?>> clients;
+   private final List<ROS2ActionServer<?, ?, ?>> actionServers;
+   private final List<ROS2ActionClient<?, ?, ?>> actionClients;
+   private final List<ROS2Publisher<?>> internalPublishers;
+   private final List<ROS2Subscription<?>> internalSubscriptions;
+   private final List<ROS2Service<?, ?>> internalServices;
+   private final List<ROS2Client<?, ?>> internalClients;
+   private final ROS2NodeParameters parameters;
    /** Topic reference and graph GID of every endpoint created through this node. Guarded by its own monitor. */
    private final List<EndpointRecord> endpointRecords;
    /** Topic references taken through {@link #getOrCreateTopicData(ROS2Topic)}, released when the node closes. */
@@ -216,6 +225,15 @@ public class ROS2Node implements Closeable
 
       publishers = new ArrayList<>();
       subscriptions = new ArrayList<>();
+      services = new ArrayList<>();
+      clients = new ArrayList<>();
+      actionServers = new ArrayList<>();
+      actionClients = new ArrayList<>();
+      internalPublishers = new ArrayList<>();
+      internalSubscriptions = new ArrayList<>();
+      internalServices = new ArrayList<>();
+      internalClients = new ArrayList<>();
+      parameters = new ROS2NodeParameters(this);
       endpointRecords = new ArrayList<>();
       extraTopicReferences = new ArrayList<>();
 
@@ -391,13 +409,15 @@ public class ROS2Node implements Closeable
       private final String ddsTopicName;
       private final String typeName;
       private final String typeHash;
+      private final String serviceTypeHash;
 
-      private ResolvedTopic(ROS2Topic<T> topic, String ddsTopicName, String typeName, String typeHash)
+      private ResolvedTopic(ROS2Topic<T> topic, String ddsTopicName, String typeName, String typeHash, String serviceTypeHash)
       {
          this.topic = topic;
          this.ddsTopicName = ddsTopicName;
          this.typeName = typeName;
          this.typeHash = typeHash;
+         this.serviceTypeHash = serviceTypeHash;
       }
    }
 
@@ -412,13 +432,35 @@ public class ROS2Node implements Closeable
          throw new IllegalArgumentException("Topic '" + topic.getName() + "' has no message type; use ROS2Topic.withType(...)");
       }
       String fullyQualifiedTopicName = resolveTopicName(topic.getName());
-      String typeName = ROS2Message.getNameFromMessageClass(topic.getType());
+      String typeName = requireMessageTypeName(topic.getType());
+      ROS2Topic<T> resolved = fullyQualifiedTopicName.equals(topic.getName()) ? topic : new ROS2Topic<>(fullyQualifiedTopicName, topic.getType(), topic.getQoS());
+      return new ResolvedTopic<>(resolved, ROS2Names.ddsTopicName(fullyQualifiedTopicName), typeName, ROS2Message.getTypeHashFromMessageClass(topic.getType()), null);
+   }
+
+   private <T extends ROS2Message<T>> ResolvedTopic<T> resolveServiceEndpoint(String fullyQualifiedServiceName,
+                                                                              Class<T> messageType,
+                                                                              String ddsTopicName,
+                                                                              String serviceTypeHash,
+                                                                              ROS2QoSProfile qos)
+   {
+      if (messageType == null)
+      {
+         throw new IllegalArgumentException("Service message type must not be null");
+      }
+      String typeName = requireMessageTypeName(messageType);
+      String resolvedServiceHash = serviceTypeHash != null ? serviceTypeHash : ROS2Message.getServiceTypeHashFromMessageClass(messageType);
+      ROS2Topic<T> topic = new ROS2Topic<>(fullyQualifiedServiceName, messageType, qos);
+      return new ResolvedTopic<>(topic, ddsTopicName, typeName, ROS2Message.getTypeHashFromMessageClass(messageType), resolvedServiceHash);
+   }
+
+   private static <T extends ROS2Message<T>> String requireMessageTypeName(Class<T> messageType)
+   {
+      String typeName = ROS2Message.getNameFromMessageClass(messageType);
       if (typeName == null || typeName.isEmpty())
       {
-         throw new IllegalArgumentException(topic.getType().getName() + " is not a jros2 message class: it has no 'public static final String name' DDS type name");
+         throw new IllegalArgumentException(messageType.getName() + " is not a jros2 message class: it has no 'public static final String name' DDS type name");
       }
-      ROS2Topic<T> resolved = fullyQualifiedTopicName.equals(topic.getName()) ? topic : new ROS2Topic<>(fullyQualifiedTopicName, topic.getType(), topic.getQoS());
-      return new ResolvedTopic<>(resolved, ROS2Names.ddsTopicName(fullyQualifiedTopicName), typeName, ROS2Message.getTypeHashFromMessageClass(topic.getType()));
+      return typeName;
    }
 
    /** @return the suggested QoS of a topic, or null for a null topic (reported by {@link #resolveTopic}) */
@@ -500,7 +542,23 @@ public class ROS2Node implements Closeable
    {
       ResolvedTopic<T> resolved = resolveTopic(topic);
       ROS2QoSProfile qos = qosProfile != null ? qosProfile : topic.getQoS();
+      return createPublisherForResolved(resolved, qos, true, true, asyncQueueCapacity);
+   }
 
+   /** Internal helper for synchronous topic publishers (parameters, actions) that bypass AsyncROS2Node's queue. */
+   <T extends ROS2Message<T>> ROS2Publisher<T> createRawTopicPublisher(ROS2Topic<T> topic, ROS2QoSProfile qosProfile, boolean trackInPublicList)
+   {
+      ResolvedTopic<T> resolved = resolveTopic(topic);
+      ROS2QoSProfile qos = qosProfile != null ? qosProfile : topic.getQoS();
+      return createPublisherForResolved(resolved, qos, trackInPublicList, false, 0);
+   }
+
+   private <T extends ROS2Message<T>> ROS2Publisher<T> createPublisherForResolved(ResolvedTopic<T> resolved,
+                                                                                  ROS2QoSProfile qos,
+                                                                                  boolean trackInPublicList,
+                                                                                  boolean useFactoryHook,
+                                                                                  int asyncQueueCapacity)
+   {
       if (!enterOperation())
       {
          return null;
@@ -517,7 +575,7 @@ public class ROS2Node implements Closeable
          profilesXML.addPublisherProfile(publisherProfile);
 
          // Translate the ROS2QoSProfile into Fast-DDS publisher profile XML
-         QoSTools.translateQoS(qos, publisherProfile, resolved.typeHash);
+         QoSTools.translateQoS(qos, publisherProfile, resolved.typeHash, resolved.serviceTypeHash);
 
          ROS2Publisher<T> publisher = null;
          byte[] gid;
@@ -536,7 +594,9 @@ public class ROS2Node implements Closeable
                   ROS2Participant previousTarget = participant.enterNativeCreate();
                   try
                   {
-                     publisher = newPublisher(fastddsParticipant, publisherProfileName, resolved.topic, topicData, asyncQueueCapacity);
+                     publisher = useFactoryHook
+                           ? newPublisher(fastddsParticipant, publisherProfileName, resolved.topic, topicData, asyncQueueCapacity)
+                           : new ROS2Publisher<>(participant, fastddsParticipant, publisherProfileName, resolved.topic, topicData);
                   }
                   finally
                   {
@@ -568,9 +628,19 @@ public class ROS2Node implements Closeable
          {
             endpointRecords.add(new EndpointRecord(publisher, resolved.ddsTopicName, gid, true));
          }
-         synchronized (publishers)
+         if (trackInPublicList)
          {
-            publishers.add(publisher);
+            synchronized (publishers)
+            {
+               publishers.add(publisher);
+            }
+         }
+         else
+         {
+            synchronized (internalPublishers)
+            {
+               internalPublishers.add(publisher);
+            }
          }
 
          participant.publishGraph();
@@ -580,6 +650,21 @@ public class ROS2Node implements Closeable
       {
          exitOperation();
       }
+   }
+
+   void closeRawPublisher(ROS2Publisher<?> publisher)
+   {
+      if (publisher == null)
+      {
+         return;
+      }
+      synchronized (internalPublishers)
+      {
+         removeByIdentity(internalPublishers, publisher);
+      }
+      EndpointRecord record = removeRecord(publisher);
+      publisher.close(fastddsParticipant);
+      releaseEndpointResources(record);
    }
 
    /**
@@ -664,7 +749,25 @@ public class ROS2Node implements Closeable
    {
       ResolvedTopic<T> resolved = resolveTopic(topic);
       ROS2QoSProfile qos = qosProfile != null ? qosProfile : topic.getQoS();
+      return createSubscriptionForResolved(resolved, callback, matchedCallback, qos, true);
+   }
 
+   <T extends ROS2Message<T>> ROS2Subscription<T> createRawTopicSubscription(ROS2Topic<T> topic,
+                                                                             ROS2SubscriptionCallback<T> callback,
+                                                                             ROS2QoSProfile qosProfile,
+                                                                             boolean trackInPublicList)
+   {
+      ResolvedTopic<T> resolved = resolveTopic(topic);
+      ROS2QoSProfile qos = qosProfile != null ? qosProfile : topic.getQoS();
+      return createSubscriptionForResolved(resolved, callback, null, qos, trackInPublicList);
+   }
+
+   private <T extends ROS2Message<T>> ROS2Subscription<T> createSubscriptionForResolved(ResolvedTopic<T> resolved,
+                                                                                        ROS2SubscriptionCallback<T> callback,
+                                                                                        ROS2SubscriptionMatchedCallback matchedCallback,
+                                                                                        ROS2QoSProfile qos,
+                                                                                        boolean trackInPublicList)
+   {
       if (!enterOperation())
       {
          return null;
@@ -681,7 +784,7 @@ public class ROS2Node implements Closeable
          profilesXML.addSubscriberProfile(subscriberProfile);
 
          // Translate the ROS2QoSProfile into Fast-DDS subscriber profile XML
-         QoSTools.translateQoS(qos, subscriberProfile, resolved.typeHash);
+         QoSTools.translateQoS(qos, subscriberProfile, resolved.typeHash, resolved.serviceTypeHash);
 
          ROS2Subscription<T> subscription = null;
          byte[] gid;
@@ -734,9 +837,19 @@ public class ROS2Node implements Closeable
          {
             endpointRecords.add(new EndpointRecord(subscription, resolved.ddsTopicName, gid, false));
          }
-         synchronized (subscriptions)
+         if (trackInPublicList)
          {
-            subscriptions.add(subscription);
+            synchronized (subscriptions)
+            {
+               subscriptions.add(subscription);
+            }
+         }
+         else
+         {
+            synchronized (internalSubscriptions)
+            {
+               internalSubscriptions.add(subscription);
+            }
          }
 
          // Attach listener and deliver initial matches/TRANSIENT_LOCAL samples after locks are released and the
@@ -750,6 +863,21 @@ public class ROS2Node implements Closeable
       {
          exitOperation();
       }
+   }
+
+   void closeRawSubscription(ROS2Subscription<?> subscription)
+   {
+      if (subscription == null)
+      {
+         return;
+      }
+      synchronized (internalSubscriptions)
+      {
+         removeByIdentity(internalSubscriptions, subscription);
+      }
+      EndpointRecord record = removeRecord(subscription);
+      subscription.close(fastddsParticipant);
+      releaseEndpointResources(record);
    }
 
    /**
@@ -1082,46 +1210,615 @@ public class ROS2Node implements Closeable
    }
 
    /* ------------------------------------------------------------------------------------------------------------
-    * Services and parameters (not supported)
+    * Services and clients
     * ------------------------------------------------------------------------------------------------------------ */
 
    /**
-    * Not supported: jros2 does not implement ROS 2 services yet.
+    * Creates a ROS 2 service server with {@link ROS2QoSProfile#SERVICES_DEFAULT}.
     *
-    * @throws UnsupportedOperationException always
-    * @deprecated jros2 does not implement ROS 2 services; this placeholder will be replaced by a typed API.
+    * @return the service, or null if this node is closed
     */
-   @Deprecated
-   public Object createService(Class<?> serviceType, String serviceName, Object callback)
+   public <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Service<Req, Res> createService(String serviceName,
+                                                                                                           ROS2ServiceType<Req, Res> serviceType,
+                                                                                                           ROS2ServiceCallback<Req, Res> callback)
    {
-      throw new UnsupportedOperationException("ROS 2 services are not supported by jros2 yet (ROS2Node.createService). "
-                                              + "Use a pair of request/response topics, or a ROS 2 client library such as rclcpp, for services.");
+      return createService(serviceName, serviceType, callback, ROS2QoSProfile.SERVICES_DEFAULT);
    }
 
    /**
-    * Not supported: jros2 does not implement ROS 2 parameters yet.
+    * Creates a ROS 2 service server with the given QoS profile.
     *
-    * @throws UnsupportedOperationException always
-    * @deprecated jros2 does not implement ROS 2 parameters; this placeholder will be replaced by a typed API.
+    * @return the service, or null if this node is closed
     */
-   @Deprecated
-   public Object declareParameter(String name, Object value)
+   public <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Service<Req, Res> createService(String serviceName,
+                                                                                                           ROS2ServiceType<Req, Res> serviceType,
+                                                                                                           ROS2ServiceCallback<Req, Res> callback,
+                                                                                                           ROS2QoSProfile qosProfile)
    {
-      throw new UnsupportedOperationException("ROS 2 parameters are not supported by jros2 yet (ROS2Node.declareParameter). "
-                                              + "Pass configuration through ROS2NodeOptions, system properties or your own topics instead.");
+      if (serviceType == null)
+      {
+         throw new IllegalArgumentException("serviceType must not be null");
+      }
+      if (callback == null)
+      {
+         throw new IllegalArgumentException("callback must not be null");
+      }
+      return createServiceImpl(serviceName, serviceType, callback, null, qosProfile, true);
    }
 
    /**
-    * Not supported: jros2 does not implement ROS 2 parameters yet.
-    *
-    * @throws UnsupportedOperationException always
-    * @deprecated jros2 does not implement ROS 2 parameters; this placeholder will be replaced by a typed API.
+    * Creates a ROS 2 service server from its request and response message classes with {@link ROS2QoSProfile#SERVICES_DEFAULT}.
     */
-   @Deprecated
-   public Object getParameter(String name)
+   public <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Service<Req, Res> createService(String serviceName,
+                                                                                                           Class<Req> requestType,
+                                                                                                           Class<Res> responseType,
+                                                                                                           ROS2ServiceCallback<Req, Res> callback)
    {
-      throw new UnsupportedOperationException("ROS 2 parameters are not supported by jros2 yet (ROS2Node.getParameter). "
-                                              + "Pass configuration through ROS2NodeOptions, system properties or your own topics instead.");
+      return createService(serviceName, requestType, responseType, callback, ROS2QoSProfile.SERVICES_DEFAULT);
+   }
+
+   /**
+    * Creates a ROS 2 service server from its request and response message classes with the given QoS profile.
+    */
+   public <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Service<Req, Res> createService(String serviceName,
+                                                                                                           Class<Req> requestType,
+                                                                                                           Class<Res> responseType,
+                                                                                                           ROS2ServiceCallback<Req, Res> callback,
+                                                                                                           ROS2QoSProfile qosProfile)
+   {
+      if (requestType == null || responseType == null)
+      {
+         throw new IllegalArgumentException("requestType and responseType must not be null");
+      }
+      return createService(serviceName, new ROS2ServiceType<>(requestType, responseType), callback, qosProfile);
+   }
+
+   <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Service<Req, Res> createInternalService(String serviceName,
+                                                                                                            ROS2ServiceType<Req, Res> serviceType,
+                                                                                                            ROS2ServiceCallback<Req, Res> callback,
+                                                                                                            ROS2Service.DeferredCallback<Req> deferredCallback,
+                                                                                                            ROS2QoSProfile qosProfile)
+   {
+      return createServiceImpl(serviceName, serviceType, callback, deferredCallback, qosProfile, false);
+   }
+
+   private <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Service<Req, Res> createServiceImpl(String serviceName,
+                                                                                                                ROS2ServiceType<Req, Res> serviceType,
+                                                                                                                ROS2ServiceCallback<Req, Res> callback,
+                                                                                                                ROS2Service.DeferredCallback<Req> deferredCallback,
+                                                                                                                ROS2QoSProfile qosProfile,
+                                                                                                                boolean trackInPublicList)
+   {
+      String resolvedName = resolveTopicName(serviceName);
+      ROS2QoSProfile qos = qosProfile != null ? qosProfile : ROS2QoSProfile.SERVICES_DEFAULT;
+      ResolvedTopic<Req> requestEndpoint = resolveServiceEndpoint(resolvedName,
+                                                                  serviceType.getRequestType(),
+                                                                  ROS2Names.ddsServiceRequestTopicName(resolvedName),
+                                                                  serviceType.getServiceTypeHash(),
+                                                                  qos);
+      ResolvedTopic<Res> responseEndpoint = resolveServiceEndpoint(resolvedName,
+                                                                   serviceType.getResponseType(),
+                                                                   ROS2Names.ddsServiceResponseTopicName(resolvedName),
+                                                                   serviceType.getServiceTypeHash(),
+                                                                   qos);
+
+      if (!enterOperation())
+      {
+         return null;
+      }
+      try
+      {
+         ROS2Publisher<Res> responsePublisher = createPublisherForResolved(responseEndpoint, qos, false, false, 0);
+         if (responsePublisher == null)
+         {
+            return null;
+         }
+
+         ROS2Service<Req, Res> service;
+         try
+         {
+            service = new ROS2Service<>(resolvedName,
+                                        serviceType.getRequestType(),
+                                        serviceType.getResponseType(),
+                                        callback,
+                                        deferredCallback,
+                                        responsePublisher,
+                                        subscriptionCallback ->
+                                        {
+                                           ROS2Subscription<Req> sub = createSubscriptionForResolved(requestEndpoint, subscriptionCallback, null, qos, false);
+                                           if (sub == null)
+                                           {
+                                              throw new IllegalStateException("Node closed while creating service '" + resolvedName + "'");
+                                           }
+                                           return sub;
+                                        });
+         }
+         catch (RuntimeException | Error e)
+         {
+            closeRawPublisher(responsePublisher);
+            throw e;
+         }
+
+         if (trackInPublicList)
+         {
+            synchronized (services)
+            {
+               services.add(service);
+            }
+         }
+         else
+         {
+            synchronized (internalServices)
+            {
+               internalServices.add(service);
+            }
+         }
+         return service;
+      }
+      finally
+      {
+         exitOperation();
+      }
+   }
+
+   /**
+    * Destroys a {@link ROS2Service} created by this node.
+    */
+   public boolean destroyService(ROS2Service<?, ?> service)
+   {
+      if (service == null || !enterOperation())
+      {
+         return false;
+      }
+      try
+      {
+         synchronized (services)
+         {
+            if (!removeByIdentity(services, service))
+            {
+               return false;
+            }
+         }
+         closeServiceInternal(service);
+         return true;
+      }
+      finally
+      {
+         exitOperation();
+      }
+   }
+
+   void closeServiceInternal(ROS2Service<?, ?> service)
+   {
+      synchronized (internalServices)
+      {
+         removeByIdentity(internalServices, service);
+      }
+      service.markClosed();
+      closeRawSubscription(service.getRequestSubscription());
+      closeRawPublisher(service.getResponsePublisher());
+      if (CallbackContext.isInCallback())
+      {
+         CallbackContext.runDeferred(service::closeSampleInfo);
+      }
+      else
+      {
+         service.closeSampleInfo();
+      }
+   }
+
+   /**
+    * Creates a ROS 2 service client with {@link ROS2QoSProfile#SERVICES_DEFAULT}.
+    *
+    * @return the client, or null if this node is closed
+    */
+   public <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Client<Req, Res> createClient(String serviceName,
+                                                                                                         ROS2ServiceType<Req, Res> serviceType)
+   {
+      return createClient(serviceName, serviceType, ROS2QoSProfile.SERVICES_DEFAULT);
+   }
+
+   /**
+    * Creates a ROS 2 service client with the given QoS profile.
+    *
+    * @return the client, or null if this node is closed
+    */
+   public <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Client<Req, Res> createClient(String serviceName,
+                                                                                                         ROS2ServiceType<Req, Res> serviceType,
+                                                                                                         ROS2QoSProfile qosProfile)
+   {
+      if (serviceType == null)
+      {
+         throw new IllegalArgumentException("serviceType must not be null");
+      }
+      return createClientImpl(serviceName, serviceType, qosProfile, true);
+   }
+
+   /**
+    * Creates a ROS 2 service client from its request and response message classes with {@link ROS2QoSProfile#SERVICES_DEFAULT}.
+    */
+   public <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Client<Req, Res> createClient(String serviceName,
+                                                                                                         Class<Req> requestType,
+                                                                                                         Class<Res> responseType)
+   {
+      return createClient(serviceName, requestType, responseType, ROS2QoSProfile.SERVICES_DEFAULT);
+   }
+
+   /**
+    * Creates a ROS 2 service client from its request and response message classes with the given QoS profile.
+    */
+   public <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Client<Req, Res> createClient(String serviceName,
+                                                                                                         Class<Req> requestType,
+                                                                                                         Class<Res> responseType,
+                                                                                                         ROS2QoSProfile qosProfile)
+   {
+      if (requestType == null || responseType == null)
+      {
+         throw new IllegalArgumentException("requestType and responseType must not be null");
+      }
+      return createClient(serviceName, new ROS2ServiceType<>(requestType, responseType), qosProfile);
+   }
+
+   <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Client<Req, Res> createInternalClient(String serviceName,
+                                                                                                          ROS2ServiceType<Req, Res> serviceType,
+                                                                                                          ROS2QoSProfile qosProfile)
+   {
+      return createClientImpl(serviceName, serviceType, qosProfile, false);
+   }
+
+   private <Req extends ROS2Message<Req>, Res extends ROS2Message<Res>> ROS2Client<Req, Res> createClientImpl(String serviceName,
+                                                                                                              ROS2ServiceType<Req, Res> serviceType,
+                                                                                                              ROS2QoSProfile qosProfile,
+                                                                                                              boolean trackInPublicList)
+   {
+      String resolvedName = resolveTopicName(serviceName);
+      ROS2QoSProfile qos = qosProfile != null ? qosProfile : ROS2QoSProfile.SERVICES_DEFAULT;
+      ResolvedTopic<Req> requestEndpoint = resolveServiceEndpoint(resolvedName,
+                                                                  serviceType.getRequestType(),
+                                                                  ROS2Names.ddsServiceRequestTopicName(resolvedName),
+                                                                  serviceType.getServiceTypeHash(),
+                                                                  qos);
+      ResolvedTopic<Res> responseEndpoint = resolveServiceEndpoint(resolvedName,
+                                                                   serviceType.getResponseType(),
+                                                                   ROS2Names.ddsServiceResponseTopicName(resolvedName),
+                                                                   serviceType.getServiceTypeHash(),
+                                                                   qos);
+
+      if (!enterOperation())
+      {
+         return null;
+      }
+      try
+      {
+         ROS2Publisher<Req> requestPublisher = createPublisherForResolved(requestEndpoint, qos, false, false, 0);
+         if (requestPublisher == null)
+         {
+            return null;
+         }
+
+         ROS2Client<Req, Res> client;
+         try
+         {
+            client = new ROS2Client<>(resolvedName,
+                                      serviceType.getRequestType(),
+                                      serviceType.getResponseType(),
+                                      requestPublisher,
+                                      subscriptionCallback ->
+                                      {
+                                         ROS2Subscription<Res> sub = createSubscriptionForResolved(responseEndpoint, subscriptionCallback, null, qos, false);
+                                         if (sub == null)
+                                         {
+                                            throw new IllegalStateException("Node closed while creating client '" + resolvedName + "'");
+                                         }
+                                         return sub;
+                                      });
+         }
+         catch (RuntimeException | Error e)
+         {
+            closeRawPublisher(requestPublisher);
+            throw e;
+         }
+
+         if (trackInPublicList)
+         {
+            synchronized (clients)
+            {
+               clients.add(client);
+            }
+         }
+         else
+         {
+            synchronized (internalClients)
+            {
+               internalClients.add(client);
+            }
+         }
+         return client;
+      }
+      finally
+      {
+         exitOperation();
+      }
+   }
+
+   /**
+    * Destroys a {@link ROS2Client} created by this node and cancels any pending request futures.
+    */
+   public boolean destroyClient(ROS2Client<?, ?> client)
+   {
+      if (client == null || !enterOperation())
+      {
+         return false;
+      }
+      try
+      {
+         synchronized (clients)
+         {
+            if (!removeByIdentity(clients, client))
+            {
+               return false;
+            }
+         }
+         closeClientInternal(client);
+         return true;
+      }
+      finally
+      {
+         exitOperation();
+      }
+   }
+
+   void closeClientInternal(ROS2Client<?, ?> client)
+   {
+      synchronized (internalClients)
+      {
+         removeByIdentity(internalClients, client);
+      }
+      client.markClosedAndCancelPending();
+      closeRawSubscription(client.getResponseSubscription());
+      closeRawPublisher(client.getRequestPublisher());
+      if (CallbackContext.isInCallback())
+      {
+         CallbackContext.runDeferred(client::closeSampleInfo);
+      }
+      else
+      {
+         client.closeSampleInfo();
+      }
+   }
+
+   /* ------------------------------------------------------------------------------------------------------------
+    * Actions
+    * ------------------------------------------------------------------------------------------------------------ */
+
+   /**
+    * Creates a ROS 2 action server for {@code actionName}. Relative and private names are expanded against this node's
+    * namespace and name.
+    *
+    * @return the action server, or null if this node is closed
+    */
+   public <G extends ROS2Message<G>, R extends ROS2Message<R>, F extends ROS2Message<F>> ROS2ActionServer<G, R, F> createActionServer(
+         String actionName,
+         ROS2ActionType<G, R, F> actionType,
+         ROS2ActionServerCallbacks<G, R, F> callbacks)
+   {
+      if (actionType == null)
+      {
+         throw new IllegalArgumentException("actionType must not be null");
+      }
+      if (callbacks == null)
+      {
+         throw new IllegalArgumentException("callbacks must not be null");
+      }
+      String resolvedName = resolveTopicName(actionName);
+      if (!enterOperation())
+      {
+         return null;
+      }
+      try
+      {
+         ROS2ActionServer<G, R, F> server = new ROS2ActionServer<>(this, resolvedName, actionType, callbacks);
+         synchronized (actionServers)
+         {
+            actionServers.add(server);
+         }
+         return server;
+      }
+      finally
+      {
+         exitOperation();
+      }
+   }
+
+   /**
+    * Destroys a {@link ROS2ActionServer} created by this node.
+    */
+   public boolean destroyActionServer(ROS2ActionServer<?, ?, ?> actionServer)
+   {
+      if (actionServer == null || !enterOperation())
+      {
+         return false;
+      }
+      try
+      {
+         synchronized (actionServers)
+         {
+            if (!removeByIdentity(actionServers, actionServer))
+            {
+               return false;
+            }
+         }
+         actionServer.closeResources();
+         for (ROS2Service<?, ?> service : actionServer.getServices())
+         {
+            closeServiceInternal(service);
+         }
+         for (ROS2Publisher<?> publisher : actionServer.getPublishers())
+         {
+            closeRawPublisher(publisher);
+         }
+         return true;
+      }
+      finally
+      {
+         exitOperation();
+      }
+   }
+
+   /**
+    * Creates a ROS 2 action client for {@code actionName}. Relative and private names are expanded against this node's
+    * namespace and name.
+    *
+    * @return the action client, or null if this node is closed
+    */
+   public <G extends ROS2Message<G>, R extends ROS2Message<R>, F extends ROS2Message<F>> ROS2ActionClient<G, R, F> createActionClient(
+         String actionName,
+         ROS2ActionType<G, R, F> actionType)
+   {
+      if (actionType == null)
+      {
+         throw new IllegalArgumentException("actionType must not be null");
+      }
+      String resolvedName = resolveTopicName(actionName);
+      if (!enterOperation())
+      {
+         return null;
+      }
+      try
+      {
+         ROS2ActionClient<G, R, F> client = new ROS2ActionClient<>(this, resolvedName, actionType);
+         synchronized (actionClients)
+         {
+            actionClients.add(client);
+         }
+         return client;
+      }
+      finally
+      {
+         exitOperation();
+      }
+   }
+
+   /**
+    * Destroys a {@link ROS2ActionClient} created by this node and cancels any in-flight goal futures.
+    */
+   public boolean destroyActionClient(ROS2ActionClient<?, ?, ?> actionClient)
+   {
+      if (actionClient == null || !enterOperation())
+      {
+         return false;
+      }
+      try
+      {
+         synchronized (actionClients)
+         {
+            if (!removeByIdentity(actionClients, actionClient))
+            {
+               return false;
+            }
+         }
+         actionClient.closeResources();
+         for (ROS2Client<?, ?> client : actionClient.getClients())
+         {
+            closeClientInternal(client);
+         }
+         for (ROS2Subscription<?> subscription : actionClient.getSubscriptions())
+         {
+            closeRawSubscription(subscription);
+         }
+         return true;
+      }
+      finally
+      {
+         exitOperation();
+      }
+   }
+
+   /* ------------------------------------------------------------------------------------------------------------
+    * Parameters
+    * ------------------------------------------------------------------------------------------------------------ */
+
+   /**
+    * Declares a parameter with the given default value and descriptor. Starts this node's standard ROS 2 parameter
+    * services ({@code <fqn>/list_parameters}, {@code get_parameters}, {@code get_parameter_types},
+    * {@code set_parameters}, {@code set_parameters_atomically}, {@code describe_parameters}) and
+    * {@code /parameter_events} publisher on the first declaration.
+    */
+   public ROS2Parameter declareParameter(String name, Object defaultValue, ROS2ParameterDescriptor descriptor)
+   {
+      return parameters.declare(name, defaultValue, descriptor);
+   }
+
+   /**
+    * Declares a writable, statically typed parameter with the given default value.
+    */
+   public ROS2Parameter declareParameter(String name, Object defaultValue)
+   {
+      return parameters.declare(name, defaultValue, ROS2ParameterDescriptor.DEFAULT);
+   }
+
+   /**
+    * @return the current value of a declared parameter
+    * @throws IllegalStateException if the parameter is not declared
+    */
+   public ROS2Parameter getParameter(String name)
+   {
+      return parameters.get(name);
+   }
+
+   /**
+    * @return all declared parameters in declaration order
+    */
+   public List<ROS2Parameter> getParameters()
+   {
+      return parameters.getAll();
+   }
+
+   public boolean hasParameter(String name)
+   {
+      return parameters.has(name);
+   }
+
+   public ROS2ParameterDescriptor describeParameter(String name)
+   {
+      return parameters.describe(name);
+   }
+
+   /**
+    * Sets a declared parameter using the same validation rules and callbacks as a remote {@code set_parameters} call.
+    */
+   public ROS2SetParametersResult setParameter(String name, Object value)
+   {
+      return parameters.set(Collections.singletonList(ROS2Parameter.of(name, value)));
+   }
+
+   /**
+    * Sets multiple declared parameters atomically: either all succeed or none are modified.
+    */
+   public ROS2SetParametersResult setParameters(List<ROS2Parameter> parameters)
+   {
+      return this.parameters.set(parameters);
+   }
+
+   /**
+    * Undeclares a dynamically typed, writable parameter.
+    */
+   public void undeclareParameter(String name)
+   {
+      parameters.undeclare(name);
+   }
+
+   /**
+    * Registers a callback that can validate or reject parameter changes before they are applied.
+    */
+   public void addOnSetParametersCallback(ROS2ParameterCallback callback)
+   {
+      parameters.addCallback(callback);
+   }
+
+   public boolean removeOnSetParametersCallback(ROS2ParameterCallback callback)
+   {
+      return parameters.removeCallback(callback);
    }
 
    /* ------------------------------------------------------------------------------------------------------------
@@ -1197,6 +1894,38 @@ public class ROS2Node implements Closeable
       synchronized (subscriptions)
       {
          return Collections.unmodifiableList(new ArrayList<>(subscriptions));
+      }
+   }
+
+   public List<ROS2Service<?, ?>> getServices()
+   {
+      synchronized (services)
+      {
+         return Collections.unmodifiableList(new ArrayList<>(services));
+      }
+   }
+
+   public List<ROS2Client<?, ?>> getClients()
+   {
+      synchronized (clients)
+      {
+         return Collections.unmodifiableList(new ArrayList<>(clients));
+      }
+   }
+
+   public List<ROS2ActionServer<?, ?, ?>> getActionServers()
+   {
+      synchronized (actionServers)
+      {
+         return Collections.unmodifiableList(new ArrayList<>(actionServers));
+      }
+   }
+
+   public List<ROS2ActionClient<?, ?, ?>> getActionClients()
+   {
+      synchronized (actionClients)
+      {
+         return Collections.unmodifiableList(new ArrayList<>(actionClients));
       }
    }
 
@@ -1356,17 +2085,79 @@ public class ROS2Node implements Closeable
          // when this teardown runs on the caller's thread.
          awaitOperationsAndDeferredTasks(!onDeferredThread());
 
-         List<ROS2Publisher<?>> publishersToClose;
+         List<ROS2ActionServer<?, ?, ?>> actionServersToClose;
+         synchronized (actionServers)
+         {
+            actionServersToClose = new ArrayList<>(actionServers);
+            actionServers.clear();
+         }
+         List<ROS2ActionClient<?, ?, ?>> actionClientsToClose;
+         synchronized (actionClients)
+         {
+            actionClientsToClose = new ArrayList<>(actionClients);
+            actionClients.clear();
+         }
+         List<ROS2Service<?, ?>> servicesToClose = new ArrayList<>();
+         synchronized (services)
+         {
+            servicesToClose.addAll(services);
+            services.clear();
+         }
+         synchronized (internalServices)
+         {
+            servicesToClose.addAll(internalServices);
+            internalServices.clear();
+         }
+         List<ROS2Client<?, ?>> clientsToClose = new ArrayList<>();
+         synchronized (clients)
+         {
+            clientsToClose.addAll(clients);
+            clients.clear();
+         }
+         synchronized (internalClients)
+         {
+            clientsToClose.addAll(internalClients);
+            internalClients.clear();
+         }
+
+         for (ROS2ActionServer<?, ?, ?> actionServer : actionServersToClose)
+         {
+            actionServer.closeResources();
+         }
+         for (ROS2ActionClient<?, ?, ?> actionClient : actionClientsToClose)
+         {
+            actionClient.closeResources();
+         }
+         for (ROS2Service<?, ?> service : servicesToClose)
+         {
+            service.markClosed();
+         }
+         for (ROS2Client<?, ?> client : clientsToClose)
+         {
+            client.markClosedAndCancelPending();
+         }
+
+         List<ROS2Publisher<?>> publishersToClose = new ArrayList<>();
          synchronized (publishers)
          {
-            publishersToClose = new ArrayList<>(publishers);
+            publishersToClose.addAll(publishers);
             publishers.clear();
          }
-         List<ROS2Subscription<?>> subscriptionsToClose;
+         synchronized (internalPublishers)
+         {
+            publishersToClose.addAll(internalPublishers);
+            internalPublishers.clear();
+         }
+         List<ROS2Subscription<?>> subscriptionsToClose = new ArrayList<>();
          synchronized (subscriptions)
          {
-            subscriptionsToClose = new ArrayList<>(subscriptions);
+            subscriptionsToClose.addAll(subscriptions);
             subscriptions.clear();
+         }
+         synchronized (internalSubscriptions)
+         {
+            subscriptionsToClose.addAll(internalSubscriptions);
+            internalSubscriptions.clear();
          }
          List<EndpointRecord> records;
          synchronized (endpointRecords)
@@ -1381,13 +2172,21 @@ public class ROS2Node implements Closeable
             extraTopicReferences.clear();
          }
 
+         for (ROS2Subscription<?> subscription : subscriptionsToClose)
+         {
+            closeEndpointQuietly(subscription);
+         }
          for (ROS2Publisher<?> publisher : publishersToClose)
          {
             closeEndpointQuietly(publisher);
          }
-         for (ROS2Subscription<?> subscription : subscriptionsToClose)
+         for (ROS2Service<?, ?> service : servicesToClose)
          {
-            closeEndpointQuietly(subscription);
+            service.closeSampleInfo();
+         }
+         for (ROS2Client<?, ?> client : clientsToClose)
+         {
+            client.closeSampleInfo();
          }
 
          for (EndpointRecord record : records)

@@ -36,7 +36,7 @@ import us.ihmc.jros2.ROS2Message;
 \<pre>{@code
 <context.schema; format="javaComment">}\</pre>
 */
-public class <context.javaClassName> implements ROS2Message\<<context.javaClassName>><if(context.withHeader)>, ROS2Message.WithHeader<endif>
+public class <context.javaClassName> implements ROS2Message\<<context.javaClassName>><if(context.withHeader)>, ROS2Message.WithHeader<endif><if(context.extraImplements)>, <context.extraImplements><endif>
 {
    public static final java.lang.String name = "<context.DDSName>";
 
@@ -45,6 +45,13 @@ public class <context.javaClassName> implements ROS2Message\<<context.javaClassN
     */
    public static final java.lang.String typeHash = <if(context.typeHash)>"<context.typeHash>"<else>null<endif>;
 
+<if(context.serviceSection)>
+   /**
+    * RIHS01 type description hash (REP-2011) of the enclosing service (advertised as {@code sertypehash} in ROS 2 Kilted and later).
+    */
+   public static final java.lang.String serviceTypeHash = <if(context.serviceTypeHash)>"<context.serviceTypeHash>"<else>null<endif>;
+
+<endif>
    <context.fieldList:{ field |
 <if(field.headerComment)>/**
    <field.headerComment; format="javaComment">

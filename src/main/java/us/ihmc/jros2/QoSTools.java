@@ -63,6 +63,8 @@ final class QoSTools
 {
    /** Prefix of the endpoint USER_DATA key that carries the RIHS01 type hash. */
    static final String TYPE_HASH_USER_DATA_PREFIX = "typehash=";
+   /** Prefix of the endpoint USER_DATA key that carries the RIHS01 service type hash (ROS 2 Kilted+). */
+   static final String SERVICE_TYPE_HASH_USER_DATA_PREFIX = "sertypehash=";
    /** Fast-DDS's default {@code allocated_samples}. */
    private static final long FASTDDS_DEFAULT_ALLOCATED_SAMPLES = 100L;
 
@@ -97,6 +99,15 @@ final class QoSTools
     */
    static void translateQoS(ROS2QoSProfile qosProfile, PublisherProfileType publisherProfile, String typeHash)
    {
+      translateQoS(qosProfile, publisherProfile, typeHash, null);
+   }
+
+   /**
+    * Translate {@link ROS2QoSProfile} into a Fast-DDS {@link PublisherProfileType} (DataWriter and Publisher QoS),
+    * optionally advertising both a message {@code typehash} and a service {@code sertypehash} in USER_DATA.
+    */
+   static void translateQoS(ROS2QoSProfile qosProfile, PublisherProfileType publisherProfile, String typeHash, String serviceTypeHash)
+   {
       DataWriterQosPoliciesType qos = new DataWriterQosPoliciesType();
       qos.setDurability(translateDurability(qosProfile.getDurability()));
       qos.setDeadline(translateDeadline(qosProfile.getDeadline()));
@@ -108,7 +119,7 @@ final class QoSTools
       publishMode.setKind("SYNCHRONOUS");
       qos.setPublishMode(publishMode);
       qos.setDataSharing(dataSharingOff());
-      qos.setUserData(typeHashUserData(typeHash));
+      qos.setUserData(typeHashUserData(typeHash, serviceTypeHash));
 
       publisherProfile.setQos(qos);
       publisherProfile.setTopic(translateHistory(qosProfile.getHistory(), qosProfile.getDepth()));
@@ -124,6 +135,15 @@ final class QoSTools
     */
    static void translateQoS(ROS2QoSProfile qosProfile, SubscriberProfileType subscriberProfile, String typeHash)
    {
+      translateQoS(qosProfile, subscriberProfile, typeHash, null);
+   }
+
+   /**
+    * Translate {@link ROS2QoSProfile} into a Fast-DDS {@link SubscriberProfileType} (DataReader and Subscriber QoS),
+    * optionally advertising both a message {@code typehash} and a service {@code sertypehash} in USER_DATA.
+    */
+   static void translateQoS(ROS2QoSProfile qosProfile, SubscriberProfileType subscriberProfile, String typeHash, String serviceTypeHash)
+   {
       DataReaderQosPoliciesType qos = new DataReaderQosPoliciesType();
       qos.setDurability(translateDurability(qosProfile.getDurability()));
       qos.setDeadline(translateDeadline(qosProfile.getDeadline()));
@@ -131,7 +151,7 @@ final class QoSTools
       qos.setLiveliness(translateLiveliness(qosProfile.getLiveliness(), qosProfile.getLeaseDuration()));
       qos.setReliability(translateReliability(qosProfile.getReliability(), qosProfile.getMaxBlockingTime()));
       qos.setDataSharing(dataSharingOff());
-      qos.setUserData(typeHashUserData(typeHash));
+      qos.setUserData(typeHashUserData(typeHash, serviceTypeHash));
 
       subscriberProfile.setQos(qos);
       subscriberProfile.setTopic(translateReaderHistory(qosProfile.getHistory(), qosProfile.getDepth()));
@@ -355,18 +375,38 @@ final class QoSTools
     */
    static OctectVectorQosPolicyType typeHashUserData(String typeHash)
    {
-      if (typeHash == null)
+      return typeHashUserData(typeHash, null);
+   }
+
+   static OctectVectorQosPolicyType typeHashUserData(String typeHash, String serviceTypeHash)
+   {
+      if (typeHash == null && serviceTypeHash == null)
       {
          return null;
       }
-      for (int i = 0; i < typeHash.length(); ++i)
+      StringBuilder userData = new StringBuilder();
+      if (typeHash != null)
       {
-         char c = typeHash.charAt(i);
+         validateUserDataHash(typeHash);
+         userData.append(TYPE_HASH_USER_DATA_PREFIX).append(typeHash).append(';');
+      }
+      if (serviceTypeHash != null)
+      {
+         validateUserDataHash(serviceTypeHash);
+         userData.append(SERVICE_TYPE_HASH_USER_DATA_PREFIX).append(serviceTypeHash).append(';');
+      }
+      return OctetVectorTools.fromAscii(userData.toString(), false);
+   }
+
+   private static void validateUserDataHash(String hash)
+   {
+      for (int i = 0; i < hash.length(); ++i)
+      {
+         char c = hash.charAt(i);
          if (c <= 0x20 || c >= 0x7f || c == ';' || c == '=')
          {
-            throw new IllegalArgumentException("Invalid type hash for USER_DATA: '" + typeHash + "'");
+            throw new IllegalArgumentException("Invalid type hash for USER_DATA: '" + hash + "'");
          }
       }
-      return OctetVectorTools.fromAscii(TYPE_HASH_USER_DATA_PREFIX + typeHash + ";", false);
    }
 }

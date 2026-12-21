@@ -331,34 +331,6 @@ public class ROS2NodeTest
 
    @Test
    @Timeout(30)
-   @SuppressWarnings("deprecation")
-   public void testServicesAndParametersAreUnsupported() throws NoSuchMethodException
-   {
-      ROS2Node node = new ROS2Node("unsupported");
-      try
-      {
-         UnsupportedOperationException service = assertThrows(UnsupportedOperationException.class, () -> node.createService(Object.class, "/svc", null));
-         assertTrue(service.getMessage().contains("services are not supported"), service.getMessage());
-         UnsupportedOperationException declare = assertThrows(UnsupportedOperationException.class, () -> node.declareParameter("p", 1));
-         assertTrue(declare.getMessage().contains("parameters are not supported"), declare.getMessage());
-         UnsupportedOperationException get = assertThrows(UnsupportedOperationException.class, () -> node.getParameter("p"));
-         assertTrue(get.getMessage().contains("parameters are not supported"), get.getMessage());
-
-         Method createService = ROS2Node.class.getMethod("createService", Class.class, String.class, Object.class);
-         Method declareParameter = ROS2Node.class.getMethod("declareParameter", String.class, Object.class);
-         Method getParameter = ROS2Node.class.getMethod("getParameter", String.class);
-         assertTrue(createService.isAnnotationPresent(Deprecated.class));
-         assertTrue(declareParameter.isAnnotationPresent(Deprecated.class));
-         assertTrue(getParameter.isAnnotationPresent(Deprecated.class));
-      }
-      finally
-      {
-         node.close();
-      }
-   }
-
-   @Test
-   @Timeout(30)
    public void testClosedNode()
    {
       ROS2Node node = new ROS2Node("closed_node");

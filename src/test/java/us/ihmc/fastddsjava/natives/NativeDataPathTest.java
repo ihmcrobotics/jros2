@@ -791,4 +791,92 @@ public class NativeDataPathTest
          assertEquals(0, failures.get());
       }
    }
+
+   @Test
+   @Timeout(60)
+   public void abiV3WriteWithParamsIsMatchedAndSampleIdentity() throws Exception
+   {
+      assumeTrue(abiVersion() >= ABI_V3, "requires ABI v3 natives");
+      try (NativeDdsFixture fixture = new NativeDdsFixture())
+      {
+         Topic topic = fixture.topic("n1_abi_v3");
+         long writer = fixture.writer(topic, RELIABLE);
+         long reader = fixture.reader(topic, RELIABLE, 0);
+         assertTrue(waitForMatch(writer, reader));
+
+         byte[] writerGuid = new byte[16];
+         byte[] readerGuid = new byte[16];
+         getWriterGuid(writer, writerGuid);
+         getReaderGuid(reader, readerGuid);
+
+         assertTrue(dataWriterIsMatchedWith(writer, readerGuid), "writer must report matched with reader GUID");
+         byte[] unknownGuid = new byte[16];
+         unknownGuid[0] = 0x7F;
+         assertFalse(dataWriterIsMatchedWith(writer, unknownGuid), "writer must not match unknown GUID");
+         assertFalse(dataWriterIsMatchedWith(writer, null));
+         assertFalse(dataWriterIsMatchedWith(writer, new byte[8]));
+
+         long topicData = createData(topic.type);
+         long sampleInfo = createSampleInfo();
+         try
+         {
+            ByteBuffer dst = ByteBuffer.allocateDirect(256);
+
+            // 1. Write without relatedSampleIdentity, capture assigned sampleIdentity
+            byte[] payload1 = payload(32, 1);
+            byte[] assignedGuid = new byte[16];
+            long[] assignedSeq = new long[1];
+            assertEquals(RETCODE_OK, dataWriterWriteBufferWithParams(writer, direct(payload1, payload1.length), payload1.length, null, 0L, assignedGuid, assignedSeq));
+            assertArrayEquals(writerGuid, assignedGuid);
+            assertTrue(assignedSeq[0] > 0, "sequence number must be positive: " + assignedSeq[0]);
+
+            int[] result = {TAKE_NO_DATA};
+            assertTrue(waitFor(() -> (result[0] = dataReaderTakeNextToBuffer(reader, topicData, sampleInfo, dst, dst.capacity())) != TAKE_NO_DATA, 10000));
+            assertPayload(payload1, bytes(dst, result[0]), "first v3 sample");
+
+            byte[] rxSampleGuid = new byte[16];
+            long rxSampleSeq = sampleInfoSampleIdentity(sampleInfo, rxSampleGuid);
+            assertArrayEquals(assignedGuid, rxSampleGuid);
+            assertEquals(assignedSeq[0], rxSampleSeq);
+
+            // 2. Write with an explicit relatedSampleIdentity (service reply correlation)
+            byte[] payload2 = payload(40, 2);
+            byte[] relatedGuid = new byte[16];
+            for (int i = 0; i < 16; ++i)
+               relatedGuid[i] = (byte) (0x20 + i);
+            long relatedSeq = 0x1_0000_002AL; // exercises both high and low 32-bit halves of SequenceNumber_t
+            assertEquals(RETCODE_OK, dataWriterWriteBufferWithParams(writer, direct(payload2, payload2.length), payload2.length, relatedGuid, relatedSeq, assignedGuid, assignedSeq));
+            assertEquals(rxSampleSeq + 1, assignedSeq[0]);
+
+            result[0] = TAKE_NO_DATA;
+            assertTrue(waitFor(() -> (result[0] = dataReaderTakeNextToBuffer(reader, topicData, sampleInfo, dst, dst.capacity())) != TAKE_NO_DATA, 10000));
+            assertPayload(payload2, bytes(dst, result[0]), "second v3 sample");
+
+            byte[] rxRelatedGuid = new byte[16];
+            long rxRelatedSeq = sampleInfoRelatedSampleIdentity(sampleInfo, rxRelatedGuid);
+            assertArrayEquals(relatedGuid, rxRelatedGuid);
+            assertEquals(relatedSeq, rxRelatedSeq);
+
+            // 3. Invalid argument checks
+            ByteBuffer direct = direct(payload1, payload1.length);
+            assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(0, direct, payload1.length, null, 0L, null, null));
+            assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(writer, null, payload1.length, null, 0L, null, null));
+            assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(writer, ByteBuffer.allocate(32), 32, null, 0L, null, null));
+            assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(writer, direct, 0, null, 0L, null, null));
+            assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(writer, direct, 33, null, 0L, null, null));
+            assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(writer, direct, 32, new byte[8], 1L, null, null));
+            assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(writer, direct, 32, null, 0L, new byte[8], assignedSeq));
+            assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(writer, direct, 32, null, 0L, assignedGuid, new long[0]));
+            assertEquals(assignedSeq[0], sampleInfoSampleIdentity(sampleInfo, null));
+            assertEquals(relatedSeq, sampleInfoRelatedSampleIdentity(sampleInfo, null));
+            assertEquals(assignedSeq[0], sampleInfoSampleIdentity(sampleInfo, new byte[8]));
+            assertEquals(relatedSeq, sampleInfoRelatedSampleIdentity(sampleInfo, new byte[8]));
+         }
+         finally
+         {
+            deleteSampleInfo(sampleInfo);
+            deleteData(topic.type, topicData);
+         }
+      }
+   }
 }

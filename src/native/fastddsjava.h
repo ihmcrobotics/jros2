@@ -13,9 +13,10 @@
 /**
  * ABI version of this library as reported to Java (us.ihmc.fastddsjava.natives.fastddsjava#abiVersion()).
  * Version 1 is every library built before versioning existed. Version 2 adds nativeAbiVersion, nativeHasSecurity,
- * dataWriterWriteBuffer and dataReaderTakeNextToBuffer.
+ * dataWriterWriteBuffer and dataReaderTakeNextToBuffer. Version 3 adds dataWriterWriteBufferWithParams,
+ * dataWriterIsMatchedWith, sampleInfoSampleIdentity and sampleInfoRelatedSampleIdentity for ROS 2 services.
  */
-#define FASTDDSJAVA_ABI_VERSION 2
+#define FASTDDSJAVA_ABI_VERSION 3
 
 /** fastddsjava_datareader_take_next_to_buffer: no sample was available. */
 #define FASTDDSJAVA_TAKE_NO_DATA (-1)
@@ -110,6 +111,10 @@ void* fastddsjava_create_datawriter(void* publisher_, void* topic_, const std::s
 uint32_t fastddsjava_delete_datawriter(void* publisher_, void* writer_);
 uint32_t fastddsjava_datawriter_write(void* writer_, fastddsjava_TopicDataWrapper* data);
 uint32_t fastddsjava_datawriter_write_view(void* writer_, const uint8_t* ptr, uint32_t len);
+uint32_t fastddsjava_datawriter_write_view_with_params(void* writer_, const uint8_t* ptr, uint32_t len,
+                                                       const uint8_t* related_writer_guid, int64_t related_sequence_number,
+                                                       uint8_t* sample_writer_guid_out, int64_t* sample_sequence_number_out);
+bool fastddsjava_datawriter_is_matched_with(void* writer_, const uint8_t* reader_guid);
 uint32_t fastddsjava_datawriter_set_listener(void* writer_, fastddsjava_DataWriterListener* listener = nullptr);
 uint32_t fastddsjava_datawriter_get_publication_matched_status(void* writer_, eprosima::fastdds::dds::PublicationMatchedStatus& status);
 
@@ -138,6 +143,8 @@ void fastddsjava_topic_data_read(fastddsjava_TopicDataWrapper* data, uint8_t* ds
 
 eprosima::fastdds::dds::SampleInfo* fastddsjava_create_sample_info();
 void fastddsjava_delete_sample_info(eprosima::fastdds::dds::SampleInfo* info);
+int64_t fastddsjava_sample_info_sample_identity(const eprosima::fastdds::dds::SampleInfo* info, uint8_t* writer_guid_out);
+int64_t fastddsjava_sample_info_related_sample_identity(const eprosima::fastdds::dds::SampleInfo* info, uint8_t* writer_guid_out);
 
 /*
  * Listener lifecycle (see fastddsjava.cpp for the full contract):

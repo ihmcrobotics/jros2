@@ -39,6 +39,10 @@ public class SampleInfo implements AutoCloseable
    private short snapshotSampleState;
    private short snapshotViewState;
    private short snapshotInstanceState;
+   private final byte[] snapshotSampleGuid = new byte[16];
+   private long snapshotSampleSequenceNumber = SampleIdentity.UNKNOWN_SEQUENCE_NUMBER;
+   private final byte[] snapshotRelatedGuid = new byte[16];
+   private long snapshotRelatedSequenceNumber = SampleIdentity.UNKNOWN_SEQUENCE_NUMBER;
 
    public SampleInfo()
    {
@@ -95,6 +99,52 @@ public class SampleInfo implements AutoCloseable
    }
 
    /**
+    * Packs the RTPS sample identity ({@code sample_identity}) of this sample into {@code identityToPack}.
+    * Allocation-free. Requires ABI v3+ natives; older natives pack a zero GUID and {@link SampleIdentity#UNKNOWN_SEQUENCE_NUMBER}.
+    */
+   public void getSampleIdentity(SampleIdentity identityToPack)
+   {
+      long handle = nativeHandle();
+      if (snapshot)
+      {
+         identityToPack.getWriterGuid().set(snapshotSampleGuid);
+         identityToPack.setSequenceNumber(snapshotSampleSequenceNumber);
+      }
+      else if (fastddsjava.abiVersion() >= fastddsjava.ABI_V3)
+      {
+         long seq = fastddsjava.sampleInfoSampleIdentity(handle, identityToPack.getWriterGuid().getValue());
+         identityToPack.setSequenceNumber(seq);
+      }
+      else
+      {
+         identityToPack.reset();
+      }
+   }
+
+   /**
+    * Packs the RTPS related sample identity ({@code related_sample_identity}) of this sample into {@code identityToPack}.
+    * Allocation-free. Requires ABI v3+ natives; older natives pack a zero GUID and {@link SampleIdentity#UNKNOWN_SEQUENCE_NUMBER}.
+    */
+   public void getRelatedSampleIdentity(SampleIdentity identityToPack)
+   {
+      long handle = nativeHandle();
+      if (snapshot)
+      {
+         identityToPack.getWriterGuid().set(snapshotRelatedGuid);
+         identityToPack.setSequenceNumber(snapshotRelatedSequenceNumber);
+      }
+      else if (fastddsjava.abiVersion() >= fastddsjava.ABI_V3)
+      {
+         long seq = fastddsjava.sampleInfoRelatedSampleIdentity(handle, identityToPack.getWriterGuid().getValue());
+         identityToPack.setSequenceNumber(seq);
+      }
+      else
+      {
+         identityToPack.reset();
+      }
+   }
+
+   /**
     * @return true once {@link #close()} has been called
     */
    public boolean isClosed()
@@ -136,6 +186,10 @@ public class SampleInfo implements AutoCloseable
          snapshotSampleState = source.snapshotSampleState;
          snapshotViewState = source.snapshotViewState;
          snapshotInstanceState = source.snapshotInstanceState;
+         System.arraycopy(source.snapshotSampleGuid, 0, snapshotSampleGuid, 0, 16);
+         snapshotSampleSequenceNumber = source.snapshotSampleSequenceNumber;
+         System.arraycopy(source.snapshotRelatedGuid, 0, snapshotRelatedGuid, 0, 16);
+         snapshotRelatedSequenceNumber = source.snapshotRelatedSequenceNumber;
       }
       else
       {
@@ -146,6 +200,18 @@ public class SampleInfo implements AutoCloseable
          snapshotSampleState = fastddsjava.sampleInfoSampleState(handle);
          snapshotViewState = fastddsjava.sampleInfoViewState(handle);
          snapshotInstanceState = fastddsjava.sampleInfoInstanceState(handle);
+         if (fastddsjava.abiVersion() >= fastddsjava.ABI_V3)
+         {
+            snapshotSampleSequenceNumber = fastddsjava.sampleInfoSampleIdentity(handle, snapshotSampleGuid);
+            snapshotRelatedSequenceNumber = fastddsjava.sampleInfoRelatedSampleIdentity(handle, snapshotRelatedGuid);
+         }
+         else
+         {
+            java.util.Arrays.fill(snapshotSampleGuid, (byte) 0);
+            snapshotSampleSequenceNumber = SampleIdentity.UNKNOWN_SEQUENCE_NUMBER;
+            java.util.Arrays.fill(snapshotRelatedGuid, (byte) 0);
+            snapshotRelatedSequenceNumber = SampleIdentity.UNKNOWN_SEQUENCE_NUMBER;
+         }
       }
       snapshot = true;
    }

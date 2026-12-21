@@ -129,6 +129,14 @@ public class SampleInfoTest
          assertFalse(subscription.read(data, sampleInfo));
          assertEquals(metadata.get(1), Metadata.of(sampleInfo));
 
+         // Sample identity populated on ABI v3+
+         SampleIdentity sampleId = new SampleIdentity();
+         SampleIdentity relatedId = new SampleIdentity();
+         sampleInfo.getSampleIdentity(sampleId);
+         assertArrayEquals(publisher.getGuid().getValue(), sampleId.getWriterGuid().getValue());
+         assertEquals(2L, sampleId.getSequenceNumber());
+         sampleInfo.getRelatedSampleIdentity(relatedId);
+
          // A closed SampleInfo filled natively has no memory to read from any more
          sampleInfo.close();
          sampleInfo.close();
@@ -139,6 +147,8 @@ public class SampleInfoTest
          assertThrows(IllegalStateException.class, sampleInfo::getSampleState);
          assertThrows(IllegalStateException.class, sampleInfo::getViewState);
          assertThrows(IllegalStateException.class, sampleInfo::getInstanceState);
+         assertThrows(IllegalStateException.class, () -> sampleInfo.getSampleIdentity(sampleId));
+         assertThrows(IllegalStateException.class, () -> sampleInfo.getRelatedSampleIdentity(relatedId));
          assertThrows(IllegalArgumentException.class, () -> subscription.read(data, sampleInfo));
       }
       finally
@@ -220,6 +230,12 @@ public class SampleInfoTest
             SampleInfo copy = new SampleInfo();
             copy.copyFrom(sampleInfos[i]);
             assertEquals(afterCallback.get(i), Metadata.of(copy), "copy of the snapshot of sample " + (i + 1));
+            SampleIdentity id = new SampleIdentity();
+            copy.getSampleIdentity(id);
+            assertArrayEquals(publisher.getGuid().getValue(), id.getWriterGuid().getValue());
+            assertEquals(i + 1L, id.getSequenceNumber());
+            SampleIdentity rel = new SampleIdentity();
+            copy.getRelatedSampleIdentity(rel);
             copy.close();
          }
 

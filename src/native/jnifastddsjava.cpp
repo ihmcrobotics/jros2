@@ -376,6 +376,59 @@ extern "C" JNIEXPORT jint JNICALL JNIFASTDDS(dataWriterWriteBuffer)(JNIEnv* env,
    return static_cast<jint>(fastddsjava_datawriter_write_view(reinterpret_cast<void*>(writer), address, static_cast<uint32_t>(length)));
 }
 
+extern "C" JNIEXPORT jint JNICALL JNIFASTDDS(dataWriterWriteBufferWithParams)(JNIEnv* env, jclass, jlong writer, jobject src, jint length,
+                                                                              jbyteArray relatedWriterGuid, jlong relatedSequenceNumber,
+                                                                              jbyteArray sampleWriterGuidOut, jlongArray sampleSequenceNumberOut)
+{
+   if (writer == 0 || src == nullptr || length <= 0)
+      return static_cast<jint>(eprosima::fastdds::dds::RETCODE_BAD_PARAMETER);
+   const auto* address = static_cast<const uint8_t*>(env->GetDirectBufferAddress(src));
+   if (address == nullptr || !inRange(0, length, env->GetDirectBufferCapacity(src)))
+      return static_cast<jint>(eprosima::fastdds::dds::RETCODE_BAD_PARAMETER);
+
+   uint8_t related_guid[16];
+   const uint8_t* related_guid_ptr = nullptr;
+   if (relatedWriterGuid != nullptr)
+   {
+      if (env->GetArrayLength(relatedWriterGuid) < 16)
+         return static_cast<jint>(eprosima::fastdds::dds::RETCODE_BAD_PARAMETER);
+      env->GetByteArrayRegion(relatedWriterGuid, 0, 16, reinterpret_cast<jbyte*>(related_guid));
+      related_guid_ptr = related_guid;
+   }
+
+   if (sampleWriterGuidOut != nullptr && env->GetArrayLength(sampleWriterGuidOut) < 16)
+      return static_cast<jint>(eprosima::fastdds::dds::RETCODE_BAD_PARAMETER);
+   if (sampleSequenceNumberOut != nullptr && env->GetArrayLength(sampleSequenceNumberOut) < 1)
+      return static_cast<jint>(eprosima::fastdds::dds::RETCODE_BAD_PARAMETER);
+
+   uint8_t sample_guid[16];
+   int64_t sample_seq = -1;
+   uint32_t ret = fastddsjava_datawriter_write_view_with_params(reinterpret_cast<void*>(writer), address, static_cast<uint32_t>(length),
+                                                                related_guid_ptr, static_cast<int64_t>(relatedSequenceNumber),
+                                                                sampleWriterGuidOut != nullptr ? sample_guid : nullptr,
+                                                                sampleSequenceNumberOut != nullptr ? &sample_seq : nullptr);
+   if (ret == eprosima::fastdds::dds::RETCODE_OK)
+   {
+      if (sampleWriterGuidOut != nullptr)
+         fillGuid(env, sampleWriterGuidOut, sample_guid);
+      if (sampleSequenceNumberOut != nullptr)
+      {
+         jlong seq = static_cast<jlong>(sample_seq);
+         env->SetLongArrayRegion(sampleSequenceNumberOut, 0, 1, &seq);
+      }
+   }
+   return static_cast<jint>(ret);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL JNIFASTDDS(dataWriterIsMatchedWith)(JNIEnv* env, jclass, jlong writer, jbyteArray readerGuid)
+{
+   if (writer == 0 || readerGuid == nullptr || env->GetArrayLength(readerGuid) < 16)
+      return JNI_FALSE;
+   uint8_t guid[16];
+   env->GetByteArrayRegion(readerGuid, 0, 16, reinterpret_cast<jbyte*>(guid));
+   return fastddsjava_datawriter_is_matched_with(reinterpret_cast<void*>(writer), guid) ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT jint JNICALL JNIFASTDDS(dataWriterSetListener)(JNIEnv*, jclass, jlong writer, jlong listener)
 {
    return static_cast<jint>(fastddsjava_datawriter_set_listener(reinterpret_cast<void*>(writer),
@@ -588,6 +641,22 @@ extern "C" JNIEXPORT jshort JNICALL JNIFASTDDS(sampleInfoInstanceState)(JNIEnv*,
 {
    auto* info = reinterpret_cast<eprosima::fastdds::dds::SampleInfo*>(sampleInfo);
    return info != nullptr ? static_cast<jshort>(info->instance_state) : 0;
+}
+
+extern "C" JNIEXPORT jlong JNICALL JNIFASTDDS(sampleInfoSampleIdentity)(JNIEnv* env, jclass, jlong sampleInfo, jbyteArray writerGuidOut)
+{
+   uint8_t guid[16];
+   int64_t seq = fastddsjava_sample_info_sample_identity(reinterpret_cast<const eprosima::fastdds::dds::SampleInfo*>(sampleInfo), guid);
+   fillGuid(env, writerGuidOut, guid);
+   return static_cast<jlong>(seq);
+}
+
+extern "C" JNIEXPORT jlong JNICALL JNIFASTDDS(sampleInfoRelatedSampleIdentity)(JNIEnv* env, jclass, jlong sampleInfo, jbyteArray writerGuidOut)
+{
+   uint8_t guid[16];
+   int64_t seq = fastddsjava_sample_info_related_sample_identity(reinterpret_cast<const eprosima::fastdds::dds::SampleInfo*>(sampleInfo), guid);
+   fillGuid(env, writerGuidOut, guid);
+   return static_cast<jlong>(seq);
 }
 
 extern "C" JNIEXPORT jlong JNICALL JNIFASTDDS(createDataReaderListener)(JNIEnv*, jclass)

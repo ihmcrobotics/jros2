@@ -27,7 +27,12 @@ public final class MsgParser
    {
       MsgContext msgContext = new MsgContext(schema);
       msgContext.setPackageResourceName(packageResourceName);
+      parseFields(msgContext, schema);
+      return msgContext;
+   }
 
+   static void parseFields(InterfaceContext context, String schema) throws InterfaceFieldParsingException
+   {
       StringJoiner commentLines = new StringJoiner("\n");
       String[] lines = schema.split("\\R");
       for (String line : lines)
@@ -40,35 +45,32 @@ public final class MsgParser
             continue;
          }
 
-         if (line.isEmpty() && msgContext.getFields().isEmpty())
+         if (line.isEmpty() && context.getFields().isEmpty())
          {
-            msgContext.setHeaderComment(commentLines.toString());
+            context.setHeaderComment(commentLines.toString());
             commentLines = new StringJoiner("\n");
             continue;
          }
 
          if (line.equals("---"))
          {
-            // TODO: Handle interface sections
             continue;
          }
 
-         InterfaceField field = InterfaceFieldParser.parseField(msgContext, line, commentLines.toString());
+         InterfaceField field = InterfaceFieldParser.parseField(context, line, commentLines.toString());
          commentLines = new StringJoiner("\n");
 
          if (field != null)
          {
-            if (msgContext.getFields().containsKey(field.getName()))
+            if (context.getFields().containsKey(field.getName()))
             {
                throw new InterfaceFieldParsingException(field.getName(),
                                                         line,
                                                         new IllegalArgumentException("Duplicate field or constant name '" + field.getName() + "'"));
             }
 
-            msgContext.getFields().put(field.getName(), field);
+            context.getFields().put(field.getName(), field);
          }
       }
-
-      return msgContext;
    }
 }

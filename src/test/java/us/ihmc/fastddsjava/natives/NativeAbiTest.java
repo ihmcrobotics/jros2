@@ -82,6 +82,19 @@ public class NativeAbiTest
    }
 
    @Test
+   public void abiV3NativesExposeV3Functions()
+   {
+      assumeTrue(abiVersion() >= ABI_V3, "requires ABI v3 natives");
+
+      ByteBuffer buffer = ByteBuffer.allocateDirect(8);
+      byte[] guid = new byte[16];
+      assertEquals(RETCODE_BAD_PARAMETER, dataWriterWriteBufferWithParams(0, buffer, 8, null, 0, null, null));
+      assertFalse(dataWriterIsMatchedWith(0, guid));
+      assertEquals(-1L, sampleInfoSampleIdentity(0, guid));
+      assertEquals(-1L, sampleInfoRelatedSampleIdentity(0, guid));
+   }
+
+   @Test
    public void takeResultRetcodeDecodesOnlyErrors()
    {
       assertEquals(RETCODE_OK, fastddsjavaTools.takeResultRetcode(0));

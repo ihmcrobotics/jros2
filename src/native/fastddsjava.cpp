@@ -33,6 +33,7 @@
 #include <fastdds/dds/topic/TypeSupport.hpp>
 #include <fastdds/rtps/common/InstanceHandle.hpp>
 #include <fastdds/rtps/common/SerializedPayload.hpp>
+#include <fastdds/rtps/common/WriteParams.hpp>
 
 namespace fdds = eprosima::fastdds::dds;
 namespace frtps = eprosima::fastdds::rtps;
@@ -652,6 +653,25 @@ void copy_guid(const frtps::GUID_t& guid, uint8_t* guid_out)
    std::memcpy(guid_out + 12, guid.entityId.value, 4);
 }
 
+void copy_from_guid_bytes(const uint8_t* guid_in, frtps::GUID_t& guid)
+{
+   std::memcpy(guid.guidPrefix.value, guid_in, 12);
+   std::memcpy(guid.entityId.value, guid_in + 12, 4);
+}
+
+int64_t sequence_number_to_int64(const frtps::SequenceNumber_t& seq)
+{
+   if (seq == frtps::SequenceNumber_t::unknown())
+      return -1;
+   return (static_cast<int64_t>(seq.high) << 32) | static_cast<uint32_t>(seq.low);
+}
+
+void int64_to_sequence_number(int64_t value, frtps::SequenceNumber_t& seq)
+{
+   seq.high = static_cast<int32_t>(value >> 32);
+   seq.low = static_cast<uint32_t>(value & 0xFFFFFFFFULL);
+}
+
 /** One persistent SampleInfo sequence per thread, so take() does not allocate on every call. */
 fdds::SampleInfoSeq& thread_sample_infos()
 {
@@ -887,6 +907,58 @@ uint32_t fastddsjava_datawriter_write_view(void* writer_, const uint8_t* ptr, ui
    view.src_len = len;
    view.has_src_view = true;
    return static_cast<fdds::DataWriter*>(writer_)->write(&view);
+}
+
+uint32_t fastddsjava_datawriter_write_view_with_params(void* writer_, const uint8_t* ptr, uint32_t len,
+                                                       const uint8_t* related_writer_guid, int64_t related_sequence_number,
+                                                       uint8_t* sample_writer_guid_out, int64_t* sample_sequence_number_out)
+{
+   if (writer_ == nullptr || ptr == nullptr || len == 0)
+      return fdds::RETCODE_BAD_PARAMETER;
+
+   fastddsjava_TopicDataWrapper view;
+   view.src_ptr = ptr;
+   view.src_len = len;
+   view.has_src_view = true;
+
+   frtps::WriteParams wparams;
+   if (related_writer_guid != nullptr)
+   {
+      copy_from_guid_bytes(related_writer_guid, wparams.related_sample_identity().writer_guid());
+      if (related_sequence_number >= 0)
+         int64_to_sequence_number(related_sequence_number, wparams.related_sample_identity().sequence_number());
+   }
+
+   fdds::ReturnCode_t ret = static_cast<fdds::DataWriter*>(writer_)->write(&view, wparams);
+   if (fdds::RETCODE_OK == ret)
+   {
+      if (sample_writer_guid_out != nullptr)
+         copy_guid(wparams.sample_identity().writer_guid(), sample_writer_guid_out);
+      if (sample_sequence_number_out != nullptr)
+         *sample_sequence_number_out = sequence_number_to_int64(wparams.sample_identity().sequence_number());
+   }
+   return static_cast<uint32_t>(ret);
+}
+
+bool fastddsjava_datawriter_is_matched_with(void* writer_, const uint8_t* reader_guid)
+{
+   if (writer_ == nullptr || reader_guid == nullptr)
+      return false;
+
+   std::vector<fdds::InstanceHandle_t> handles;
+   if (fdds::RETCODE_OK != static_cast<fdds::DataWriter*>(writer_)->get_matched_subscriptions(handles))
+      return false;
+
+   frtps::GUID_t target;
+   copy_from_guid_bytes(reader_guid, target);
+   for (const fdds::InstanceHandle_t& handle : handles)
+   {
+      frtps::GUID_t matched;
+      frtps::iHandle2GUID(matched, handle);
+      if (matched == target)
+         return true;
+   }
+   return false;
 }
 
 uint32_t fastddsjava_datawriter_set_listener(void* writer_, fastddsjava_DataWriterListener* listener)
@@ -1145,6 +1217,32 @@ fdds::SampleInfo* fastddsjava_create_sample_info()
 void fastddsjava_delete_sample_info(fdds::SampleInfo* info)
 {
    delete info;
+}
+
+int64_t fastddsjava_sample_info_sample_identity(const fdds::SampleInfo* info, uint8_t* writer_guid_out)
+{
+   if (info == nullptr)
+   {
+      if (writer_guid_out != nullptr)
+         std::memset(writer_guid_out, 0, 16);
+      return -1;
+   }
+   if (writer_guid_out != nullptr)
+      copy_guid(info->sample_identity.writer_guid(), writer_guid_out);
+   return sequence_number_to_int64(info->sample_identity.sequence_number());
+}
+
+int64_t fastddsjava_sample_info_related_sample_identity(const fdds::SampleInfo* info, uint8_t* writer_guid_out)
+{
+   if (info == nullptr)
+   {
+      if (writer_guid_out != nullptr)
+         std::memset(writer_guid_out, 0, 16);
+      return -1;
+   }
+   if (writer_guid_out != nullptr)
+      copy_guid(info->related_sample_identity.writer_guid(), writer_guid_out);
+   return sequence_number_to_int64(info->related_sample_identity.sequence_number());
 }
 
 /* ------------------------------------------------------------------------------------------------------------------

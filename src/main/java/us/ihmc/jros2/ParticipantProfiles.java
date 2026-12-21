@@ -371,11 +371,14 @@ final class ParticipantProfiles
       }
       rtps.setBuiltin(builtin);
 
-      // Security
+      // Participant properties: SROS2 security (if enabled) plus fastdds.type_propagation=disabled.
+      // jros2 registers opaque types without XTypes TypeObject, so querying remote endpoints via the TypeLookup
+      // service (e.g. ROS 2 Lyrical / Fast-DDS 3) only delays local endpoint matching after the remote side has
+      // already matched, which can lose initial service requests sent right after discovery.
+      PropertyPolicyType propertyPolicy = new PropertyPolicyType();
+      PropertyPolicyType.Properties properties = new PropertyPolicyType.Properties();
       if (security.getStatus() == ROS2SecurityConfiguration.Status.ENABLED)
       {
-         PropertyPolicyType propertyPolicy = new PropertyPolicyType();
-         PropertyPolicyType.Properties properties = new PropertyPolicyType.Properties();
          for (Map.Entry<String, String> entry : security.getProperties().entrySet())
          {
             PropertyType property = new PropertyType();
@@ -383,9 +386,13 @@ final class ParticipantProfiles
             property.setValue(entry.getValue());
             properties.getProperty().add(property);
          }
-         propertyPolicy.getPropertiesOrBinaryProperties().add(properties);
-         rtps.setPropertiesPolicy(propertyPolicy);
       }
+      PropertyType typePropagation = new PropertyType();
+      typePropagation.setName("fastdds.type_propagation");
+      typePropagation.setValue("disabled");
+      properties.getProperty().add(typePropagation);
+      propertyPolicy.getPropertiesOrBinaryProperties().add(properties);
+      rtps.setPropertiesPolicy(propertyPolicy);
 
       // ROS graph: rmw_fastrtps peers only add participants announcing "enclave=<name>;" (rmw writes a terminating NUL)
       rtps.setUserData(OctetVectorTools.fromAscii("enclave=" + enclave + ";", true));

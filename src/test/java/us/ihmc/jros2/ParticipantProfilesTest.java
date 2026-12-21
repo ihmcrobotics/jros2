@@ -86,6 +86,7 @@ public class ParticipantProfilesTest
 
    private static final String BUILTIN_MEMORY = "<readerHistoryMemoryPolicy>PREALLOCATED_WITH_REALLOC</readerHistoryMemoryPolicy>"
                                                 + "<writerHistoryMemoryPolicy>PREALLOCATED_WITH_REALLOC</writerHistoryMemoryPolicy>";
+   private static final String TYPE_PROPAGATION = "<propertiesPolicy><properties><property><name>fastdds.type_propagation</name><value>disabled</value></property></properties></propertiesPolicy>";
    private static final String ENCLAVE_ROOT = "<userData><value>65.6e.63.6c.61.76.65.3d.2f.3b.00</value></userData>";
    /** jros2's default transports: shared memory with the default segment size, and UDPv4. */
    private static final String DEFAULT_TRANSPORTS = "<userTransports><transport_id>jros2_shm_" + ROS2NodeOptions.DEFAULT_SHM_SEGMENT_SIZE
@@ -114,9 +115,9 @@ public class ParticipantProfilesTest
       assertEquals("/", configuration.enclave);
 
       // Fast-DDS defaults for SUBNET; rmw's builtin memory policy; ROS graph enclave user data; jros2's transports (the
-      // builtin ones with a larger shared-memory segment)
-      assertEquals("<rtps><name>node</name><builtin>" + BUILTIN_MEMORY + "</builtin>" + DEFAULT_TRANSPORTS + "<allocation>" + SEND_BUFFERS + "</allocation>" + ENCLAVE_ROOT
-                   + "</rtps>", rtpsXml(configuration));
+      // builtin ones with a larger shared-memory segment); type_propagation disabled for Fast-DDS 3 / ROS 2 service interop
+      assertEquals("<rtps><name>node</name><builtin>" + BUILTIN_MEMORY + "</builtin>" + DEFAULT_TRANSPORTS + TYPE_PROPAGATION + "<allocation>" + SEND_BUFFERS
+                   + "</allocation>" + ENCLAVE_ROOT + "</rtps>", rtpsXml(configuration));
       assertTrue(configuration.warnings.isEmpty());
 
       assertEquals(ROS2NodeOptions.DEFAULT_SHM_SEGMENT_SIZE, configuration.sharedMemory.getSegmentSize());
@@ -141,8 +142,8 @@ public class ParticipantProfilesTest
       assertTrue(builtin.usesBuiltinTransports());
       assertEquals(0, builtin.sharedMemory.getSegmentSize());
       assertEquals("ROS2NodeOptions", builtin.sharedMemory.getSource());
-      assertEquals("<rtps><name>node</name><builtin>" + BUILTIN_MEMORY + "</builtin><useBuiltinTransports>true</useBuiltinTransports><allocation>" + SEND_BUFFERS
-                   + "</allocation>" + ENCLAVE_ROOT + "</rtps>", rtpsXml(builtin));
+      assertEquals("<rtps><name>node</name><builtin>" + BUILTIN_MEMORY + "</builtin><useBuiltinTransports>true</useBuiltinTransports>" + TYPE_PROPAGATION
+                   + "<allocation>" + SEND_BUFFERS + "</allocation>" + ENCLAVE_ROOT + "</rtps>", rtpsXml(builtin));
    }
 
    @Test
@@ -293,8 +294,8 @@ public class ParticipantProfilesTest
                                                                                                      jros2Settings.Key.STATIC_PEERS,
                                                                                                      "no-such-host.invalid"));
       String xml = rtpsXml(configuration);
-      assertEquals("<rtps><name>node</name><builtin>" + BUILTIN_MEMORY + "</builtin>" + DEFAULT_TRANSPORTS + "<allocation>" + SEND_BUFFERS + "</allocation>" + ENCLAVE_ROOT + "</rtps>",
-                   xml);
+      assertEquals("<rtps><name>node</name><builtin>" + BUILTIN_MEMORY + "</builtin>" + DEFAULT_TRANSPORTS + TYPE_PROPAGATION + "<allocation>" + SEND_BUFFERS
+                   + "</allocation>" + ENCLAVE_ROOT + "</rtps>", xml);
       assertEquals(1, configuration.warnings.size());
    }
 

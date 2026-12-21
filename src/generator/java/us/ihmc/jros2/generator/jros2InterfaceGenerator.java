@@ -15,8 +15,13 @@
  */
 package us.ihmc.jros2.generator;
 
+import us.ihmc.jros2.parser.ActionContext;
+import us.ihmc.jros2.parser.ActionParser;
+import us.ihmc.jros2.parser.ActionSectionContext;
 import us.ihmc.jros2.parser.MsgContext;
 import us.ihmc.jros2.parser.MsgParser;
+import us.ihmc.jros2.parser.SrvContext;
+import us.ihmc.jros2.parser.SrvParser;
 import us.ihmc.jros2.parser.field.InterfaceFieldParsingException;
 
 import java.io.IOException;
@@ -130,8 +135,10 @@ public final class jros2InterfaceGenerator
       long startTime = System.currentTimeMillis();
       Path outputDirPath = outputDir.toAbsolutePath().normalize();
 
-      // Pass 1: parse every message of every package
+      // Pass 1: parse every .msg, .srv and .action file of every package
       Map<String, MsgContext> parsed = new LinkedHashMap<>();
+      List<SrvContext> parsedServices = new ArrayList<>();
+      List<ActionContext> parsedActions = new ArrayList<>();
       Map<String, String> normalizedDefinitions = new TreeMap<>();
       for (Path packagePath : packagePaths)
       {
@@ -141,9 +148,9 @@ public final class jros2InterfaceGenerator
             continue;
          }
 
-         for (Path msgFile : listMsgFiles(packagePath))
+         for (Path msgFile : listInterfaceFiles(packagePath, "msg", ".msg"))
          {
-            String packageResourceName = packageResourceName(packagePath, msgFile);
+            String packageResourceName = packageResourceName(packagePath, msgFile, ".msg");
             String msgFileContent = Files.readString(msgFile);
             MsgContext context;
             try
@@ -157,6 +164,46 @@ public final class jros2InterfaceGenerator
             }
             parsed.put(context.getRosTypeName(), context);
             normalizedDefinitions.put(context.getRosTypeName(), normalizeDefinition(msgFileContent));
+         }
+
+         for (Path srvFile : listInterfaceFiles(packagePath, "srv", ".srv"))
+         {
+            String packageResourceName = packageResourceName(packagePath, srvFile, ".srv");
+            String srvFileContent = Files.readString(srvFile);
+            SrvContext srvContext;
+            try
+            {
+               srvContext = SrvParser.parseSrv(srvFileContent, packageResourceName);
+            }
+            catch (InterfaceFieldParsingException | IllegalArgumentException e)
+            {
+               System.err.println(srvFile + ": " + e.getMessage());
+               throw e;
+            }
+            parsed.put(srvContext.getRequestContext().getRosTypeName(), srvContext.getRequestContext());
+            parsed.put(srvContext.getResponseContext().getRosTypeName(), srvContext.getResponseContext());
+            parsedServices.add(srvContext);
+         }
+
+         for (Path actionFile : listInterfaceFiles(packagePath, "action", ".action"))
+         {
+            String packageResourceName = packageResourceName(packagePath, actionFile, ".action");
+            String actionFileContent = Files.readString(actionFile);
+            ActionContext actionContext;
+            try
+            {
+               actionContext = ActionParser.parseAction(actionFileContent, packageResourceName);
+            }
+            catch (InterfaceFieldParsingException | IllegalArgumentException e)
+            {
+               System.err.println(actionFile + ": " + e.getMessage());
+               throw e;
+            }
+            for (ActionSectionContext sectionContext : actionContext.getAllContexts())
+            {
+               parsed.put(sectionContext.getRosTypeName(), sectionContext);
+            }
+            parsedActions.add(actionContext);
          }
       }
 
@@ -180,8 +227,48 @@ public final class jros2InterfaceGenerator
       }
 
       // Pass 2: hash and generate
+      for (SrvContext srvContext : parsedServices)
+      {
+         try
+         {
+            srvContext.setServiceTypeHash(hasher.hashService(srvContext.getRosTypeName(), srvContext.getRequestContext(), srvContext.getResponseContext()));
+         }
+         catch (TypeDescriptionHasher.UnresolvedTypeException e)
+         {
+            System.err.println("WARNING: no service type hash for " + srvContext.getRosTypeName() + ": " + e.getMessage()
+                               + ". Add the package that defines it to the packagePaths or dependencyPaths.");
+            srvContext.setServiceTypeHash(null);
+         }
+      }
+      for (ActionContext actionContext : parsedActions)
+      {
+         try
+         {
+            actionContext.setSendGoalServiceTypeHash(hasher.hashService(actionContext.getSendGoalRosServiceName(),
+                                                                        actionContext.getSendGoalRequestContext(),
+                                                                        actionContext.getSendGoalResponseContext()));
+         }
+         catch (TypeDescriptionHasher.UnresolvedTypeException e)
+         {
+            System.err.println("WARNING: no service type hash for " + actionContext.getSendGoalRosServiceName() + ": " + e.getMessage());
+            actionContext.setSendGoalServiceTypeHash(null);
+         }
+         try
+         {
+            actionContext.setGetResultServiceTypeHash(hasher.hashService(actionContext.getGetResultRosServiceName(),
+                                                                         actionContext.getGetResultRequestContext(),
+                                                                         actionContext.getGetResultResponseContext()));
+         }
+         catch (TypeDescriptionHasher.UnresolvedTypeException e)
+         {
+            System.err.println("WARNING: no service type hash for " + actionContext.getGetResultRosServiceName() + ": " + e.getMessage());
+            actionContext.setGetResultServiceTypeHash(null);
+         }
+      }
+
       int totalInterfacesGenerated = 0;
       Set<Path> generatedPaths = new HashSet<>();
+      Set<String> generatedClassKeys = new HashSet<>();
       for (MsgContext context : parsed.values())
       {
          try
@@ -208,7 +295,44 @@ public final class jros2InterfaceGenerator
          Files.createDirectories(outputFilePath.getParent());
          Files.writeString(outputFilePath, classContent, StandardCharsets.UTF_8);
          generatedPaths.add(outputFilePath.toAbsolutePath().normalize());
+         generatedClassKeys.add(context.getJavaPackageName() + "." + context.getJavaClassName());
          System.out.printf("%-40s | %s%n", packageResourceName, outputFilePath.toAbsolutePath());
+         totalInterfacesGenerated++;
+      }
+
+      for (SrvContext srvContext : parsedServices)
+      {
+         String pkg = srvContext.getPackageName();
+         String className = srvContext.getServiceName();
+         if (!generatedClassKeys.add(pkg + "." + className))
+         {
+            className = className + "_Service";
+            generatedClassKeys.add(pkg + "." + className);
+         }
+         String classContent = ROS2MessageGenerator.generateServiceDescriptorContents(srvContext, className);
+         Path outputFilePath = outputDirPath.resolve(pkg.replace(".", "/") + "/" + className + ".java");
+         Files.createDirectories(outputFilePath.getParent());
+         Files.writeString(outputFilePath, classContent, StandardCharsets.UTF_8);
+         generatedPaths.add(outputFilePath.toAbsolutePath().normalize());
+         System.out.printf("%-40s | %s%n", srvContext.getRosTypeName(), outputFilePath.toAbsolutePath());
+         totalInterfacesGenerated++;
+      }
+
+      for (ActionContext actionContext : parsedActions)
+      {
+         String pkg = actionContext.getPackageName();
+         String className = actionContext.getActionName();
+         if (!generatedClassKeys.add(pkg + "." + className))
+         {
+            className = className + "_Action";
+            generatedClassKeys.add(pkg + "." + className);
+         }
+         String classContent = ROS2MessageGenerator.generateActionDescriptorContents(actionContext, className);
+         Path outputFilePath = outputDirPath.resolve(pkg.replace(".", "/") + "/" + className + ".java");
+         Files.createDirectories(outputFilePath.getParent());
+         Files.writeString(outputFilePath, classContent, StandardCharsets.UTF_8);
+         generatedPaths.add(outputFilePath.toAbsolutePath().normalize());
+         System.out.printf("%-40s | %s%n", pkg + "/action/" + actionContext.getActionName(), outputFilePath.toAbsolutePath());
          totalInterfacesGenerated++;
       }
 
@@ -340,9 +464,9 @@ public final class jros2InterfaceGenerator
 
          for (Path packagePath : packages)
          {
-            for (Path msgFile : listMsgFiles(packagePath))
+            for (Path msgFile : listInterfaceFiles(packagePath, "msg", ".msg"))
             {
-               String packageResourceName = packageResourceName(packagePath, msgFile);
+               String packageResourceName = packageResourceName(packagePath, msgFile, ".msg");
                String[] packageAndType = packageResourceName.split("/");
                files.putIfAbsent(packageAndType[0] + "/msg/" + packageAndType[1], msgFile);
             }
@@ -386,25 +510,25 @@ public final class jros2InterfaceGenerator
       return null;
    }
 
-   private static List<Path> listMsgFiles(Path packagePath) throws IOException
+   private static List<Path> listInterfaceFiles(Path packagePath, String subdirectory, String extension) throws IOException
    {
-      Path msgDirPath = packagePath.resolve("msg");
-      List<Path> msgFiles = new ArrayList<>();
-      if (Files.isDirectory(msgDirPath))
+      Path dirPath = packagePath.resolve(subdirectory);
+      List<Path> files = new ArrayList<>();
+      if (Files.isDirectory(dirPath))
       {
-         DirectoryStream.Filter<Path> msgFileFilter = path -> Files.isRegularFile(path) && path.getFileName().toString().endsWith(".msg");
-         try (DirectoryStream<Path> stream = Files.newDirectoryStream(msgDirPath, msgFileFilter))
+         DirectoryStream.Filter<Path> filter = path -> Files.isRegularFile(path) && path.getFileName().toString().endsWith(extension);
+         try (DirectoryStream<Path> stream = Files.newDirectoryStream(dirPath, filter))
          {
-            stream.forEach(msgFiles::add);
+            stream.forEach(files::add);
          }
       }
-      msgFiles.sort(null);
-      return msgFiles;
+      files.sort(null);
+      return files;
    }
 
-   private static String packageResourceName(Path packagePath, Path msgFile)
+   private static String packageResourceName(Path packagePath, Path file, String extension)
    {
-      String fileName = msgFile.getFileName().toString();
-      return packagePath.toAbsolutePath().normalize().getFileName().toString() + "/" + fileName.substring(0, fileName.length() - ".msg".length());
+      String fileName = file.getFileName().toString();
+      return packagePath.toAbsolutePath().normalize().getFileName().toString() + "/" + fileName.substring(0, fileName.length() - extension.length());
    }
 }

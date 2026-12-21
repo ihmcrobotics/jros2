@@ -60,6 +60,8 @@ public final class fastddsjava
    public static final int ABI_V1 = 1;
    /** Native ABI adding {@link #dataWriterWriteBuffer}, {@link #dataReaderTakeNextToBuffer} and {@link #nativeHasSecurity}. */
    public static final int ABI_V2 = 2;
+   /** Native ABI adding {@link #dataWriterWriteBufferWithParams}, {@link #dataWriterIsMatchedWith} and SampleInfo identity getters. */
+   public static final int ABI_V3 = 3;
 
    /** {@link #dataReaderTakeNextToBuffer} result: no sample was available. */
    public static final int TAKE_NO_DATA = -1;
@@ -165,6 +167,20 @@ public final class fastddsjava
     *       payload pool (fixed-size PREALLOCATED memory policy)
     */
    public static native int dataWriterWriteBuffer(long fastddsDataWriter, ByteBuffer src, int length);
+
+   /**
+    * ABI v3+: zero-copy write with RTPS {@code WriteParams} (for ROS 2 service request/response correlation).
+    * If {@code relatedWriterGuid} is non-null (16 bytes), sets {@code related_sample_identity.writer_guid} and, when
+    * {@code relatedSequenceNumber >= 0}, sets its sequence number (negative keeps {@code SequenceNumber_t::unknown()}).
+    * On {@link #RETCODE_OK}, fills {@code sampleWriterGuidOut} (if non-null) and {@code sampleSequenceNumberOut[0]} (if non-null).
+    */
+   public static native int dataWriterWriteBufferWithParams(long fastddsDataWriter, ByteBuffer src, int length, byte[] relatedWriterGuid, long relatedSequenceNumber, byte[] sampleWriterGuidOut, long[] sampleSequenceNumberOut);
+
+   /**
+    * ABI v3+: returns true if {@code fastddsDataWriter} is currently matched with a remote DataReader whose 16-byte GUID
+    * equals {@code readerGuid}.
+    */
+   public static native boolean dataWriterIsMatchedWith(long fastddsDataWriter, byte[] readerGuid);
 
    /**
     * ABI v2+: takes the next sample (any sample state) from the reader. A valid sample whose payload fits in
@@ -304,6 +320,12 @@ public final class fastddsjava
    public static native short sampleInfoViewState(long fastddsSampleInfo);
 
    public static native short sampleInfoInstanceState(long fastddsSampleInfo);
+
+   /** ABI v3+: fills {@code writerGuidOut} (16 bytes, optional) with {@code sample_identity.writer_guid} and returns its sequence number (-1 if unknown). */
+   public static native long sampleInfoSampleIdentity(long fastddsSampleInfo, byte[] writerGuidOut);
+
+   /** ABI v3+: fills {@code writerGuidOut} (16 bytes, optional) with {@code related_sample_identity.writer_guid} and returns its sequence number (-1 if unknown). */
+   public static native long sampleInfoRelatedSampleIdentity(long fastddsSampleInfo, byte[] writerGuidOut);
 
    public static native long createDataReaderListener();
 

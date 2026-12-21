@@ -39,6 +39,12 @@ final class ROS2Names
 
    /** The DDS topic name prefix for ROS topics. */
    static final String TOPIC_PREFIX = "rt";
+   /** The DDS topic name prefix and suffix for ROS service requests. */
+   static final String SERVICE_REQUEST_PREFIX = "rq";
+   static final String SERVICE_REQUEST_SUFFIX = "Request";
+   /** The DDS topic name prefix and suffix for ROS service replies. */
+   static final String SERVICE_RESPONSE_PREFIX = "rr";
+   static final String SERVICE_RESPONSE_SUFFIX = "Reply";
 
    private ROS2Names()
    {
@@ -404,6 +410,22 @@ final class ROS2Names
    static String ddsTopicName(String fullyQualifiedTopicName)
    {
       return TOPIC_PREFIX + fullyQualifiedTopicName;
+   }
+
+   /**
+    * @return the DDS topic name for requests to a fully qualified ROS service, e.g. "rq/add_two_intsRequest"
+    */
+   static String ddsServiceRequestTopicName(String fullyQualifiedServiceName)
+   {
+      return SERVICE_REQUEST_PREFIX + fullyQualifiedServiceName + SERVICE_REQUEST_SUFFIX;
+   }
+
+   /**
+    * @return the DDS topic name for replies from a fully qualified ROS service, e.g. "rr/add_two_intsReply"
+    */
+   static String ddsServiceResponseTopicName(String fullyQualifiedServiceName)
+   {
+      return SERVICE_RESPONSE_PREFIX + fullyQualifiedServiceName + SERVICE_RESPONSE_SUFFIX;
    }
 
    private static final String SUBSTITUTION_UNALLOWED_CHARACTERS = "substitution name must not contain characters other than alphanumerics or '_'";
