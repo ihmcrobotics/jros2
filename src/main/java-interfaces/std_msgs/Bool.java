@@ -27,12 +27,15 @@ public class Bool implements ROS2Message<Bool>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Bool_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Bool, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_feb91e995ff9ebd09c0cb3d2aed18b11077585839fb5db80193b62d74528f6c9";
+
    private boolean data_;
 
    public Bool()
    {
-      data_ = (boolean) false;
-
    }
 
    public Bool(Bool from)
@@ -46,7 +49,7 @@ public class Bool implements ROS2Message<Bool>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -55,21 +58,23 @@ public class Bool implements ROS2Message<Bool>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeBoolean(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readBoolean();
-
    }
 
    @Override
    public void set(Bool from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public boolean getData()
@@ -82,7 +87,6 @@ public class Bool implements ROS2Message<Bool>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -91,7 +95,7 @@ public class Bool implements ROS2Message<Bool>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

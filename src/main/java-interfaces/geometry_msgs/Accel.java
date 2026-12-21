@@ -21,6 +21,11 @@ public class Accel implements ROS2Message<Accel>
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Accel_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Accel, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_dc448243ded9b1fcbcca24aba0c22f013dae06c354ba2d849571c0a2a3f57ca0";
+
+   /**
       This expresses acceleration in free space broken into its linear and angular parts.
    */
    private final geometry_msgs.Vector3 linear_;
@@ -30,7 +35,6 @@ public class Accel implements ROS2Message<Accel>
    {
       linear_ = new geometry_msgs.Vector3();
       angular_ = new geometry_msgs.Vector3();
-
    }
 
    public Accel(Accel from)
@@ -55,7 +59,6 @@ public class Accel implements ROS2Message<Accel>
    {
       linear_.serialize(buffer);
       angular_.serialize(buffer);
-
    }
 
    @Override
@@ -63,15 +66,18 @@ public class Accel implements ROS2Message<Accel>
    {
       linear_.deserialize(buffer);
       angular_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Accel from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       linear_.set(from.linear_);
       angular_.set(from.angular_);
-
    }
 
    public geometry_msgs.Vector3 getLinear()
@@ -84,7 +90,6 @@ public class Accel implements ROS2Message<Accel>
       return angular_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -95,7 +100,7 @@ public class Accel implements ROS2Message<Accel>
       builder.append("angular_=");
       builder.append(angular_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

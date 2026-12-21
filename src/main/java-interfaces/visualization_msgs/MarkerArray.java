@@ -18,12 +18,16 @@ public class MarkerArray implements ROS2Message<MarkerArray>
 {
    public static final java.lang.String name = "visualization_msgs::msg::dds_::MarkerArray_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of visualization_msgs/msg/MarkerArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_86cb8800b6fb05b5eff1abd7a56f62a5641d3ae9a1c29e78e67e704f1d067dcf";
+
    private final IDLObjectSequence<visualization_msgs.Marker> markers_;
 
    public MarkerArray()
    {
       markers_ = new IDLObjectSequence<visualization_msgs.Marker>(visualization_msgs.Marker.class);
-
    }
 
    public MarkerArray(MarkerArray from)
@@ -46,28 +50,29 @@ public class MarkerArray implements ROS2Message<MarkerArray>
    public void serialize(CDRBuffer buffer)
    {
       markers_.serialize(buffer);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       markers_.deserialize(buffer);
-
    }
 
    @Override
    public void set(MarkerArray from)
    {
-      markers_.set(from.markers_);
+      if (from == this)
+      {
+         return;
+      }
 
+      markers_.set(from.markers_, visualization_msgs.Marker::set); // copies the elements, never shares them
    }
 
    public IDLObjectSequence<visualization_msgs.Marker> getMarkers()
    {
       return markers_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -77,7 +82,7 @@ public class MarkerArray implements ROS2Message<MarkerArray>
       builder.append("markers_=");
       builder.append(markers_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

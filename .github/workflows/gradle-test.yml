@@ -2,36 +2,64 @@ name: Test
 
 on:
   workflow_dispatch:
+    inputs:
+      desktop_only:
+        description: Run only the Windows and macOS jobs
+        type: boolean
+        default: false
   push:
     branches: [ develop ]
   pull_request:
     branches: [ develop ]
-  # schedule:
-  #   - cron: '0 */8 * * *'
+  schedule:
+    - cron: '0 6 * * 0'
+
+env:
+  # Native ABI (fastddsjava.abiVersion()) that the committed Android, musl and riscv64 natives must implement. They must
+  # also be built with DDS-Security. Checked by NativeLibraryLoadTest (Android) and examples/native-check.
+  JROS2_EXPECTED_NATIVE_ABI: '2'
 
 jobs:
+  # Pull requests run the fast representative matrix (Humble + Jazzy + allocation + Android lint/AAR/R8 + musl + desktop +
+  # Docker). Pushes to develop, weekly schedules and manual dispatches run the full ROS 2 distro matrix, Android emulators
+  # and QEMU riscv64 check.
+  plan:
+    if: ${{ !inputs.desktop_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.plan.outputs.linux }}
+    steps:
+      - id: plan
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            linux='[{"ros_distro":"humble","ubuntu":"22.04"},{"ros_distro":"jazzy","ubuntu":"24.04","coverage":"true"},{"ros_distro":"jazzy","ubuntu":"24.04","intraprocess":"false"}]'
+          else
+            linux='[{"ros_distro":"foxy","ubuntu":"20.04"},{"ros_distro":"humble","ubuntu":"22.04"},{"ros_distro":"jazzy","ubuntu":"24.04","coverage":"true"},{"ros_distro":"jazzy","ubuntu":"24.04","intraprocess":"false"},{"ros_distro":"kilted","ubuntu":"24.04"},{"ros_distro":"lyrical","ubuntu":"26.04"}]'
+          fi
+          echo "linux=$linux" >> "$GITHUB_OUTPUT"
+
   # Major ROS 2 distros + Foxy for Ubuntu 20.04 / GLIBC 2.31 coverage.
   # Platform mapping: foxy=20.04, humble=22.04, jazzy/kilted=24.04, lyrical=26.04.
+  # On GitHub Actions jros2 enables Fast-DDS intraprocess delivery by default (jros2SettingsDefault checks GITHUB_ACTIONS);
+  # everywhere else the default is off. The extra jazzy entry therefore runs the suite with intraprocess delivery
+  # explicitly disabled, i.e. with the default users get. The jazzy entry with coverage produces the JaCoCo report.
   test-linux:
-    name: Linux (ROS 2 ${{ matrix.ros_distro }} / Ubuntu ${{ matrix.ubuntu }})
+    name: Linux (ROS 2 ${{ matrix.ros_distro }} / Ubuntu ${{ matrix.ubuntu }}${{ matrix.intraprocess == 'false' && ' / no intraprocess' || '' }})
+    needs: plan
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - ros_distro: foxy
-            ubuntu: '20.04'
-          - ros_distro: humble
-            ubuntu: '22.04'
-          - ros_distro: jazzy
-            ubuntu: '24.04'
-          - ros_distro: kilted
-            ubuntu: '24.04'
-          - ros_distro: lyrical
-            ubuntu: '26.04'
+        include: ${{ fromJSON(needs.plan.outputs.linux) }}
     container:
       image: osrf/ros:${{ matrix.ros_distro }}-desktop
+      # Every jros2 participant allocates a 4 MiB shared-memory segment (README, "Large messages and shared memory");
+      # Docker's default /dev/shm (64 MB) would make participants fall back to Fast-DDS's 512 KiB segment.
+      options: --shm-size=1g
     defaults:
       run:
         # Older ROS images (e.g. foxy/focal) default to dash in job containers.
@@ -56,17 +84,190 @@ jobs:
           distribution: 'temurin'
 
       - name: Run tests
-        run: ROS_DISTRO=${{ matrix.ros_distro }} ./gradlew test
+        env:
+          ROS_DISTRO: ${{ matrix.ros_distro }}
+        run: |
+          set -euo pipefail
+          # Only set the variable when the matrix asks for it, so the other entries keep the CI default.
+          if [ -n "${{ matrix.intraprocess }}" ]; then
+            export FASTDDS_INTRAPROCESS_DELIVERY="${{ matrix.intraprocess }}"
+            echo "FASTDDS_INTRAPROCESS_DELIVERY=$FASTDDS_INTRAPROCESS_DELIVERY"
+          fi
+          ./gradlew test --continue
+
+      # Uses the execution data of the test run above; -x keeps Gradle from running (or re-running failed) tests here.
+      - name: Coverage report (JaCoCo)
+        if: matrix.coverage == 'true' && (success() || failure())
+        run: ./gradlew :jros2-test:jacocoTestReport -x :jros2-test:test
+
+      - name: Upload coverage report
+        if: matrix.coverage == 'true' && (success() || failure())
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-${{ matrix.ros_distro }}
+          path: src/test/build/reports/jacoco/
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Fails the coverage job when the hand-written code falls below the thresholds in build.gradle.kts. Runs only after a
+      # successful test run (failed tests lower the coverage).
+      - name: Coverage gate (JaCoCo)
+        if: matrix.coverage == 'true'
+        run: ./gradlew :jros2-test:jacocoTestCoverageVerification -x :jros2-test:test
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-linux-${{ matrix.ros_distro }}${{ matrix.intraprocess == 'false' && '-no-intraprocess' || '' }}
+          path: |
+            src/test/build/test-results/
+            src/test/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Print error logs
         if: failure()
         run: find . -name 'hs_err*' -type f -exec cat {} +
 
-  # Build the Android AAR and verify that bundled natives load on an x86_64 emulator.
-  test-android:
-    name: Android (AAR + native load)
+  # Allocation tests (README, "Allocation-free hot paths"): ROS2AllocationTest (ThreadMXBean with -XX:-DoEscapeAnalysis)
+  # and EpsilonGcAllocationTest (Epsilon GC bounded-heap smoke test).
+  test-allocation:
+    name: Allocation tests (ROS 2 jazzy / Ubuntu 24.04)
+    if: ${{ !inputs.desktop_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: osrf/ros:jazzy-desktop
+      options: --shm-size=1g
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Run allocation tests
+        env:
+          ROS_DISTRO: jazzy
+        run: ./gradlew :jros2-test:allocationTest --continue
+
+      - name: Upload allocation test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allocation-test-results
+          path: |
+            src/test/build/test-results/allocationTest/
+            src/test/build/reports/tests/allocationTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Print error logs
+        if: failure()
+        run: find . -name 'hs_err*' -type f -exec cat {} +
+
+  # Android Lint is the gate for "no API above minSdk 26" in the shared ../src/main/java sources (NewApi, InlinedApi,
+  # Override, ... are errors; lintRelease) and in the instrumented tests (lintDebug, checkTestSources), plus static ELF
+  # verification of android/src/main/jniLibs (scripts/docker/verify-natives.sh), release AAR verification, and the R8
+  # validation of android/consumer-rules.pro.
+  lint-android:
+    name: Android (Lint API gate, jniLibs, AAR, R8 rules)
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          # platforms;android-35 = compileSdk; build-tools 34.0.0 is the default of AGP 8.7.3 (no download during the build);
+          # build-tools 36.1.0 provides dexdump and lib/d8.jar (R8 9.0.3) for consumer-rules-check/validate.sh.
+          sdkmanager --install "platforms;android-35" "build-tools;34.0.0" "build-tools;36.1.0" "platform-tools"
+
+      - name: Android Lint and release AAR verification
+        working-directory: android
+        run: ./gradlew lintRelease lintDebug verifyAar --stacktrace
+
+      - name: Print the lint reports
+        if: failure()
+        run: cat android/build/reports/lint-results-release.txt android/build/reports/lint-results-debug.txt || true
+
+      - name: Verify Android jniLibs (ELF, 16 KB alignment, stripped, JNI exports)
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            bash scripts/docker/verify-natives.sh "android-$abi" "android/src/main/jniLibs/$abi" \
+              src/main/java/us/ihmc/fastddsjava/natives/fastddsjava.java
+          done
+
+      - name: Build jros2 jar
+        if: success() || failure()
+        run: ./gradlew jar
+
+      - name: Validate consumer-rules.pro with R8 (positive and negative control)
+        if: success() || failure()
+        env:
+          ROS_DOMAIN_ID: '77'
+        run: |
+          set -euo pipefail
+          JAR=$(ls build/libs/jros2-*.jar | grep -v -e sources -e javadoc | head -1)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0" bash android/consumer-rules-check/validate.sh "$JAR"
+
+      - name: Upload lint reports
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-lint
+          path: |
+            android/build/reports/lint-results-release.*
+            android/build/reports/lint-results-debug.*
+            android/build/reports/aar/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Builds the AAR and runs the instrumented tests (android/src/androidTest) on x86_64 emulators:
+  # API 26 (minSdk), API 31, API 35 with 16 KB memory pages (google_apis_ps16k) and API 36.1 (Android 16).
+  # Runs on pushes to develop, weekly schedules and manual dispatches (PRs run lint-android above).
+  test-android:
+    name: Android API ${{ matrix.api-level }} (${{ matrix.target }})
+    if: ${{ !inputs.desktop_only && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api-level: '26'
+            target: google_apis
+            page-size: 4096
+          - api-level: '31'
+            target: google_apis
+            page-size: 4096
+          - api-level: '35'
+            target: google_apis_ps16k
+            page-size: 16384
+          - api-level: '36.1'
+            target: google_apis_playstore
+            page-size: 4096
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -90,64 +291,137 @@ jobs:
       - name: Install Android SDK packages
         run: |
           set -euo pipefail
-          # JNI libs are prebuilt in jniLibs; NDK is not required to assemble the AAR.
           sdkmanager --install \
             "platforms;android-35" \
-            "build-tools;35.0.0" \
+            "build-tools;34.0.0" \
             "platform-tools" \
-            "emulator" \
-            "system-images;android-30;google_apis;x86_64"
+            "emulator"
 
-      - name: Verify committed Android JNI libraries
-        run: |
-          set -euo pipefail
-          for abi in arm64-v8a armeabi-v7a x86_64; do
-            for lib in libfastcdr.so libfastdds.so libjnifastddsjava.so libc++_shared.so; do
-              test -f "android/src/main/jniLibs/$abi/$lib" || {
-                echo "Missing android/src/main/jniLibs/$abi/$lib"
-                exit 1
-              }
-            done
-            echo "OK jniLibs/$abi"
-            ls -la "android/src/main/jniLibs/$abi"
-          done
+      - name: Create a throw-away SROS2 keystore
+        run: bash android/src/androidTest/sros2/make-test-keystore.sh "$RUNNER_TEMP/sros2-keystore"
 
-      - name: Build Android release AAR
-        working-directory: android
-        run: ./gradlew assembleRelease --stacktrace
-
-      - name: Verify AAR packages JNI libraries
+      - name: Build and verify the Android release AAR, build the test APK
         working-directory: android
         run: |
           set -euo pipefail
-          AAR=$(find build/outputs/aar -name '*.aar' | head -1)
-          test -n "$AAR" || { echo "No AAR produced under build/outputs/aar"; find build -type f | head -50; exit 1; }
-          echo "Built AAR: $AAR"
-          unzip -l "$AAR"
+          ./gradlew assembleRelease verifyAar assembleDebugAndroidTest -Pjros2.sros2Keystore="$RUNNER_TEMP/sros2-keystore" --stacktrace
+          cat build/reports/aar/verifyAar.txt
+          unzip -l build/outputs/aar/*.aar
 
-          for abi in arm64-v8a armeabi-v7a x86_64; do
-            for lib in libfastcdr.so libfastdds.so libjnifastddsjava.so libc++_shared.so; do
-              unzip -l "$AAR" | grep -q "jni/$abi/$lib" || {
-                echo "AAR missing jni/$abi/$lib"
-                exit 1
-              }
-            done
-            echo "OK AAR contains jni/$abi natives"
-          done
-
-      - name: Run Android native library load test
+      - name: Run instrumented tests on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
-          target: google_apis
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          target: ${{ matrix.target }}
+          ram-size: 4096M
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none -camera-front none
+          emulator-boot-timeout: 1200
           disable-animations: true
           working-directory: android
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: |
+            bash src/androidTest/wait-for-device-ready.sh
+            ./gradlew connectedDebugAndroidTest --stacktrace -Pjros2.sros2Keystore=${{ runner.temp }}/sros2-keystore -Pandroid.testInstrumentationRunnerArguments.expectedPageSize=${{ matrix.page-size }} -Pandroid.testInstrumentationRunnerArguments.expectedAbiVersion=${{ env.JROS2_EXPECTED_NATIVE_ABI }} -Pandroid.testInstrumentationRunnerArguments.expectSecurity=true
+            bash src/androidTest/instrument-abi.sh arm64-v8a build/outputs/apk/androidTest/debug/jros2-android-debug-androidTest.apk -e expectedPageSize ${{ matrix.page-size }} -e expectedAbiVersion ${{ env.JROS2_EXPECTED_NATIVE_ABI }} -e expectSecurity true
+
+      - name: Upload instrumented test results
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-tests-api${{ matrix.api-level }}-${{ matrix.target }}
+          path: |
+            android/build/reports/androidTests/
+            android/build/outputs/androidTest-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # musl libc (Alpine): the bundled linux-musl-x86_64 natives must load (native check), and the unit tests must
+  # pass (ROS 2 CLI interop tests skip themselves without a ROS 2 installation).
+  test-musl:
+    name: Alpine Linux (musl x86_64)
+    if: ${{ !inputs.desktop_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Native check and unit tests in alpine:3.22 (OpenJDK 17)
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/w" -w /w -e GITHUB_ACTIONS -e JROS2_EXPECTED_NATIVE_ABI -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=0 alpine:3.22 sh -euc '
+            apk add --no-cache openjdk17 bash git libstdc++ binutils
+            cat /etc/alpine-release
+            ldd --version 2>&1 | head -1 || true
+            java -version
+            ls -la src/main/resources/fastddsjava/native/linux-musl-x86_64/
+            ./gradlew --no-daemon jar
+            JAR=$(ls build/libs/jros2-*.jar | grep -v -e sources -e javadoc | head -1)
+            mkdir -p build/native-check
+            javac --release 17 -encoding UTF-8 -cp "$JAR" -d build/native-check examples/native-check/src/main/java/us/ihmc/NativeCheck.java
+            java -cp "$JAR:build/native-check" us.ihmc.NativeCheck --expect-abi "$JROS2_EXPECTED_NATIVE_ABI" --expect-security
+            ./gradlew --no-daemon :jros2-test:test --continue
+          '
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-musl
+          path: |
+            src/test/build/test-results/
+            src/test/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Print error logs
+        if: failure()
+        run: find . -name 'hs_err*' -type f -exec cat {} +
+
+  # riscv64: runs the native check in an emulated riscv64 container (QEMU user mode).
+  # Runs on pushes to develop, weekly schedules and manual dispatches.
+  riscv64-native-check:
+    name: riscv64 native check (QEMU)
+    if: ${{ !inputs.desktop_only && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Verify riscv64 natives are bundled
+        run: ls -la src/main/resources/fastddsjava/native/linux-riscv64/
+
+      - name: Build jar and the native check
+        run: |
+          set -euo pipefail
+          ./gradlew jar
+          JAR=$(ls build/libs/jros2-*.jar | grep -v -e sources -e javadoc | head -1)
+          cp "$JAR" build/jros2-check.jar
+          mkdir -p build/native-check
+          javac --release 17 -encoding UTF-8 -cp "$JAR" -d build/native-check examples/native-check/src/main/java/us/ihmc/NativeCheck.java
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: riscv64
+
+      - name: Run the native check on linux/riscv64 (eclipse-temurin:17-jre-noble)
+        run: |
+          set -euo pipefail
+          docker run --rm --platform linux/riscv64 -v "$PWD/build:/w" -w /w -e ROS_DOMAIN_ID=0 -e JROS2_EXPECTED_NATIVE_ABI \
+            eclipse-temurin:17-jre-noble \
+            sh -c 'uname -m && java -version && java -cp jros2-check.jar:native-check us.ihmc.NativeCheck --expect-abi "$JROS2_EXPECTED_NATIVE_ABI" --expect-security'
 
   test-docker:
     name: Docker Integration Tests
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -169,12 +443,46 @@ jobs:
       - name: Run Docker integration tests
         run: ROS_DISTRO=jazzy ./gradlew testInterfaceWhitelistDocker
 
-  test-windows:
-    name: Windows
-    runs-on: windows-latest
-    timeout-minutes: 10
+  # Windows (x86_64 and ARM64) and macOS (Intel and ARM64).
+  # Temurin publishes no JDK 17 for Windows aarch64, so Windows ARM uses Microsoft's JDK and verifies native aarch64 execution.
+  test-desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            java_dist: temurin
+            java_arch: ''
+            check_arm64: false
+            artifact: windows
+            java_tool_options: -Dfile.encoding=UTF-8
+          - name: Windows (ARM)
+            os: windows-11-arm
+            java_dist: microsoft
+            java_arch: aarch64
+            check_arm64: true
+            artifact: windows-arm
+            java_tool_options: -Dfile.encoding=UTF-8
+          - name: macOS (Intel)
+            os: macos-26-intel
+            java_dist: temurin
+            java_arch: ''
+            check_arm64: false
+            artifact: macos-intel
+            java_tool_options: ''
+          - name: macOS (ARM)
+            os: macos-26
+            java_dist: temurin
+            java_arch: ''
+            check_arm64: false
+            artifact: macos-arm
+            java_tool_options: ''
     env:
-      JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+      JAVA_TOOL_OPTIONS: ${{ matrix.java_tool_options }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -183,42 +491,54 @@ jobs:
         uses: actions/setup-java@v5
         with:
           java-version: '17'
-          distribution: 'temurin'
+          distribution: ${{ matrix.java_dist }}
+          architecture: ${{ matrix.java_arch }}
+
+      - name: Check that the JVM runs natively on ARM64
+        if: matrix.check_arm64
+        shell: bash
+        run: java -XshowSettings:properties -version 2>&1 | grep -E 'os\.arch = aarch64'
 
       - name: Run tests
         shell: bash
-        run: ./gradlew test
+        run: |
+          # Capture thread dumps if a test hangs past 12 minutes; kill the sleep child cleanly when tests finish.
+          (
+            set +e
+            sleep 720 &
+            spid=$!
+            trap 'kill "$spid" 2>/dev/null; exit 0' TERM INT
+            wait "$spid" || exit 0
+            mkdir -p thread-dumps
+            while true; do
+              for p in $(jps -q); do jstack -l "$p" > "thread-dumps/$(date +%H%M%S)-$p.txt" 2>&1; done
+              sleep 60 &
+              spid=$!
+              wait "$spid" || exit 0
+            done
+          ) &
+          watcher=$!
+          set +e
+          ./gradlew test
+          result=$?
+          kill "$watcher" 2>/dev/null
+          wait "$watcher" 2>/dev/null
+          exit $result
 
-  test-macos-intel:
-    name: macOS (Intel)
-    runs-on: macos-26-intel
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
+      - name: Print crash reports
+        if: failure() || cancelled()
+        shell: bash
+        run: find . -name 'hs_err*.log' -type f -exec cat {} +
 
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
+      - name: Upload test results and crash reports
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
         with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Run tests
-        run: ./gradlew test
-
-  test-macos-arm:
-    name: macOS (ARM)
-    runs-on: macos-26
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Run tests
-        run: ./gradlew test
+          name: test-results-${{ matrix.artifact }}
+          path: |
+            src/test/build/test-results/
+            src/test/build/reports/tests/
+            src/test/hs_err_pid*
+            thread-dumps/
+          if-no-files-found: warn
+          retention-days: 14

@@ -24,9 +24,14 @@ float32[] axes
 int32[] buttons
 }</pre>
 */
-public class Joy implements ROS2Message<Joy>
+public class Joy implements ROS2Message<Joy>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::Joy_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/Joy, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_0d356c79cad3401e35ffeb75a96a96e08be3ef896b8b83841d73e890989372c5";
 
    /**
       The timestamp is the time at which data is received from the joystick.
@@ -46,7 +51,6 @@ public class Joy implements ROS2Message<Joy>
       header_ = new std_msgs.Header();
       axes_ = new IDLFloatSequence();
       buttons_ = new IDLIntSequence();
-
    }
 
    public Joy(Joy from)
@@ -73,7 +77,6 @@ public class Joy implements ROS2Message<Joy>
       header_.serialize(buffer);
       axes_.serialize(buffer);
       buttons_.serialize(buffer);
-
    }
 
    @Override
@@ -82,16 +85,19 @@ public class Joy implements ROS2Message<Joy>
       header_.deserialize(buffer);
       axes_.deserialize(buffer);
       buttons_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Joy from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       axes_.set(from.axes_);
       buttons_.set(from.buttons_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -109,7 +115,6 @@ public class Joy implements ROS2Message<Joy>
       return buttons_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -122,7 +127,7 @@ public class Joy implements ROS2Message<Joy>
       builder.append("buttons_=");
       builder.append(buttons_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -20,6 +20,11 @@ public class JoyFeedbackArray implements ROS2Message<JoyFeedbackArray>
    public static final java.lang.String name = "sensor_msgs::msg::dds_::JoyFeedbackArray_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/JoyFeedbackArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_3287c32e1b688cae04555e465443df3cca7dae76ee4ebf85c4658d585037bcaa";
+
+   /**
       This message publishes values for multiple feedback at once.
    */
    private final IDLObjectSequence<sensor_msgs.JoyFeedback> array_;
@@ -27,7 +32,6 @@ public class JoyFeedbackArray implements ROS2Message<JoyFeedbackArray>
    public JoyFeedbackArray()
    {
       array_ = new IDLObjectSequence<sensor_msgs.JoyFeedback>(sensor_msgs.JoyFeedback.class);
-
    }
 
    public JoyFeedbackArray(JoyFeedbackArray from)
@@ -50,28 +54,29 @@ public class JoyFeedbackArray implements ROS2Message<JoyFeedbackArray>
    public void serialize(CDRBuffer buffer)
    {
       array_.serialize(buffer);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       array_.deserialize(buffer);
-
    }
 
    @Override
    public void set(JoyFeedbackArray from)
    {
-      array_.set(from.array_);
+      if (from == this)
+      {
+         return;
+      }
 
+      array_.set(from.array_, sensor_msgs.JoyFeedback::set); // copies the elements, never shares them
    }
 
    public IDLObjectSequence<sensor_msgs.JoyFeedback> getArray()
    {
       return array_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -81,7 +86,7 @@ public class JoyFeedbackArray implements ROS2Message<JoyFeedbackArray>
       builder.append("array_=");
       builder.append(array_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

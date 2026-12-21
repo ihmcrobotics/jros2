@@ -18,9 +18,14 @@ std_msgs/Header header
 TwistWithCovariance twist
 }</pre>
 */
-public class TwistWithCovarianceStamped implements ROS2Message<TwistWithCovarianceStamped>
+public class TwistWithCovarianceStamped implements ROS2Message<TwistWithCovarianceStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::TwistWithCovarianceStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/TwistWithCovarianceStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_77b67434531e6529b7a0091357b186b6ebdb17fd9ffd3e0c7ce9d3fb11a44563";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.TwistWithCovariance twist_;
@@ -29,7 +34,6 @@ public class TwistWithCovarianceStamped implements ROS2Message<TwistWithCovarian
    {
       header_ = new std_msgs.Header();
       twist_ = new geometry_msgs.TwistWithCovariance();
-
    }
 
    public TwistWithCovarianceStamped(TwistWithCovarianceStamped from)
@@ -54,7 +58,6 @@ public class TwistWithCovarianceStamped implements ROS2Message<TwistWithCovarian
    {
       header_.serialize(buffer);
       twist_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class TwistWithCovarianceStamped implements ROS2Message<TwistWithCovarian
    {
       header_.deserialize(buffer);
       twist_.deserialize(buffer);
-
    }
 
    @Override
    public void set(TwistWithCovarianceStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       twist_.set(from.twist_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -83,7 +89,6 @@ public class TwistWithCovarianceStamped implements ROS2Message<TwistWithCovarian
       return twist_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class TwistWithCovarianceStamped implements ROS2Message<TwistWithCovarian
       builder.append("twist_=");
       builder.append(twist_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

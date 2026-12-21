@@ -43,6 +43,11 @@ public class IntegerRange implements ROS2Message<IntegerRange>
    public static final java.lang.String name = "rcl_interfaces::msg::dds_::IntegerRange_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of rcl_interfaces/msg/IntegerRange, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_f7b7fdc0f65f07702e099218e13288c3963bcb9345bde78b560e6cd19800fc5a";
+
+   /**
       Start value for valid values, inclusive.
    */
    private long from_value_;
@@ -84,9 +89,9 @@ public class IntegerRange implements ROS2Message<IntegerRange>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // from_value_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // to_value_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // step_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // from_value_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // to_value_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // step_
 
       return currentAlignment - initialAlignment;
    }
@@ -97,7 +102,6 @@ public class IntegerRange implements ROS2Message<IntegerRange>
       buffer.writeLong(from_value_);
       buffer.writeLong(to_value_);
       buffer.writeLong(step_);
-
    }
 
    @Override
@@ -106,16 +110,19 @@ public class IntegerRange implements ROS2Message<IntegerRange>
       from_value_ = buffer.readLong();
       to_value_ = buffer.readLong();
       step_ = buffer.readLong();
-
    }
 
    @Override
    public void set(IntegerRange from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       from_value_ = from.from_value_;
       to_value_ = from.to_value_;
       step_ = from.step_;
-
    }
 
    public long getFromValue()
@@ -148,7 +155,6 @@ public class IntegerRange implements ROS2Message<IntegerRange>
       this.step_ = step_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -161,7 +167,7 @@ public class IntegerRange implements ROS2Message<IntegerRange>
       builder.append("step_=");
       builder.append(step_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

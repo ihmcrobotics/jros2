@@ -97,7 +97,9 @@ public class Guid
       for (int i = 0; i < guid.length; i++)
       {
          if (i == 12)
+         {
             sb.append('.');
+         }
          sb.append(String.format("%02x", guid[i]));
       }
       return sb.toString();

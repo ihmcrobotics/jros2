@@ -32,9 +32,14 @@ geometry_msgs/Point32[] points
 ChannelFloat32[] channels
 }</pre>
 */
-public class PointCloud implements ROS2Message<PointCloud>
+public class PointCloud implements ROS2Message<PointCloud>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::PointCloud_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/PointCloud, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_614593df71d3c2b9bd4604a71b750fd218f0d65c045ea988b713719455a65b3b";
 
    /**
       Time of sensor data acquisition, coordinate frame ID.
@@ -57,7 +62,6 @@ public class PointCloud implements ROS2Message<PointCloud>
       header_ = new std_msgs.Header();
       points_ = new IDLObjectSequence<geometry_msgs.Point32>(geometry_msgs.Point32.class);
       channels_ = new IDLObjectSequence<sensor_msgs.ChannelFloat32>(sensor_msgs.ChannelFloat32.class);
-
    }
 
    public PointCloud(PointCloud from)
@@ -84,7 +88,6 @@ public class PointCloud implements ROS2Message<PointCloud>
       header_.serialize(buffer);
       points_.serialize(buffer);
       channels_.serialize(buffer);
-
    }
 
    @Override
@@ -93,16 +96,19 @@ public class PointCloud implements ROS2Message<PointCloud>
       header_.deserialize(buffer);
       points_.deserialize(buffer);
       channels_.deserialize(buffer);
-
    }
 
    @Override
    public void set(PointCloud from)
    {
-      header_.set(from.header_);
-      points_.set(from.points_);
-      channels_.set(from.channels_);
+      if (from == this)
+      {
+         return;
+      }
 
+      header_.set(from.header_);
+      points_.set(from.points_, geometry_msgs.Point32::set); // copies the elements, never shares them
+      channels_.set(from.channels_, sensor_msgs.ChannelFloat32::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -120,7 +126,6 @@ public class PointCloud implements ROS2Message<PointCloud>
       return channels_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -133,7 +138,7 @@ public class PointCloud implements ROS2Message<PointCloud>
       builder.append("channels_=");
       builder.append(channels_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

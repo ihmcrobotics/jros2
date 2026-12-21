@@ -24,9 +24,14 @@ string[] joint_names
 JointTrajectoryPoint[] points
 }</pre>
 */
-public class JointTrajectory implements ROS2Message<JointTrajectory>
+public class JointTrajectory implements ROS2Message<JointTrajectory>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "trajectory_msgs::msg::dds_::JointTrajectory_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of trajectory_msgs/msg/JointTrajectory, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_179b33eba59d676f6d967ac71fe35e7ca2f64b2f3928f4a018cec115e213796e";
 
    /**
       The header is used to specify the coordinate frame and the reference time for
@@ -49,7 +54,6 @@ public class JointTrajectory implements ROS2Message<JointTrajectory>
       header_ = new std_msgs.Header();
       joint_names_ = new IDLStringSequence();
       points_ = new IDLObjectSequence<trajectory_msgs.JointTrajectoryPoint>(trajectory_msgs.JointTrajectoryPoint.class);
-
    }
 
    public JointTrajectory(JointTrajectory from)
@@ -76,7 +80,6 @@ public class JointTrajectory implements ROS2Message<JointTrajectory>
       header_.serialize(buffer);
       joint_names_.serialize(buffer);
       points_.serialize(buffer);
-
    }
 
    @Override
@@ -85,16 +88,19 @@ public class JointTrajectory implements ROS2Message<JointTrajectory>
       header_.deserialize(buffer);
       joint_names_.deserialize(buffer);
       points_.deserialize(buffer);
-
    }
 
    @Override
    public void set(JointTrajectory from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       joint_names_.set(from.joint_names_);
-      points_.set(from.points_);
-
+      points_.set(from.points_, trajectory_msgs.JointTrajectoryPoint::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -112,7 +118,6 @@ public class JointTrajectory implements ROS2Message<JointTrajectory>
       return points_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -125,7 +130,7 @@ public class JointTrajectory implements ROS2Message<JointTrajectory>
       builder.append("points_=");
       builder.append(points_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

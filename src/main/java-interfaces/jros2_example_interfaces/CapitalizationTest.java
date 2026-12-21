@@ -20,6 +20,11 @@ public class CapitalizationTest implements ROS2Message<CapitalizationTest>
 {
    public static final java.lang.String name = "jros2_example_interfaces::msg::dds_::CapitalizationTest_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of jros2_example_interfaces/msg/CapitalizationTest, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_b8f4787bf859cbaa59b8930f2e859c6f87665636b241b0bdf52979a0192fd21a";
+
    private byte test_test1_;
    private byte testTest2_;
    private byte TestTest3_;
@@ -39,9 +44,9 @@ public class CapitalizationTest implements ROS2Message<CapitalizationTest>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // test_test1_
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // testTest2_
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // TestTest3_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // test_test1_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // testTest2_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // TestTest3_
 
       return currentAlignment - initialAlignment;
    }
@@ -52,7 +57,6 @@ public class CapitalizationTest implements ROS2Message<CapitalizationTest>
       buffer.writeByte(test_test1_);
       buffer.writeByte(testTest2_);
       buffer.writeByte(TestTest3_);
-
    }
 
    @Override
@@ -61,16 +65,19 @@ public class CapitalizationTest implements ROS2Message<CapitalizationTest>
       test_test1_ = buffer.readByte();
       testTest2_ = buffer.readByte();
       TestTest3_ = buffer.readByte();
-
    }
 
    @Override
    public void set(CapitalizationTest from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       test_test1_ = from.test_test1_;
       testTest2_ = from.testTest2_;
       TestTest3_ = from.TestTest3_;
-
    }
 
    public byte getTestTest1()
@@ -103,7 +110,6 @@ public class CapitalizationTest implements ROS2Message<CapitalizationTest>
       this.TestTest3_ = TestTest3_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -116,7 +122,7 @@ public class CapitalizationTest implements ROS2Message<CapitalizationTest>
       builder.append("TestTest3_=");
       builder.append(TestTest3_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

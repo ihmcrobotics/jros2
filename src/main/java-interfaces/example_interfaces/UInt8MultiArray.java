@@ -28,6 +28,11 @@ public class UInt8MultiArray implements ROS2Message<UInt8MultiArray>
 {
    public static final java.lang.String name = "example_interfaces::msg::dds_::UInt8MultiArray_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of example_interfaces/msg/UInt8MultiArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_7a49ef5ed9b7182488303b4027d54719ba7266e776bd446dac30e79b56fb0a71";
+
    private final example_interfaces.MultiArrayLayout layout_; // specification of data layout
    private final IDLByteSequence data_; // array of data
 
@@ -35,7 +40,6 @@ public class UInt8MultiArray implements ROS2Message<UInt8MultiArray>
    {
       layout_ = new example_interfaces.MultiArrayLayout();
       data_ = new IDLByteSequence();
-
    }
 
    public UInt8MultiArray(UInt8MultiArray from)
@@ -60,7 +64,6 @@ public class UInt8MultiArray implements ROS2Message<UInt8MultiArray>
    {
       layout_.serialize(buffer);
       data_.serialize(buffer);
-
    }
 
    @Override
@@ -68,15 +71,18 @@ public class UInt8MultiArray implements ROS2Message<UInt8MultiArray>
    {
       layout_.deserialize(buffer);
       data_.deserialize(buffer);
-
    }
 
    @Override
    public void set(UInt8MultiArray from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       layout_.set(from.layout_);
       data_.set(from.data_);
-
    }
 
    public example_interfaces.MultiArrayLayout getLayout()
@@ -89,7 +95,6 @@ public class UInt8MultiArray implements ROS2Message<UInt8MultiArray>
       return data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -100,7 +105,7 @@ public class UInt8MultiArray implements ROS2Message<UInt8MultiArray>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -27,6 +27,11 @@ public class Float64 implements ROS2Message<Float64>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Float64_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Float64, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_705ba9c3d1a09df43737eb67095534de36fd426c0587779bda2bc51fe790182a";
+
    private double data_;
 
    public Float64()
@@ -44,7 +49,7 @@ public class Float64 implements ROS2Message<Float64>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -53,21 +58,23 @@ public class Float64 implements ROS2Message<Float64>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeDouble(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(Float64 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public double getData()
@@ -80,7 +87,6 @@ public class Float64 implements ROS2Message<Float64>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -89,7 +95,7 @@ public class Float64 implements ROS2Message<Float64>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -29,9 +29,14 @@ float64 relative_humidity    # Expression of the relative humidity
 float64 variance             # 0 is interpreted as variance unknown
 }</pre>
 */
-public class RelativeHumidity implements ROS2Message<RelativeHumidity>
+public class RelativeHumidity implements ROS2Message<RelativeHumidity>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::RelativeHumidity_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/RelativeHumidity, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_8687c99b4fb393cb2e545e407b5ea7fd0b5d8960bcd849a0f86c544740138839";
 
    private final std_msgs.Header header_; // timestamp of the measurement
    private double relative_humidity_; // Expression of the relative humidity
@@ -40,7 +45,6 @@ public class RelativeHumidity implements ROS2Message<RelativeHumidity>
    public RelativeHumidity()
    {
       header_ = new std_msgs.Header();
-
    }
 
    public RelativeHumidity(RelativeHumidity from)
@@ -55,8 +59,8 @@ public class RelativeHumidity implements ROS2Message<RelativeHumidity>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // relative_humidity_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // variance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // relative_humidity_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // variance_
 
       return currentAlignment - initialAlignment;
    }
@@ -67,7 +71,6 @@ public class RelativeHumidity implements ROS2Message<RelativeHumidity>
       header_.serialize(buffer);
       buffer.writeDouble(relative_humidity_);
       buffer.writeDouble(variance_);
-
    }
 
    @Override
@@ -76,16 +79,19 @@ public class RelativeHumidity implements ROS2Message<RelativeHumidity>
       header_.deserialize(buffer);
       relative_humidity_ = buffer.readDouble();
       variance_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(RelativeHumidity from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       relative_humidity_ = from.relative_humidity_;
       variance_ = from.variance_;
-
    }
 
    public std_msgs.Header getHeader()
@@ -113,7 +119,6 @@ public class RelativeHumidity implements ROS2Message<RelativeHumidity>
       this.variance_ = variance_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -126,7 +131,7 @@ public class RelativeHumidity implements ROS2Message<RelativeHumidity>
       builder.append("variance_=");
       builder.append(variance_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

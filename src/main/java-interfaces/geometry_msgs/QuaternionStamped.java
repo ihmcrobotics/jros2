@@ -18,9 +18,14 @@ std_msgs/Header header
 Quaternion quaternion
 }</pre>
 */
-public class QuaternionStamped implements ROS2Message<QuaternionStamped>
+public class QuaternionStamped implements ROS2Message<QuaternionStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::QuaternionStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/QuaternionStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_381add86c6c3160644d228ca342182c7fd6c7fab11c7a85ad817a9cc22dbac6e";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.Quaternion quaternion_;
@@ -29,7 +34,6 @@ public class QuaternionStamped implements ROS2Message<QuaternionStamped>
    {
       header_ = new std_msgs.Header();
       quaternion_ = new geometry_msgs.Quaternion();
-
    }
 
    public QuaternionStamped(QuaternionStamped from)
@@ -54,7 +58,6 @@ public class QuaternionStamped implements ROS2Message<QuaternionStamped>
    {
       header_.serialize(buffer);
       quaternion_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class QuaternionStamped implements ROS2Message<QuaternionStamped>
    {
       header_.deserialize(buffer);
       quaternion_.deserialize(buffer);
-
    }
 
    @Override
    public void set(QuaternionStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       quaternion_.set(from.quaternion_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -83,7 +89,6 @@ public class QuaternionStamped implements ROS2Message<QuaternionStamped>
       return quaternion_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class QuaternionStamped implements ROS2Message<QuaternionStamped>
       builder.append("quaternion_=");
       builder.append(quaternion_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

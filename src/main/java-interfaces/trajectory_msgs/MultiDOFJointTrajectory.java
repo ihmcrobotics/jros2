@@ -23,9 +23,14 @@ string[] joint_names
 MultiDOFJointTrajectoryPoint[] points
 }</pre>
 */
-public class MultiDOFJointTrajectory implements ROS2Message<MultiDOFJointTrajectory>
+public class MultiDOFJointTrajectory implements ROS2Message<MultiDOFJointTrajectory>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "trajectory_msgs::msg::dds_::MultiDOFJointTrajectory_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of trajectory_msgs/msg/MultiDOFJointTrajectory, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_3a18fd095292a65cfde8833c72985a30af981f3ec44494655c6267262b443a4a";
 
    /**
       The header is used to specify the coordinate frame and the reference time for the trajectory durations
@@ -39,7 +44,6 @@ public class MultiDOFJointTrajectory implements ROS2Message<MultiDOFJointTraject
       header_ = new std_msgs.Header();
       joint_names_ = new IDLStringSequence();
       points_ = new IDLObjectSequence<trajectory_msgs.MultiDOFJointTrajectoryPoint>(trajectory_msgs.MultiDOFJointTrajectoryPoint.class);
-
    }
 
    public MultiDOFJointTrajectory(MultiDOFJointTrajectory from)
@@ -66,7 +70,6 @@ public class MultiDOFJointTrajectory implements ROS2Message<MultiDOFJointTraject
       header_.serialize(buffer);
       joint_names_.serialize(buffer);
       points_.serialize(buffer);
-
    }
 
    @Override
@@ -75,16 +78,19 @@ public class MultiDOFJointTrajectory implements ROS2Message<MultiDOFJointTraject
       header_.deserialize(buffer);
       joint_names_.deserialize(buffer);
       points_.deserialize(buffer);
-
    }
 
    @Override
    public void set(MultiDOFJointTrajectory from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       joint_names_.set(from.joint_names_);
-      points_.set(from.points_);
-
+      points_.set(from.points_, trajectory_msgs.MultiDOFJointTrajectoryPoint::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -102,7 +108,6 @@ public class MultiDOFJointTrajectory implements ROS2Message<MultiDOFJointTraject
       return points_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -115,7 +120,7 @@ public class MultiDOFJointTrajectory implements ROS2Message<MultiDOFJointTraject
       builder.append("points_=");
       builder.append(points_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

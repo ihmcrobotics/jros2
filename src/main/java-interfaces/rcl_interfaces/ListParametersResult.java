@@ -24,6 +24,11 @@ public class ListParametersResult implements ROS2Message<ListParametersResult>
    public static final java.lang.String name = "rcl_interfaces::msg::dds_::ListParametersResult_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of rcl_interfaces/msg/ListParametersResult, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_237ae3428413dcbcfb452b510c42355f3a2b021dc091afa3e18526d57022f1cd";
+
+   /**
       The resulting parameters under the given prefixes.
    */
    private final IDLStringSequence names_;
@@ -37,7 +42,6 @@ public class ListParametersResult implements ROS2Message<ListParametersResult>
    {
       names_ = new IDLStringSequence();
       prefixes_ = new IDLStringSequence();
-
    }
 
    public ListParametersResult(ListParametersResult from)
@@ -62,7 +66,6 @@ public class ListParametersResult implements ROS2Message<ListParametersResult>
    {
       names_.serialize(buffer);
       prefixes_.serialize(buffer);
-
    }
 
    @Override
@@ -70,15 +73,18 @@ public class ListParametersResult implements ROS2Message<ListParametersResult>
    {
       names_.deserialize(buffer);
       prefixes_.deserialize(buffer);
-
    }
 
    @Override
    public void set(ListParametersResult from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       names_.set(from.names_);
       prefixes_.set(from.prefixes_);
-
    }
 
    public IDLStringSequence getNames()
@@ -91,7 +97,6 @@ public class ListParametersResult implements ROS2Message<ListParametersResult>
       return prefixes_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -102,7 +107,7 @@ public class ListParametersResult implements ROS2Message<ListParametersResult>
       builder.append("prefixes_=");
       builder.append(prefixes_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -27,14 +27,18 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
 {
    public static final java.lang.String name = "example_interfaces::msg::dds_::MultiArrayDimension_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of example_interfaces/msg/MultiArrayDimension, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_a785cb9839e177e3eb760260139a919fec87821edc3314c592f2725abbf0bfcd";
+
    private final StringBuilder label_; // label of given dimension
    private int size_; // size of given dimension (in type units)
    private int stride_; // stride of given dimension
 
    public MultiArrayDimension()
    {
-      label_ = new StringBuilder();
-
+      label_ = new StringBuilder(16);
    }
 
    public MultiArrayDimension(MultiArrayDimension from)
@@ -48,9 +52,9 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4) + (1 * label_.length()) + 1; // label_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // size_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // stride_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4 + CDRBuffer.utf8Length(label_) + 1; // label_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // size_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // stride_
 
       return currentAlignment - initialAlignment;
    }
@@ -61,7 +65,6 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
       buffer.writeString(label_);
       buffer.writeInt(size_);
       buffer.writeInt(stride_);
-
    }
 
    @Override
@@ -70,17 +73,20 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
       buffer.readString(label_);
       size_ = buffer.readInt();
       stride_ = buffer.readInt();
-
    }
 
    @Override
    public void set(MultiArrayDimension from)
    {
-      label_.delete(0, label_.length());
-      label_.insert(0, from.label_);
+      if (from == this)
+      {
+         return;
+      }
+
+      label_.setLength(0);
+      label_.append(from.label_);
       size_ = from.size_;
       stride_ = from.stride_;
-
    }
 
    public StringBuilder getLabel()
@@ -88,15 +94,35 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
       return label_;
    }
 
+   /**
+    * Returns a new {@link java.lang.String} with the content of label (allocates). {@link #getLabel()} gives
+    * allocation-free access to the {@link java.lang.StringBuilder} itself.
+    */
    public java.lang.String getLabelAsString()
    {
       return label_.toString();
    }
 
+   /**
+    * Replaces the content of label with {@code s}. Allocation-free while {@code s} fits in the capacity of the field.
+    */
    public void setLabel(java.lang.String s)
    {
-      this.label_.delete(0, this.label_.length());
-      this.label_.insert(0, s);
+      this.label_.setLength(0);
+      this.label_.append(s);
+   }
+
+   /**
+    * Replaces the content of label with {@code s}, for example a reused {@link java.lang.StringBuilder}. Allocation-free while
+    * {@code s} fits in the capacity of the field.
+    */
+   public void setLabel(java.lang.CharSequence s)
+   {
+      if (s != this.label_)
+      {
+         this.label_.setLength(0);
+         this.label_.append(s);
+      }
    }
    public int getSize()
    {
@@ -118,7 +144,6 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
       this.stride_ = stride_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -131,7 +156,7 @@ public class MultiArrayDimension implements ROS2Message<MultiArrayDimension>
       builder.append("stride_=");
       builder.append(stride_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

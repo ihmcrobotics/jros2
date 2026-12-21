@@ -49,9 +49,14 @@ geometry_msgs/Point[] points
 std_msgs/ColorRGBA[] outline_colors
 }</pre>
 */
-public class ImageMarker implements ROS2Message<ImageMarker>
+public class ImageMarker implements ROS2Message<ImageMarker>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "visualization_msgs::msg::dds_::ImageMarker_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of visualization_msgs/msg/ImageMarker, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_603152491ef2331c200a5305230d31f6e8704875944b388da0f547c415d11836";
 
    public static final int CIRCLE = 0;
    public static final int LINE_STRIP = 1;
@@ -114,14 +119,13 @@ public class ImageMarker implements ROS2Message<ImageMarker>
    public ImageMarker()
    {
       header_ = new std_msgs.Header();
-      ns_ = new StringBuilder();
+      ns_ = new StringBuilder(16);
       position_ = new geometry_msgs.Point();
       outline_color_ = new std_msgs.ColorRGBA();
       fill_color_ = new std_msgs.ColorRGBA();
       lifetime_ = new builtin_interfaces.Duration();
       points_ = new IDLObjectSequence<geometry_msgs.Point>(geometry_msgs.Point.class);
       outline_colors_ = new IDLObjectSequence<std_msgs.ColorRGBA>(std_msgs.ColorRGBA.class);
-
    }
 
    public ImageMarker(ImageMarker from)
@@ -136,14 +140,14 @@ public class ImageMarker implements ROS2Message<ImageMarker>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4) + (1 * ns_.length()) + 1; // ns_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // id_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // type_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // action_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4 + CDRBuffer.utf8Length(ns_) + 1; // ns_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // id_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // type_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // action_
       currentAlignment += position_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // scale_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // scale_
       currentAlignment += outline_color_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // filled_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // filled_
       currentAlignment += fill_color_.calculateSizeBytes(currentAlignment);
       currentAlignment += lifetime_.calculateSizeBytes(currentAlignment);
       currentAlignment += points_.calculateSizeBytes(currentAlignment);
@@ -168,7 +172,6 @@ public class ImageMarker implements ROS2Message<ImageMarker>
       lifetime_.serialize(buffer);
       points_.serialize(buffer);
       outline_colors_.serialize(buffer);
-
    }
 
    @Override
@@ -187,15 +190,19 @@ public class ImageMarker implements ROS2Message<ImageMarker>
       lifetime_.deserialize(buffer);
       points_.deserialize(buffer);
       outline_colors_.deserialize(buffer);
-
    }
 
    @Override
    public void set(ImageMarker from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
-      ns_.delete(0, ns_.length());
-      ns_.insert(0, from.ns_);
+      ns_.setLength(0);
+      ns_.append(from.ns_);
       id_ = from.id_;
       type_ = from.type_;
       action_ = from.action_;
@@ -205,9 +212,8 @@ public class ImageMarker implements ROS2Message<ImageMarker>
       filled_ = from.filled_;
       fill_color_.set(from.fill_color_);
       lifetime_.set(from.lifetime_);
-      points_.set(from.points_);
-      outline_colors_.set(from.outline_colors_);
-
+      points_.set(from.points_, geometry_msgs.Point::set); // copies the elements, never shares them
+      outline_colors_.set(from.outline_colors_, std_msgs.ColorRGBA::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -220,15 +226,35 @@ public class ImageMarker implements ROS2Message<ImageMarker>
       return ns_;
    }
 
+   /**
+    * Returns a new {@link java.lang.String} with the content of ns (allocates). {@link #getNs()} gives
+    * allocation-free access to the {@link java.lang.StringBuilder} itself.
+    */
    public java.lang.String getNsAsString()
    {
       return ns_.toString();
    }
 
+   /**
+    * Replaces the content of ns with {@code s}. Allocation-free while {@code s} fits in the capacity of the field.
+    */
    public void setNs(java.lang.String s)
    {
-      this.ns_.delete(0, this.ns_.length());
-      this.ns_.insert(0, s);
+      this.ns_.setLength(0);
+      this.ns_.append(s);
+   }
+
+   /**
+    * Replaces the content of ns with {@code s}, for example a reused {@link java.lang.StringBuilder}. Allocation-free while
+    * {@code s} fits in the capacity of the field.
+    */
+   public void setNs(java.lang.CharSequence s)
+   {
+      if (s != this.ns_)
+      {
+         this.ns_.setLength(0);
+         this.ns_.append(s);
+      }
    }
    public int getId()
    {
@@ -310,7 +336,6 @@ public class ImageMarker implements ROS2Message<ImageMarker>
       return outline_colors_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -357,7 +382,7 @@ public class ImageMarker implements ROS2Message<ImageMarker>
       builder.append("outline_colors_=");
       builder.append(outline_colors_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

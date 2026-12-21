@@ -22,6 +22,11 @@ public class Transform implements ROS2Message<Transform>
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Transform_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Transform, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_beb83fbe698636351461f6f35d1abb20010c43d55374d81bd041f1ba2581fddc";
+
    private final geometry_msgs.Vector3 translation_;
    private final geometry_msgs.Quaternion rotation_;
 
@@ -29,7 +34,6 @@ public class Transform implements ROS2Message<Transform>
    {
       translation_ = new geometry_msgs.Vector3();
       rotation_ = new geometry_msgs.Quaternion();
-
    }
 
    public Transform(Transform from)
@@ -54,7 +58,6 @@ public class Transform implements ROS2Message<Transform>
    {
       translation_.serialize(buffer);
       rotation_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class Transform implements ROS2Message<Transform>
    {
       translation_.deserialize(buffer);
       rotation_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Transform from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       translation_.set(from.translation_);
       rotation_.set(from.rotation_);
-
    }
 
    public geometry_msgs.Vector3 getTranslation()
@@ -83,7 +89,6 @@ public class Transform implements ROS2Message<Transform>
       return rotation_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class Transform implements ROS2Message<Transform>
       builder.append("rotation_=");
       builder.append(rotation_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

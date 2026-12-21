@@ -44,17 +44,22 @@ public class StatisticDataType implements ROS2Message<StatisticDataType>
    public static final java.lang.String name = "statistics_msgs::msg::dds_::StatisticDataType_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of statistics_msgs/msg/StatisticDataType, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_840d83bd5dc660e0c6e996f9e1ab80bec3c5a91976360a40d6cc579a37a8c959";
+
+   /**
       Constant for uninitialized
    */
-   public static final byte STATISTICS_DATA_TYPE_UNINITIALIZED = 0;
+   public static final byte STATISTICS_DATA_TYPE_UNINITIALIZED = (byte) 0;
    /**
       Allowed values
    */
-   public static final byte STATISTICS_DATA_TYPE_AVERAGE = 1;
-   public static final byte STATISTICS_DATA_TYPE_MINIMUM = 2;
-   public static final byte STATISTICS_DATA_TYPE_MAXIMUM = 3;
-   public static final byte STATISTICS_DATA_TYPE_STDDEV = 4;
-   public static final byte STATISTICS_DATA_TYPE_SAMPLE_COUNT = 5;
+   public static final byte STATISTICS_DATA_TYPE_AVERAGE = (byte) 1;
+   public static final byte STATISTICS_DATA_TYPE_MINIMUM = (byte) 2;
+   public static final byte STATISTICS_DATA_TYPE_MAXIMUM = (byte) 3;
+   public static final byte STATISTICS_DATA_TYPE_STDDEV = (byte) 4;
+   public static final byte STATISTICS_DATA_TYPE_SAMPLE_COUNT = (byte) 5;
 
    public StatisticDataType()
    {
@@ -71,22 +76,29 @@ public class StatisticDataType implements ROS2Message<StatisticDataType>
    {
       int initialAlignment = currentAlignment;
 
+      currentAlignment += 1; // uint8 structure_needs_at_least_one_member
       return currentAlignment - initialAlignment;
    }
 
    @Override
    public void serialize(CDRBuffer buffer)
    {
+      buffer.writeStructureDummyMember();
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
+      buffer.readStructureDummyMember();
    }
 
    @Override
    public void set(StatisticDataType from)
    {
+      if (from == this)
+      {
+         return;
+      }
    }
 
    @Override
@@ -107,7 +119,7 @@ public class StatisticDataType implements ROS2Message<StatisticDataType>
       builder.append("STATISTICS_DATA_TYPE_SAMPLE_COUNT=");
       builder.append(STATISTICS_DATA_TYPE_SAMPLE_COUNT);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

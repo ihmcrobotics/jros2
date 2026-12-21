@@ -37,8 +37,21 @@ public class ProfilesXML
    private static String intraprocessDelivery = "OFF"; // Default to intraprocess delivery OFF
 
    /**
+    * @return the intraprocess delivery mode that new {@link ProfilesXML} instances write into their library settings
+    *       ("OFF", "USER_DATA_ONLY" or "FULL")
+    */
+   public static String getIntraprocessDelivery()
+   {
+      return intraprocessDelivery;
+   }
+
+   /**
     * Set the intraprocess delivery mode for the entire library.
     * Call this before creating a new {@link ProfilesXML}
+    * <p>
+    * Fast-DDS applies the library settings of every profile XML it loads to the whole process (for endpoints matched
+    * afterward). jros2 writes its own setting ({@code FASTDDS_INTRAPROCESS_DELIVERY}) into every profile it loads, so
+    * changing this default does not change the intraprocess mode of jros2 nodes.
     */
    public static void setIntraprocessDelivery(String value)
    {
@@ -151,7 +164,8 @@ public class ProfilesXML
 
       // Add library settings
       xml.append("    <library_settings>\n");
-      xml.append("        <intraprocess_delivery>").append(librarySettingsType.getIntraprocessDelivery()).append("</intraprocess_delivery>\n");
+      String delivery = librarySettingsType.getIntraprocessDelivery();
+      xml.append("        <intraprocess_delivery>").append(delivery == null ? "" : ProfilesXMLWriter.escape(delivery)).append("</intraprocess_delivery>\n");
       xml.append("    </library_settings>\n");
 
       xml.append("</dds>\n");

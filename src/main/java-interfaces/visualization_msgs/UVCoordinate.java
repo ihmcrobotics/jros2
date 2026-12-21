@@ -22,6 +22,11 @@ public class UVCoordinate implements ROS2Message<UVCoordinate>
    public static final java.lang.String name = "visualization_msgs::msg::dds_::UVCoordinate_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of visualization_msgs/msg/UVCoordinate, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_f27f7ed21fe360c6066944f856b801a0c0d1e94e815b6886444b42d90b196a26";
+
+   /**
       Location of the pixel as a ratio of the width of a 2D texture.
       Values should be in range: [0.0-1.0].
    */
@@ -43,8 +48,8 @@ public class UVCoordinate implements ROS2Message<UVCoordinate>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // u_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // v_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // u_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // v_
 
       return currentAlignment - initialAlignment;
    }
@@ -54,7 +59,6 @@ public class UVCoordinate implements ROS2Message<UVCoordinate>
    {
       buffer.writeFloat(u_);
       buffer.writeFloat(v_);
-
    }
 
    @Override
@@ -62,15 +66,18 @@ public class UVCoordinate implements ROS2Message<UVCoordinate>
    {
       u_ = buffer.readFloat();
       v_ = buffer.readFloat();
-
    }
 
    @Override
    public void set(UVCoordinate from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       u_ = from.u_;
       v_ = from.v_;
-
    }
 
    public float getU()
@@ -93,7 +100,6 @@ public class UVCoordinate implements ROS2Message<UVCoordinate>
       this.v_ = v_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -104,7 +110,7 @@ public class UVCoordinate implements ROS2Message<UVCoordinate>
       builder.append("v_=");
       builder.append(v_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -29,6 +29,11 @@ public class MultiDOFJointTrajectoryPoint implements ROS2Message<MultiDOFJointTr
    public static final java.lang.String name = "trajectory_msgs::msg::dds_::MultiDOFJointTrajectoryPoint_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of trajectory_msgs/msg/MultiDOFJointTrajectoryPoint, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_6ada1085b5ee64eaa069b074968e69f0e27c8c5e6f5bb0586dd1c834ef0e32b8";
+
+   /**
       Each multi-dof joint can specify a transform (up to 6 DOF).
    */
    private final IDLObjectSequence<geometry_msgs.Transform> transforms_;
@@ -51,7 +56,6 @@ public class MultiDOFJointTrajectoryPoint implements ROS2Message<MultiDOFJointTr
       velocities_ = new IDLObjectSequence<geometry_msgs.Twist>(geometry_msgs.Twist.class);
       accelerations_ = new IDLObjectSequence<geometry_msgs.Twist>(geometry_msgs.Twist.class);
       time_from_start_ = new builtin_interfaces.Duration();
-
    }
 
    public MultiDOFJointTrajectoryPoint(MultiDOFJointTrajectoryPoint from)
@@ -80,7 +84,6 @@ public class MultiDOFJointTrajectoryPoint implements ROS2Message<MultiDOFJointTr
       velocities_.serialize(buffer);
       accelerations_.serialize(buffer);
       time_from_start_.serialize(buffer);
-
    }
 
    @Override
@@ -90,17 +93,20 @@ public class MultiDOFJointTrajectoryPoint implements ROS2Message<MultiDOFJointTr
       velocities_.deserialize(buffer);
       accelerations_.deserialize(buffer);
       time_from_start_.deserialize(buffer);
-
    }
 
    @Override
    public void set(MultiDOFJointTrajectoryPoint from)
    {
-      transforms_.set(from.transforms_);
-      velocities_.set(from.velocities_);
-      accelerations_.set(from.accelerations_);
-      time_from_start_.set(from.time_from_start_);
+      if (from == this)
+      {
+         return;
+      }
 
+      transforms_.set(from.transforms_, geometry_msgs.Transform::set); // copies the elements, never shares them
+      velocities_.set(from.velocities_, geometry_msgs.Twist::set); // copies the elements, never shares them
+      accelerations_.set(from.accelerations_, geometry_msgs.Twist::set); // copies the elements, never shares them
+      time_from_start_.set(from.time_from_start_);
    }
 
    public IDLObjectSequence<geometry_msgs.Transform> getTransforms()
@@ -123,7 +129,6 @@ public class MultiDOFJointTrajectoryPoint implements ROS2Message<MultiDOFJointTr
       return time_from_start_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -138,7 +143,7 @@ public class MultiDOFJointTrajectoryPoint implements ROS2Message<MultiDOFJointTr
       builder.append("time_from_start_=");
       builder.append(time_from_start_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

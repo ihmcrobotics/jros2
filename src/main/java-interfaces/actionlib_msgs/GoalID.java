@@ -28,6 +28,11 @@ public class GoalID implements ROS2Message<GoalID>
    public static final java.lang.String name = "actionlib_msgs::msg::dds_::GoalID_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of actionlib_msgs/msg/GoalID, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_140ea4a1bad4781edc32030c7983ab3a62c675f861c61c9b2200ae5e5398be24";
+
+   /**
       The stamp should store the time at which this goal was requested.
       It is used by an action server when it tries to preempt all
       goals that were requested before a certain time
@@ -43,8 +48,7 @@ public class GoalID implements ROS2Message<GoalID>
    public GoalID()
    {
       stamp_ = new builtin_interfaces.Time();
-      id_ = new StringBuilder();
-
+      id_ = new StringBuilder(16);
    }
 
    public GoalID(GoalID from)
@@ -59,7 +63,7 @@ public class GoalID implements ROS2Message<GoalID>
       int initialAlignment = currentAlignment;
 
       currentAlignment += stamp_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4) + (1 * id_.length()) + 1; // id_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4 + CDRBuffer.utf8Length(id_) + 1; // id_
 
       return currentAlignment - initialAlignment;
    }
@@ -69,7 +73,6 @@ public class GoalID implements ROS2Message<GoalID>
    {
       stamp_.serialize(buffer);
       buffer.writeString(id_);
-
    }
 
    @Override
@@ -77,16 +80,19 @@ public class GoalID implements ROS2Message<GoalID>
    {
       stamp_.deserialize(buffer);
       buffer.readString(id_);
-
    }
 
    @Override
    public void set(GoalID from)
    {
-      stamp_.set(from.stamp_);
-      id_.delete(0, id_.length());
-      id_.insert(0, from.id_);
+      if (from == this)
+      {
+         return;
+      }
 
+      stamp_.set(from.stamp_);
+      id_.setLength(0);
+      id_.append(from.id_);
    }
 
    public builtin_interfaces.Time getStamp()
@@ -99,15 +105,35 @@ public class GoalID implements ROS2Message<GoalID>
       return id_;
    }
 
+   /**
+    * Returns a new {@link java.lang.String} with the content of id (allocates). {@link #getId()} gives
+    * allocation-free access to the {@link java.lang.StringBuilder} itself.
+    */
    public java.lang.String getIdAsString()
    {
       return id_.toString();
    }
 
+   /**
+    * Replaces the content of id with {@code s}. Allocation-free while {@code s} fits in the capacity of the field.
+    */
    public void setId(java.lang.String s)
    {
-      this.id_.delete(0, this.id_.length());
-      this.id_.insert(0, s);
+      this.id_.setLength(0);
+      this.id_.append(s);
+   }
+
+   /**
+    * Replaces the content of id with {@code s}, for example a reused {@link java.lang.StringBuilder}. Allocation-free while
+    * {@code s} fits in the capacity of the field.
+    */
+   public void setId(java.lang.CharSequence s)
+   {
+      if (s != this.id_)
+      {
+         this.id_.setLength(0);
+         this.id_.append(s);
+      }
    }
 
    @Override
@@ -120,7 +146,7 @@ public class GoalID implements ROS2Message<GoalID>
       builder.append("id_=");
       builder.append(id_.toString());
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

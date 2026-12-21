@@ -46,9 +46,14 @@ float64 illuminance          # Measurement of the Photometric Illuminance in Lux
 float64 variance             # 0 is interpreted as variance unknown
 }</pre>
 */
-public class Illuminance implements ROS2Message<Illuminance>
+public class Illuminance implements ROS2Message<Illuminance>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::Illuminance_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/Illuminance, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_b954b25f452fcf81a91c9c2a7e3b3fd85c4c873d452aecb3cfd8fd1da732a22d";
 
    private final std_msgs.Header header_; // timestamp is the time the illuminance was measured
    private double illuminance_; // Measurement of the Photometric Illuminance in Lux.
@@ -57,7 +62,6 @@ public class Illuminance implements ROS2Message<Illuminance>
    public Illuminance()
    {
       header_ = new std_msgs.Header();
-
    }
 
    public Illuminance(Illuminance from)
@@ -72,8 +76,8 @@ public class Illuminance implements ROS2Message<Illuminance>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // illuminance_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // variance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // illuminance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // variance_
 
       return currentAlignment - initialAlignment;
    }
@@ -84,7 +88,6 @@ public class Illuminance implements ROS2Message<Illuminance>
       header_.serialize(buffer);
       buffer.writeDouble(illuminance_);
       buffer.writeDouble(variance_);
-
    }
 
    @Override
@@ -93,16 +96,19 @@ public class Illuminance implements ROS2Message<Illuminance>
       header_.deserialize(buffer);
       illuminance_ = buffer.readDouble();
       variance_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(Illuminance from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       illuminance_ = from.illuminance_;
       variance_ = from.variance_;
-
    }
 
    public std_msgs.Header getHeader()
@@ -130,7 +136,6 @@ public class Illuminance implements ROS2Message<Illuminance>
       this.variance_ = variance_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -143,7 +148,7 @@ public class Illuminance implements ROS2Message<Illuminance>
       builder.append("variance_=");
       builder.append(variance_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

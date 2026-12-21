@@ -47,6 +47,11 @@ public class JointTrajectoryPoint implements ROS2Message<JointTrajectoryPoint>
    public static final java.lang.String name = "trajectory_msgs::msg::dds_::JointTrajectoryPoint_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of trajectory_msgs/msg/JointTrajectoryPoint, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_de8907036d8bd45aac6f30cc9044a3d4a329c42cbf719aff7d95a584cfa532d7";
+
+   /**
       Single DOF joint positions for each joint relative to their "0" position.
       The units depend on the specific joint type: radians for revolute or
       continuous joints, and meters for prismatic joints.
@@ -82,7 +87,6 @@ public class JointTrajectoryPoint implements ROS2Message<JointTrajectoryPoint>
       accelerations_ = new IDLDoubleSequence();
       effort_ = new IDLDoubleSequence();
       time_from_start_ = new builtin_interfaces.Duration();
-
    }
 
    public JointTrajectoryPoint(JointTrajectoryPoint from)
@@ -113,7 +117,6 @@ public class JointTrajectoryPoint implements ROS2Message<JointTrajectoryPoint>
       accelerations_.serialize(buffer);
       effort_.serialize(buffer);
       time_from_start_.serialize(buffer);
-
    }
 
    @Override
@@ -124,18 +127,21 @@ public class JointTrajectoryPoint implements ROS2Message<JointTrajectoryPoint>
       accelerations_.deserialize(buffer);
       effort_.deserialize(buffer);
       time_from_start_.deserialize(buffer);
-
    }
 
    @Override
    public void set(JointTrajectoryPoint from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       positions_.set(from.positions_);
       velocities_.set(from.velocities_);
       accelerations_.set(from.accelerations_);
       effort_.set(from.effort_);
       time_from_start_.set(from.time_from_start_);
-
    }
 
    public IDLDoubleSequence getPositions()
@@ -163,7 +169,6 @@ public class JointTrajectoryPoint implements ROS2Message<JointTrajectoryPoint>
       return time_from_start_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -180,7 +185,7 @@ public class JointTrajectoryPoint implements ROS2Message<JointTrajectoryPoint>
       builder.append("time_from_start_=");
       builder.append(time_from_start_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -42,9 +42,14 @@ string child_frame_id
 Transform transform
 }</pre>
 */
-public class TransformStamped implements ROS2Message<TransformStamped>
+public class TransformStamped implements ROS2Message<TransformStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::TransformStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/TransformStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_0a241f87d04668d94099cbb5ba11691d5ad32c2f29682e4eb5653424bd275206";
 
    /**
       The frame id in the header is used as the reference frame of this transform.
@@ -62,9 +67,8 @@ public class TransformStamped implements ROS2Message<TransformStamped>
    public TransformStamped()
    {
       header_ = new std_msgs.Header();
-      child_frame_id_ = new StringBuilder();
+      child_frame_id_ = new StringBuilder(16);
       transform_ = new geometry_msgs.Transform();
-
    }
 
    public TransformStamped(TransformStamped from)
@@ -79,7 +83,7 @@ public class TransformStamped implements ROS2Message<TransformStamped>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4) + (1 * child_frame_id_.length()) + 1; // child_frame_id_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4 + CDRBuffer.utf8Length(child_frame_id_) + 1; // child_frame_id_
       currentAlignment += transform_.calculateSizeBytes(currentAlignment);
 
       return currentAlignment - initialAlignment;
@@ -91,7 +95,6 @@ public class TransformStamped implements ROS2Message<TransformStamped>
       header_.serialize(buffer);
       buffer.writeString(child_frame_id_);
       transform_.serialize(buffer);
-
    }
 
    @Override
@@ -100,17 +103,20 @@ public class TransformStamped implements ROS2Message<TransformStamped>
       header_.deserialize(buffer);
       buffer.readString(child_frame_id_);
       transform_.deserialize(buffer);
-
    }
 
    @Override
    public void set(TransformStamped from)
    {
-      header_.set(from.header_);
-      child_frame_id_.delete(0, child_frame_id_.length());
-      child_frame_id_.insert(0, from.child_frame_id_);
-      transform_.set(from.transform_);
+      if (from == this)
+      {
+         return;
+      }
 
+      header_.set(from.header_);
+      child_frame_id_.setLength(0);
+      child_frame_id_.append(from.child_frame_id_);
+      transform_.set(from.transform_);
    }
 
    public std_msgs.Header getHeader()
@@ -123,21 +129,40 @@ public class TransformStamped implements ROS2Message<TransformStamped>
       return child_frame_id_;
    }
 
+   /**
+    * Returns a new {@link java.lang.String} with the content of child_frame_id (allocates). {@link #getChildFrameId()} gives
+    * allocation-free access to the {@link java.lang.StringBuilder} itself.
+    */
    public java.lang.String getChildFrameIdAsString()
    {
       return child_frame_id_.toString();
    }
 
+   /**
+    * Replaces the content of child_frame_id with {@code s}. Allocation-free while {@code s} fits in the capacity of the field.
+    */
    public void setChildFrameId(java.lang.String s)
    {
-      this.child_frame_id_.delete(0, this.child_frame_id_.length());
-      this.child_frame_id_.insert(0, s);
+      this.child_frame_id_.setLength(0);
+      this.child_frame_id_.append(s);
+   }
+
+   /**
+    * Replaces the content of child_frame_id with {@code s}, for example a reused {@link java.lang.StringBuilder}. Allocation-free while
+    * {@code s} fits in the capacity of the field.
+    */
+   public void setChildFrameId(java.lang.CharSequence s)
+   {
+      if (s != this.child_frame_id_)
+      {
+         this.child_frame_id_.setLength(0);
+         this.child_frame_id_.append(s);
+      }
    }
    public geometry_msgs.Transform getTransform()
    {
       return transform_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -151,7 +176,7 @@ public class TransformStamped implements ROS2Message<TransformStamped>
       builder.append("transform_=");
       builder.append(transform_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

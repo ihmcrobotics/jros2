@@ -27,6 +27,11 @@ public class Int64 implements ROS2Message<Int64>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Int64_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Int64, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_8cd1048c2f186b6bd9a92472dc1ce51723c0833a221e2b7aecfff111774f4b49";
+
    private long data_;
 
    public Int64()
@@ -44,7 +49,7 @@ public class Int64 implements ROS2Message<Int64>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -53,21 +58,23 @@ public class Int64 implements ROS2Message<Int64>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeLong(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readLong();
-
    }
 
    @Override
    public void set(Int64 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public long getData()
@@ -80,7 +87,6 @@ public class Int64 implements ROS2Message<Int64>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -89,7 +95,7 @@ public class Int64 implements ROS2Message<Int64>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -26,9 +26,14 @@ MapMetaData info
 int8[] data
 }</pre>
 */
-public class OccupancyGrid implements ROS2Message<OccupancyGrid>
+public class OccupancyGrid implements ROS2Message<OccupancyGrid>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "nav_msgs::msg::dds_::OccupancyGrid_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of nav_msgs/msg/OccupancyGrid, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_8d348150c12913a31ee0ec170fbf25089e4745d17035792a1ba94d6f0bc0cfc7";
 
    /**
       This represents a 2-D grid map
@@ -53,7 +58,6 @@ public class OccupancyGrid implements ROS2Message<OccupancyGrid>
       header_ = new std_msgs.Header();
       info_ = new nav_msgs.MapMetaData();
       data_ = new IDLByteSequence();
-
    }
 
    public OccupancyGrid(OccupancyGrid from)
@@ -80,7 +84,6 @@ public class OccupancyGrid implements ROS2Message<OccupancyGrid>
       header_.serialize(buffer);
       info_.serialize(buffer);
       data_.serialize(buffer);
-
    }
 
    @Override
@@ -89,16 +92,19 @@ public class OccupancyGrid implements ROS2Message<OccupancyGrid>
       header_.deserialize(buffer);
       info_.deserialize(buffer);
       data_.deserialize(buffer);
-
    }
 
    @Override
    public void set(OccupancyGrid from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       info_.set(from.info_);
       data_.set(from.data_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -116,7 +122,6 @@ public class OccupancyGrid implements ROS2Message<OccupancyGrid>
       return data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -129,7 +134,7 @@ public class OccupancyGrid implements ROS2Message<OccupancyGrid>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

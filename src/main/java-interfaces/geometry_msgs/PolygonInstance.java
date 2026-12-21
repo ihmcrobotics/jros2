@@ -24,13 +24,17 @@ public class PolygonInstance implements ROS2Message<PolygonInstance>
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::PolygonInstance_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/PolygonInstance, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_fa1cb3dc774329865258afef74f65b0553d487510c6d0f93ba38cc32d62ac0e5";
+
    private final geometry_msgs.Polygon polygon_;
    private long id_;
 
    public PolygonInstance()
    {
       polygon_ = new geometry_msgs.Polygon();
-
    }
 
    public PolygonInstance(PolygonInstance from)
@@ -45,7 +49,7 @@ public class PolygonInstance implements ROS2Message<PolygonInstance>
       int initialAlignment = currentAlignment;
 
       currentAlignment += polygon_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // id_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // id_
 
       return currentAlignment - initialAlignment;
    }
@@ -55,7 +59,6 @@ public class PolygonInstance implements ROS2Message<PolygonInstance>
    {
       polygon_.serialize(buffer);
       buffer.writeLong(id_);
-
    }
 
    @Override
@@ -63,15 +66,18 @@ public class PolygonInstance implements ROS2Message<PolygonInstance>
    {
       polygon_.deserialize(buffer);
       id_ = buffer.readLong();
-
    }
 
    @Override
    public void set(PolygonInstance from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       polygon_.set(from.polygon_);
       id_ = from.id_;
-
    }
 
    public geometry_msgs.Polygon getPolygon()
@@ -89,7 +95,6 @@ public class PolygonInstance implements ROS2Message<PolygonInstance>
       this.id_ = id_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -100,7 +105,7 @@ public class PolygonInstance implements ROS2Message<PolygonInstance>
       builder.append("id_=");
       builder.append(id_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -23,9 +23,14 @@ geometry_msgs/Pose pose
 string name
 }</pre>
 */
-public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
+public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "visualization_msgs::msg::dds_::InteractiveMarkerPose_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of visualization_msgs/msg/InteractiveMarkerPose, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_c60e9a4407d5f709a63e0fe9caea324aee08fe717cd090209ebe35012ce7cb66";
 
    /**
       Time/frame info.
@@ -45,8 +50,7 @@ public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
    {
       header_ = new std_msgs.Header();
       pose_ = new geometry_msgs.Pose();
-      name_ = new StringBuilder();
-
+      name_ = new StringBuilder(16);
    }
 
    public InteractiveMarkerPose(InteractiveMarkerPose from)
@@ -62,7 +66,7 @@ public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
       currentAlignment += pose_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4) + (1 * name_.length()) + 1; // name_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4 + CDRBuffer.utf8Length(name_) + 1; // name_
 
       return currentAlignment - initialAlignment;
    }
@@ -73,7 +77,6 @@ public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
       header_.serialize(buffer);
       pose_.serialize(buffer);
       buffer.writeString(name_);
-
    }
 
    @Override
@@ -82,17 +85,20 @@ public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
       header_.deserialize(buffer);
       pose_.deserialize(buffer);
       buffer.readString(name_);
-
    }
 
    @Override
    public void set(InteractiveMarkerPose from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       pose_.set(from.pose_);
-      name_.delete(0, name_.length());
-      name_.insert(0, from.name_);
-
+      name_.setLength(0);
+      name_.append(from.name_);
    }
 
    public std_msgs.Header getHeader()
@@ -110,15 +116,35 @@ public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
       return name_;
    }
 
+   /**
+    * Returns a new {@link java.lang.String} with the content of name (allocates). {@link #getName()} gives
+    * allocation-free access to the {@link java.lang.StringBuilder} itself.
+    */
    public java.lang.String getNameAsString()
    {
       return name_.toString();
    }
 
+   /**
+    * Replaces the content of name with {@code s}. Allocation-free while {@code s} fits in the capacity of the field.
+    */
    public void setName(java.lang.String s)
    {
-      this.name_.delete(0, this.name_.length());
-      this.name_.insert(0, s);
+      this.name_.setLength(0);
+      this.name_.append(s);
+   }
+
+   /**
+    * Replaces the content of name with {@code s}, for example a reused {@link java.lang.StringBuilder}. Allocation-free while
+    * {@code s} fits in the capacity of the field.
+    */
+   public void setName(java.lang.CharSequence s)
+   {
+      if (s != this.name_)
+      {
+         this.name_.setLength(0);
+         this.name_.append(s);
+      }
    }
 
    @Override
@@ -133,7 +159,7 @@ public class InteractiveMarkerPose implements ROS2Message<InteractiveMarkerPose>
       builder.append("name_=");
       builder.append(name_.toString());
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

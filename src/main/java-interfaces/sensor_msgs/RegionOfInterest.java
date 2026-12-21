@@ -42,6 +42,11 @@ public class RegionOfInterest implements ROS2Message<RegionOfInterest>
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::RegionOfInterest_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/RegionOfInterest, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_ad16bcba5f9131dcdba6fbded19f726f5440e3c513b4fb586dd3027eeed8abb1";
+
    private int x_offset_; // Leftmost pixel of the ROI
    /**
       (0 if the ROI includes the left edge of the image)
@@ -62,8 +67,6 @@ public class RegionOfInterest implements ROS2Message<RegionOfInterest>
 
    public RegionOfInterest()
    {
-      do_rectify_ = (boolean) false;
-
    }
 
    public RegionOfInterest(RegionOfInterest from)
@@ -77,11 +80,11 @@ public class RegionOfInterest implements ROS2Message<RegionOfInterest>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // x_offset_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // y_offset_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // height_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // width_
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // do_rectify_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // x_offset_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // y_offset_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // height_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // width_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // do_rectify_
 
       return currentAlignment - initialAlignment;
    }
@@ -94,7 +97,6 @@ public class RegionOfInterest implements ROS2Message<RegionOfInterest>
       buffer.writeInt(height_);
       buffer.writeInt(width_);
       buffer.writeBoolean(do_rectify_);
-
    }
 
    @Override
@@ -105,18 +107,21 @@ public class RegionOfInterest implements ROS2Message<RegionOfInterest>
       height_ = buffer.readInt();
       width_ = buffer.readInt();
       do_rectify_ = buffer.readBoolean();
-
    }
 
    @Override
    public void set(RegionOfInterest from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       x_offset_ = from.x_offset_;
       y_offset_ = from.y_offset_;
       height_ = from.height_;
       width_ = from.width_;
       do_rectify_ = from.do_rectify_;
-
    }
 
    public int getXOffset()
@@ -169,7 +174,6 @@ public class RegionOfInterest implements ROS2Message<RegionOfInterest>
       this.do_rectify_ = do_rectify_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -186,7 +190,7 @@ public class RegionOfInterest implements ROS2Message<RegionOfInterest>
       builder.append("do_rectify_=");
       builder.append(do_rectify_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

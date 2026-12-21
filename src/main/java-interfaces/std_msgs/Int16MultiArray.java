@@ -29,6 +29,11 @@ public class Int16MultiArray implements ROS2Message<Int16MultiArray>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Int16MultiArray_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Int16MultiArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_b58810e8e5b90fb19a5062469eb8409f5ab11a446d60de7157a1457e52a076ce";
+
    private final std_msgs.MultiArrayLayout layout_; // specification of data layout
    private final IDLShortSequence data_; // array of data
 
@@ -36,7 +41,6 @@ public class Int16MultiArray implements ROS2Message<Int16MultiArray>
    {
       layout_ = new std_msgs.MultiArrayLayout();
       data_ = new IDLShortSequence();
-
    }
 
    public Int16MultiArray(Int16MultiArray from)
@@ -61,7 +65,6 @@ public class Int16MultiArray implements ROS2Message<Int16MultiArray>
    {
       layout_.serialize(buffer);
       data_.serialize(buffer);
-
    }
 
    @Override
@@ -69,15 +72,18 @@ public class Int16MultiArray implements ROS2Message<Int16MultiArray>
    {
       layout_.deserialize(buffer);
       data_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Int16MultiArray from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       layout_.set(from.layout_);
       data_.set(from.data_);
-
    }
 
    public std_msgs.MultiArrayLayout getLayout()
@@ -90,7 +96,6 @@ public class Int16MultiArray implements ROS2Message<Int16MultiArray>
       return data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -101,7 +106,7 @@ public class Int16MultiArray implements ROS2Message<Int16MultiArray>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -29,6 +29,11 @@ public class Float64MultiArray implements ROS2Message<Float64MultiArray>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Float64MultiArray_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Float64MultiArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_1025ddc6b9552d191f89ef1a8d2f60f3d373e28b283d8891ddcc974e8c55397f";
+
    private final std_msgs.MultiArrayLayout layout_; // specification of data layout
    private final IDLDoubleSequence data_; // array of data
 
@@ -36,7 +41,6 @@ public class Float64MultiArray implements ROS2Message<Float64MultiArray>
    {
       layout_ = new std_msgs.MultiArrayLayout();
       data_ = new IDLDoubleSequence();
-
    }
 
    public Float64MultiArray(Float64MultiArray from)
@@ -61,7 +65,6 @@ public class Float64MultiArray implements ROS2Message<Float64MultiArray>
    {
       layout_.serialize(buffer);
       data_.serialize(buffer);
-
    }
 
    @Override
@@ -69,15 +72,18 @@ public class Float64MultiArray implements ROS2Message<Float64MultiArray>
    {
       layout_.deserialize(buffer);
       data_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Float64MultiArray from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       layout_.set(from.layout_);
       data_.set(from.data_);
-
    }
 
    public std_msgs.MultiArrayLayout getLayout()
@@ -90,7 +96,6 @@ public class Float64MultiArray implements ROS2Message<Float64MultiArray>
       return data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -101,7 +106,7 @@ public class Float64MultiArray implements ROS2Message<Float64MultiArray>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

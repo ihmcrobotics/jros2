@@ -27,6 +27,11 @@ public class Byte_ implements ROS2Message<Byte_>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Byte_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Byte, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_41e1a3345f73fe93ede006da826a6ee274af23dd4653976ff249b0f44e3e798f";
+
    private byte data_;
 
    public Byte_()
@@ -44,7 +49,7 @@ public class Byte_ implements ROS2Message<Byte_>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -53,21 +58,23 @@ public class Byte_ implements ROS2Message<Byte_>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeByte(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readByte();
-
    }
 
    @Override
    public void set(Byte_ from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public byte getData()
@@ -80,7 +87,6 @@ public class Byte_ implements ROS2Message<Byte_>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -89,7 +95,7 @@ public class Byte_ implements ROS2Message<Byte_>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

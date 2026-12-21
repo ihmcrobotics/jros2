@@ -56,9 +56,14 @@ float64[] velocity
 float64[] effort
 }</pre>
 */
-public class JointState implements ROS2Message<JointState>
+public class JointState implements ROS2Message<JointState>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::JointState_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/JointState, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_a13ee3a330e346c9d87b5aa18d24e11690752bd33a0350f11c5882bc9179260e";
 
    private final std_msgs.Header header_;
    private final IDLStringSequence name_;
@@ -73,7 +78,6 @@ public class JointState implements ROS2Message<JointState>
       position_ = new IDLDoubleSequence();
       velocity_ = new IDLDoubleSequence();
       effort_ = new IDLDoubleSequence();
-
    }
 
    public JointState(JointState from)
@@ -104,7 +108,6 @@ public class JointState implements ROS2Message<JointState>
       position_.serialize(buffer);
       velocity_.serialize(buffer);
       effort_.serialize(buffer);
-
    }
 
    @Override
@@ -115,18 +118,21 @@ public class JointState implements ROS2Message<JointState>
       position_.deserialize(buffer);
       velocity_.deserialize(buffer);
       effort_.deserialize(buffer);
-
    }
 
    @Override
    public void set(JointState from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       name_.set(from.name_);
       position_.set(from.position_);
       velocity_.set(from.velocity_);
       effort_.set(from.effort_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -154,7 +160,6 @@ public class JointState implements ROS2Message<JointState>
       return effort_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -171,7 +176,7 @@ public class JointState implements ROS2Message<JointState>
       builder.append("effort_=");
       builder.append(effort_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

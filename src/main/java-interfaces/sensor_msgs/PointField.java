@@ -34,17 +34,22 @@ public class PointField implements ROS2Message<PointField>
    public static final java.lang.String name = "sensor_msgs::msg::dds_::PointField_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/PointField, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_5c6a4750728c2bcfbbf7037225b20b02d4429634732146b742dee1726637ef01";
+
+   /**
       This message holds the description of one point entry in the
       PointCloud2 message format.
    */
-   public static final byte INT8 = 1;
-   public static final byte UINT8 = 2;
-   public static final byte INT16 = 3;
-   public static final byte UINT16 = 4;
-   public static final byte INT32 = 5;
-   public static final byte UINT32 = 6;
-   public static final byte FLOAT32 = 7;
-   public static final byte FLOAT64 = 8;
+   public static final byte INT8 = (byte) 1;
+   public static final byte UINT8 = (byte) 2;
+   public static final byte INT16 = (byte) 3;
+   public static final byte UINT16 = (byte) 4;
+   public static final byte INT32 = (byte) 5;
+   public static final byte UINT32 = (byte) 6;
+   public static final byte FLOAT32 = (byte) 7;
+   public static final byte FLOAT64 = (byte) 8;
    /**
       Common PointField names are x, y, z, intensity, rgb, rgba
    */
@@ -55,8 +60,7 @@ public class PointField implements ROS2Message<PointField>
 
    public PointField()
    {
-      name_ = new StringBuilder();
-
+      name_ = new StringBuilder(16);
    }
 
    public PointField(PointField from)
@@ -70,10 +74,10 @@ public class PointField implements ROS2Message<PointField>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4) + (1 * name_.length()) + 1; // name_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // offset_
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // datatype_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // count_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4 + CDRBuffer.utf8Length(name_) + 1; // name_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // offset_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // datatype_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // count_
 
       return currentAlignment - initialAlignment;
    }
@@ -85,7 +89,6 @@ public class PointField implements ROS2Message<PointField>
       buffer.writeInt(offset_);
       buffer.writeByte(datatype_);
       buffer.writeInt(count_);
-
    }
 
    @Override
@@ -95,18 +98,21 @@ public class PointField implements ROS2Message<PointField>
       offset_ = buffer.readInt();
       datatype_ = buffer.readByte();
       count_ = buffer.readInt();
-
    }
 
    @Override
    public void set(PointField from)
    {
-      name_.delete(0, name_.length());
-      name_.insert(0, from.name_);
+      if (from == this)
+      {
+         return;
+      }
+
+      name_.setLength(0);
+      name_.append(from.name_);
       offset_ = from.offset_;
       datatype_ = from.datatype_;
       count_ = from.count_;
-
    }
 
    public StringBuilder getName()
@@ -114,15 +120,35 @@ public class PointField implements ROS2Message<PointField>
       return name_;
    }
 
+   /**
+    * Returns a new {@link java.lang.String} with the content of name (allocates). {@link #getName()} gives
+    * allocation-free access to the {@link java.lang.StringBuilder} itself.
+    */
    public java.lang.String getNameAsString()
    {
       return name_.toString();
    }
 
+   /**
+    * Replaces the content of name with {@code s}. Allocation-free while {@code s} fits in the capacity of the field.
+    */
    public void setName(java.lang.String s)
    {
-      this.name_.delete(0, this.name_.length());
-      this.name_.insert(0, s);
+      this.name_.setLength(0);
+      this.name_.append(s);
+   }
+
+   /**
+    * Replaces the content of name with {@code s}, for example a reused {@link java.lang.StringBuilder}. Allocation-free while
+    * {@code s} fits in the capacity of the field.
+    */
+   public void setName(java.lang.CharSequence s)
+   {
+      if (s != this.name_)
+      {
+         this.name_.setLength(0);
+         this.name_.append(s);
+      }
    }
    public int getOffset()
    {
@@ -154,7 +180,6 @@ public class PointField implements ROS2Message<PointField>
       this.count_ = count_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -185,7 +210,7 @@ public class PointField implements ROS2Message<PointField>
       builder.append("count_=");
       builder.append(count_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

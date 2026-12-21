@@ -50,9 +50,14 @@ LaserEcho[] intensities      # intensity data [device-specific units].  If your
                              # the array empty.
 }</pre>
 */
-public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>
+public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::MultiEchoLaserScan_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/MultiEchoLaserScan, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_ba5eac341cd5bbb2701527aa4568e8baec172b69cadb9a1945d6f149d087ee48";
 
    private final std_msgs.Header header_; // timestamp in the header is the acquisition time of
    private float angle_min_; // start angle of the scan [rad]
@@ -79,7 +84,6 @@ public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>
       header_ = new std_msgs.Header();
       ranges_ = new IDLObjectSequence<sensor_msgs.LaserEcho>(sensor_msgs.LaserEcho.class);
       intensities_ = new IDLObjectSequence<sensor_msgs.LaserEcho>(sensor_msgs.LaserEcho.class);
-
    }
 
    public MultiEchoLaserScan(MultiEchoLaserScan from)
@@ -94,13 +98,13 @@ public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // angle_min_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // angle_max_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // angle_increment_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // time_increment_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // scan_time_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // range_min_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // range_max_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // angle_min_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // angle_max_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // angle_increment_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // time_increment_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // scan_time_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // range_min_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // range_max_
       currentAlignment += ranges_.calculateSizeBytes(currentAlignment);
       currentAlignment += intensities_.calculateSizeBytes(currentAlignment);
 
@@ -120,7 +124,6 @@ public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>
       buffer.writeFloat(range_max_);
       ranges_.serialize(buffer);
       intensities_.serialize(buffer);
-
    }
 
    @Override
@@ -136,12 +139,16 @@ public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>
       range_max_ = buffer.readFloat();
       ranges_.deserialize(buffer);
       intensities_.deserialize(buffer);
-
    }
 
    @Override
    public void set(MultiEchoLaserScan from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       angle_min_ = from.angle_min_;
       angle_max_ = from.angle_max_;
@@ -150,9 +157,8 @@ public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>
       scan_time_ = from.scan_time_;
       range_min_ = from.range_min_;
       range_max_ = from.range_max_;
-      ranges_.set(from.ranges_);
-      intensities_.set(from.intensities_);
-
+      ranges_.set(from.ranges_, sensor_msgs.LaserEcho::set); // copies the elements, never shares them
+      intensities_.set(from.intensities_, sensor_msgs.LaserEcho::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -240,7 +246,6 @@ public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>
       return intensities_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -267,7 +272,7 @@ public class MultiEchoLaserScan implements ROS2Message<MultiEchoLaserScan>
       builder.append("intensities_=");
       builder.append(intensities_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

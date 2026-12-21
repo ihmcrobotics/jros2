@@ -29,6 +29,11 @@ public class Vector3 implements ROS2Message<Vector3>
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Vector3_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Vector3, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_cc12fe83e4c02719f1ce8070bfd14aecd40f75a96696a67a2a1f37f7dbb0765d";
+
    private double x_;
    private double y_;
    private double z_;
@@ -48,9 +53,9 @@ public class Vector3 implements ROS2Message<Vector3>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // x_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // y_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // z_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // x_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // y_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // z_
 
       return currentAlignment - initialAlignment;
    }
@@ -61,7 +66,6 @@ public class Vector3 implements ROS2Message<Vector3>
       buffer.writeDouble(x_);
       buffer.writeDouble(y_);
       buffer.writeDouble(z_);
-
    }
 
    @Override
@@ -70,16 +74,19 @@ public class Vector3 implements ROS2Message<Vector3>
       x_ = buffer.readDouble();
       y_ = buffer.readDouble();
       z_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(Vector3 from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       x_ = from.x_;
       y_ = from.y_;
       z_ = from.z_;
-
    }
 
    public double getX()
@@ -112,7 +119,6 @@ public class Vector3 implements ROS2Message<Vector3>
       this.z_ = z_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -125,7 +131,7 @@ public class Vector3 implements ROS2Message<Vector3>
       builder.append("z_=");
       builder.append(z_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

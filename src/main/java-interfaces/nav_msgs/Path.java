@@ -21,9 +21,14 @@ std_msgs/Header header
 geometry_msgs/PoseStamped[] poses
 }</pre>
 */
-public class Path implements ROS2Message<Path>
+public class Path implements ROS2Message<Path>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "nav_msgs::msg::dds_::Path_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of nav_msgs/msg/Path, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_1957a5bb3cee5da65c4e52e52b65a93df227efce4c20f8458b36e73066ca334b";
 
    /**
       Indicates the frame_id of the path.
@@ -38,7 +43,6 @@ public class Path implements ROS2Message<Path>
    {
       header_ = new std_msgs.Header();
       poses_ = new IDLObjectSequence<geometry_msgs.PoseStamped>(geometry_msgs.PoseStamped.class);
-
    }
 
    public Path(Path from)
@@ -63,7 +67,6 @@ public class Path implements ROS2Message<Path>
    {
       header_.serialize(buffer);
       poses_.serialize(buffer);
-
    }
 
    @Override
@@ -71,15 +74,18 @@ public class Path implements ROS2Message<Path>
    {
       header_.deserialize(buffer);
       poses_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Path from)
    {
-      header_.set(from.header_);
-      poses_.set(from.poses_);
+      if (from == this)
+      {
+         return;
+      }
 
+      header_.set(from.header_);
+      poses_.set(from.poses_, geometry_msgs.PoseStamped::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -92,7 +98,6 @@ public class Path implements ROS2Message<Path>
       return poses_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -103,7 +108,7 @@ public class Path implements ROS2Message<Path>
       builder.append("poses_=");
       builder.append(poses_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

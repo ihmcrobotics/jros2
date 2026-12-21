@@ -21,12 +21,16 @@ public class Polygon implements ROS2Message<Polygon>
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Polygon_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Polygon, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_3782f9f0bf044964d692d6c017d705e37611afb1f0bf6a9dee248a7dda0f784a";
+
    private final IDLObjectSequence<geometry_msgs.Point32> points_;
 
    public Polygon()
    {
       points_ = new IDLObjectSequence<geometry_msgs.Point32>(geometry_msgs.Point32.class);
-
    }
 
    public Polygon(Polygon from)
@@ -49,28 +53,29 @@ public class Polygon implements ROS2Message<Polygon>
    public void serialize(CDRBuffer buffer)
    {
       points_.serialize(buffer);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       points_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Polygon from)
    {
-      points_.set(from.points_);
+      if (from == this)
+      {
+         return;
+      }
 
+      points_.set(from.points_, geometry_msgs.Point32::set); // copies the elements, never shares them
    }
 
    public IDLObjectSequence<geometry_msgs.Point32> getPoints()
    {
       return points_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -80,7 +85,7 @@ public class Polygon implements ROS2Message<Polygon>
       builder.append("points_=");
       builder.append(points_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

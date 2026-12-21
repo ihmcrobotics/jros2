@@ -27,6 +27,11 @@ public class UInt64 implements ROS2Message<UInt64>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::UInt64_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/UInt64, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_fbdc52018fc13755dce18024d1a671c856aa8b4aaf63adfb095b608f98e8c943";
+
    private long data_;
 
    public UInt64()
@@ -44,7 +49,7 @@ public class UInt64 implements ROS2Message<UInt64>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -53,21 +58,23 @@ public class UInt64 implements ROS2Message<UInt64>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeLong(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readLong();
-
    }
 
    @Override
    public void set(UInt64 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public long getData()
@@ -80,7 +87,6 @@ public class UInt64 implements ROS2Message<UInt64>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -89,7 +95,7 @@ public class UInt64 implements ROS2Message<UInt64>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

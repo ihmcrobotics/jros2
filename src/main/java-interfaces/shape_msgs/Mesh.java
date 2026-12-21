@@ -26,6 +26,11 @@ public class Mesh implements ROS2Message<Mesh>
    public static final java.lang.String name = "shape_msgs::msg::dds_::Mesh_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of shape_msgs/msg/Mesh, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_f2150b82d8ee7e8bc3f396a2b158aefb4b9a5510a474be271ba1268aebb55289";
+
+   /**
       List of triangles; the index values refer to positions in vertices[].
    */
    private final IDLObjectSequence<shape_msgs.MeshTriangle> triangles_;
@@ -38,7 +43,6 @@ public class Mesh implements ROS2Message<Mesh>
    {
       triangles_ = new IDLObjectSequence<shape_msgs.MeshTriangle>(shape_msgs.MeshTriangle.class);
       vertices_ = new IDLObjectSequence<geometry_msgs.Point>(geometry_msgs.Point.class);
-
    }
 
    public Mesh(Mesh from)
@@ -63,7 +67,6 @@ public class Mesh implements ROS2Message<Mesh>
    {
       triangles_.serialize(buffer);
       vertices_.serialize(buffer);
-
    }
 
    @Override
@@ -71,15 +74,18 @@ public class Mesh implements ROS2Message<Mesh>
    {
       triangles_.deserialize(buffer);
       vertices_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Mesh from)
    {
-      triangles_.set(from.triangles_);
-      vertices_.set(from.vertices_);
+      if (from == this)
+      {
+         return;
+      }
 
+      triangles_.set(from.triangles_, shape_msgs.MeshTriangle::set); // copies the elements, never shares them
+      vertices_.set(from.vertices_, geometry_msgs.Point::set); // copies the elements, never shares them
    }
 
    public IDLObjectSequence<shape_msgs.MeshTriangle> getTriangles()
@@ -92,7 +98,6 @@ public class Mesh implements ROS2Message<Mesh>
       return vertices_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -103,7 +108,7 @@ public class Mesh implements ROS2Message<Mesh>
       builder.append("vertices_=");
       builder.append(vertices_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

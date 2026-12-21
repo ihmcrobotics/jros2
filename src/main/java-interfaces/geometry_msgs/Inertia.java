@@ -34,6 +34,11 @@ public class Inertia implements ROS2Message<Inertia>
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Inertia_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Inertia, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_2ddd5dab5c347825ba2e56c895ddccfd0b8efe53ae931bf67f905529930b4bd7";
+
+   /**
       Mass [kg]
    */
    private double m_;
@@ -57,7 +62,6 @@ public class Inertia implements ROS2Message<Inertia>
    public Inertia()
    {
       com_ = new geometry_msgs.Vector3();
-
    }
 
    public Inertia(Inertia from)
@@ -71,14 +75,14 @@ public class Inertia implements ROS2Message<Inertia>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // m_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // m_
       currentAlignment += com_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // ixx_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // ixy_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // ixz_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // iyy_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // iyz_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // izz_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // ixx_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // ixy_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // ixz_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // iyy_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // iyz_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // izz_
 
       return currentAlignment - initialAlignment;
    }
@@ -94,7 +98,6 @@ public class Inertia implements ROS2Message<Inertia>
       buffer.writeDouble(iyy_);
       buffer.writeDouble(iyz_);
       buffer.writeDouble(izz_);
-
    }
 
    @Override
@@ -108,12 +111,16 @@ public class Inertia implements ROS2Message<Inertia>
       iyy_ = buffer.readDouble();
       iyz_ = buffer.readDouble();
       izz_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(Inertia from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       m_ = from.m_;
       com_.set(from.com_);
       ixx_ = from.ixx_;
@@ -122,7 +129,6 @@ public class Inertia implements ROS2Message<Inertia>
       iyy_ = from.iyy_;
       iyz_ = from.iyz_;
       izz_ = from.izz_;
-
    }
 
    public double getM()
@@ -200,7 +206,6 @@ public class Inertia implements ROS2Message<Inertia>
       this.izz_ = izz_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -223,7 +228,7 @@ public class Inertia implements ROS2Message<Inertia>
       builder.append("izz_=");
       builder.append(izz_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

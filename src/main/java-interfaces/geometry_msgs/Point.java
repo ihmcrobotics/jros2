@@ -22,6 +22,11 @@ public class Point implements ROS2Message<Point>
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Point_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Point, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_6963084842a9b04494d6b2941d11444708d892da2f4b09843b9c43f42a7f6881";
+
+   /**
       This contains the position of a point in free space
    */
    private double x_;
@@ -43,9 +48,9 @@ public class Point implements ROS2Message<Point>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // x_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // y_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // z_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // x_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // y_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // z_
 
       return currentAlignment - initialAlignment;
    }
@@ -56,7 +61,6 @@ public class Point implements ROS2Message<Point>
       buffer.writeDouble(x_);
       buffer.writeDouble(y_);
       buffer.writeDouble(z_);
-
    }
 
    @Override
@@ -65,16 +69,19 @@ public class Point implements ROS2Message<Point>
       x_ = buffer.readDouble();
       y_ = buffer.readDouble();
       z_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(Point from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       x_ = from.x_;
       y_ = from.y_;
       z_ = from.z_;
-
    }
 
    public double getX()
@@ -107,7 +114,6 @@ public class Point implements ROS2Message<Point>
       this.z_ = z_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -120,7 +126,7 @@ public class Point implements ROS2Message<Point>
       builder.append("z_=");
       builder.append(z_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

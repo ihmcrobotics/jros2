@@ -29,6 +29,11 @@ public class ByteMultiArray implements ROS2Message<ByteMultiArray>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::ByteMultiArray_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/ByteMultiArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_972fec7f50ab3c1d06783c228e79e8a9a509021708c511c059926261ada901d4";
+
    private final std_msgs.MultiArrayLayout layout_; // specification of data layout
    private final IDLByteSequence data_; // array of data
 
@@ -36,7 +41,6 @@ public class ByteMultiArray implements ROS2Message<ByteMultiArray>
    {
       layout_ = new std_msgs.MultiArrayLayout();
       data_ = new IDLByteSequence();
-
    }
 
    public ByteMultiArray(ByteMultiArray from)
@@ -61,7 +65,6 @@ public class ByteMultiArray implements ROS2Message<ByteMultiArray>
    {
       layout_.serialize(buffer);
       data_.serialize(buffer);
-
    }
 
    @Override
@@ -69,15 +72,18 @@ public class ByteMultiArray implements ROS2Message<ByteMultiArray>
    {
       layout_.deserialize(buffer);
       data_.deserialize(buffer);
-
    }
 
    @Override
    public void set(ByteMultiArray from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       layout_.set(from.layout_);
       data_.set(from.data_);
-
    }
 
    public std_msgs.MultiArrayLayout getLayout()
@@ -90,7 +96,6 @@ public class ByteMultiArray implements ROS2Message<ByteMultiArray>
       return data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -101,7 +106,7 @@ public class ByteMultiArray implements ROS2Message<ByteMultiArray>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

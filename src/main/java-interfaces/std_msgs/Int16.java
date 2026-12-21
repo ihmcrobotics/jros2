@@ -27,6 +27,11 @@ public class Int16 implements ROS2Message<Int16>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Int16_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Int16, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_1dcc3464e47c288a55f943a389d337cdb06804de3f5cd7a266b0de718eee17e5";
+
    private short data_;
 
    public Int16()
@@ -44,7 +49,7 @@ public class Int16 implements ROS2Message<Int16>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 2 + CDRBuffer.alignment(currentAlignment, 2); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 2) + 2; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -53,21 +58,23 @@ public class Int16 implements ROS2Message<Int16>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeShort(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readShort();
-
    }
 
    @Override
    public void set(Int16 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public short getData()
@@ -80,7 +87,6 @@ public class Int16 implements ROS2Message<Int16>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -89,7 +95,7 @@ public class Int16 implements ROS2Message<Int16>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

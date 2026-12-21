@@ -23,6 +23,11 @@ public class Int64 implements ROS2Message<Int64>
    public static final java.lang.String name = "example_interfaces::msg::dds_::Int64_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of example_interfaces/msg/Int64, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_1b3b9a6502f560d079520c73c685a9550e5a1838d2cefd537fe0aba75a3639a0";
+
+   /**
       This is an example message of using a primitive datatype, int64.
       If you want to test with this that's fine, but if you are deploying
       it into a system you should create a semantically meaningful message type.
@@ -45,7 +50,7 @@ public class Int64 implements ROS2Message<Int64>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -54,21 +59,23 @@ public class Int64 implements ROS2Message<Int64>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeLong(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readLong();
-
    }
 
    @Override
    public void set(Int64 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public long getData()
@@ -81,7 +88,6 @@ public class Int64 implements ROS2Message<Int64>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -90,7 +96,7 @@ public class Int64 implements ROS2Message<Int64>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -61,17 +61,22 @@ float32 range           # range data [m]
                         # (Object out of range)
 }</pre>
 */
-public class Range implements ROS2Message<Range>
+public class Range implements ROS2Message<Range>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::Range_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/Range, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_9430b1915b94d4268ff903679e8ecd09b6a67d331bd028738ec1eeb592891ebd";
 
    private final std_msgs.Header header_; // timestamp in the header is the time the ranger
    /**
       Radiation type enums
       If you want a value added to this list, send an email to the ros-users list
    */
-   public static final byte ULTRASOUND = 0;
-   public static final byte INFRARED = 1;
+   public static final byte ULTRASOUND = (byte) 0;
+   public static final byte INFRARED = (byte) 1;
    private byte radiation_type_; // the type of radiation used by the sensor
    private float field_of_view_; // the size of the arc that the distance reading is
    private float min_range_; // minimum range value [m]
@@ -81,7 +86,6 @@ public class Range implements ROS2Message<Range>
    public Range()
    {
       header_ = new std_msgs.Header();
-
    }
 
    public Range(Range from)
@@ -96,11 +100,11 @@ public class Range implements ROS2Message<Range>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // radiation_type_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // field_of_view_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // min_range_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // max_range_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // range_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // radiation_type_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // field_of_view_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // min_range_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // max_range_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // range_
 
       return currentAlignment - initialAlignment;
    }
@@ -114,7 +118,6 @@ public class Range implements ROS2Message<Range>
       buffer.writeFloat(min_range_);
       buffer.writeFloat(max_range_);
       buffer.writeFloat(range_);
-
    }
 
    @Override
@@ -126,19 +129,22 @@ public class Range implements ROS2Message<Range>
       min_range_ = buffer.readFloat();
       max_range_ = buffer.readFloat();
       range_ = buffer.readFloat();
-
    }
 
    @Override
    public void set(Range from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       radiation_type_ = from.radiation_type_;
       field_of_view_ = from.field_of_view_;
       min_range_ = from.min_range_;
       max_range_ = from.max_range_;
       range_ = from.range_;
-
    }
 
    public std_msgs.Header getHeader()
@@ -196,7 +202,6 @@ public class Range implements ROS2Message<Range>
       this.range_ = range_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -219,7 +224,7 @@ public class Range implements ROS2Message<Range>
       builder.append("range_=");
       builder.append(range_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

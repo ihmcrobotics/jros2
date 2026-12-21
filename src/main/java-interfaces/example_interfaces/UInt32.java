@@ -23,6 +23,11 @@ public class UInt32 implements ROS2Message<UInt32>
    public static final java.lang.String name = "example_interfaces::msg::dds_::UInt32_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of example_interfaces/msg/UInt32, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_e86cccba586f30c16498f3ccd3550a764b255239a6142be3a4d7a2fa9a43515c";
+
+   /**
       This is an example message of using a primitive datatype, uint32.
       If you want to test with this that's fine, but if you are deploying
       it into a system you should create a semantically meaningful message type.
@@ -45,7 +50,7 @@ public class UInt32 implements ROS2Message<UInt32>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -54,21 +59,23 @@ public class UInt32 implements ROS2Message<UInt32>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeInt(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readInt();
-
    }
 
    @Override
    public void set(UInt32 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public int getData()
@@ -81,7 +88,6 @@ public class UInt32 implements ROS2Message<UInt32>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -90,7 +96,7 @@ public class UInt32 implements ROS2Message<UInt32>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

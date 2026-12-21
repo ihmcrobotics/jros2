@@ -41,9 +41,14 @@ geometry_msgs/Vector3 magnetic_field # x, y, and z components of the
 float64[9] magnetic_field_covariance       # Row major about x, y, z axes
                                            # 0 is interpreted as variance unknown}</pre>
 */
-public class MagneticField implements ROS2Message<MagneticField>
+public class MagneticField implements ROS2Message<MagneticField>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::MagneticField_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/MagneticField, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_e80f32f56a20486c9923008fc1a1db07bbb273cbbf6a5b3bfa00835ee00e4dff";
 
    private final std_msgs.Header header_; // timestamp is the time the
    private final geometry_msgs.Vector3 magnetic_field_; // x, y, and z components of the
@@ -54,7 +59,6 @@ public class MagneticField implements ROS2Message<MagneticField>
       header_ = new std_msgs.Header();
       magnetic_field_ = new geometry_msgs.Vector3();
       magnetic_field_covariance_ = new double[9];
-
    }
 
    public MagneticField(MagneticField from)
@@ -70,7 +74,7 @@ public class MagneticField implements ROS2Message<MagneticField>
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
       currentAlignment += magnetic_field_.calculateSizeBytes(currentAlignment);
-      currentAlignment += (9 * 8) + CDRBuffer.alignment(currentAlignment, (9 * 8)); // magnetic_field_covariance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + (9 * 8); // magnetic_field_covariance_
 
       return currentAlignment - initialAlignment;
    }
@@ -80,11 +84,7 @@ public class MagneticField implements ROS2Message<MagneticField>
    {
       header_.serialize(buffer);
       magnetic_field_.serialize(buffer);
-      for (int i = 0; i < magnetic_field_covariance_.length; ++i)
-      {
-         buffer.writeDouble(magnetic_field_covariance_[i]);
-      }
-
+      buffer.writeDoubleArray(magnetic_field_covariance_);
    }
 
    @Override
@@ -92,23 +92,20 @@ public class MagneticField implements ROS2Message<MagneticField>
    {
       header_.deserialize(buffer);
       magnetic_field_.deserialize(buffer);
-      for (int i = 0; i < magnetic_field_covariance_.length; ++i)
-      {
-         magnetic_field_covariance_[i] = buffer.readDouble();
-      }
-
+      buffer.readDoubleArray(magnetic_field_covariance_);
    }
 
    @Override
    public void set(MagneticField from)
    {
-      header_.set(from.header_);
-      magnetic_field_.set(from.magnetic_field_);
-      for (int i = 0; i < magnetic_field_covariance_.length; ++i)
+      if (from == this)
       {
-         magnetic_field_covariance_[i] = from.magnetic_field_covariance_[i];
+         return;
       }
 
+      header_.set(from.header_);
+      magnetic_field_.set(from.magnetic_field_);
+      System.arraycopy(from.magnetic_field_covariance_, 0, magnetic_field_covariance_, 0, magnetic_field_covariance_.length);
    }
 
    public std_msgs.Header getHeader()
@@ -126,7 +123,6 @@ public class MagneticField implements ROS2Message<MagneticField>
       return magnetic_field_covariance_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -139,7 +135,7 @@ public class MagneticField implements ROS2Message<MagneticField>
       builder.append("magnetic_field_covariance_=");
       builder.append(java.util.Arrays.toString(magnetic_field_covariance_));
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

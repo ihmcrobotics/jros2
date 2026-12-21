@@ -29,6 +29,11 @@ public class UInt32MultiArray implements ROS2Message<UInt32MultiArray>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::UInt32MultiArray_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/UInt32MultiArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_6c2577c7ad3cbdcc2164a41c12f1d5ad314ea320f3fb1ee47e78019fe16bb5b0";
+
    private final std_msgs.MultiArrayLayout layout_; // specification of data layout
    private final IDLIntSequence data_; // array of data
 
@@ -36,7 +41,6 @@ public class UInt32MultiArray implements ROS2Message<UInt32MultiArray>
    {
       layout_ = new std_msgs.MultiArrayLayout();
       data_ = new IDLIntSequence();
-
    }
 
    public UInt32MultiArray(UInt32MultiArray from)
@@ -61,7 +65,6 @@ public class UInt32MultiArray implements ROS2Message<UInt32MultiArray>
    {
       layout_.serialize(buffer);
       data_.serialize(buffer);
-
    }
 
    @Override
@@ -69,15 +72,18 @@ public class UInt32MultiArray implements ROS2Message<UInt32MultiArray>
    {
       layout_.deserialize(buffer);
       data_.deserialize(buffer);
-
    }
 
    @Override
    public void set(UInt32MultiArray from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       layout_.set(from.layout_);
       data_.set(from.data_);
-
    }
 
    public std_msgs.MultiArrayLayout getLayout()
@@ -90,7 +96,6 @@ public class UInt32MultiArray implements ROS2Message<UInt32MultiArray>
       return data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -101,7 +106,7 @@ public class UInt32MultiArray implements ROS2Message<UInt32MultiArray>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

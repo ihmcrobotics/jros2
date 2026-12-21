@@ -24,6 +24,11 @@ public class Quaternion implements ROS2Message<Quaternion>
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Quaternion_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Quaternion, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_8a765f66778c8ff7c8ab94afcc590a2ed5325a1d9a076ffff38fbce36f458684";
+
    private double x_;
    private double y_;
    private double z_;
@@ -31,11 +36,10 @@ public class Quaternion implements ROS2Message<Quaternion>
 
    public Quaternion()
    {
-      x_ = (double) 0;
-      y_ = (double) 0;
-      z_ = (double) 0;
-      w_ = (double) 1;
-
+      x_ = 0.0;
+      y_ = 0.0;
+      z_ = 0.0;
+      w_ = 1.0;
    }
 
    public Quaternion(Quaternion from)
@@ -49,10 +53,10 @@ public class Quaternion implements ROS2Message<Quaternion>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // x_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // y_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // z_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // w_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // x_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // y_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // z_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // w_
 
       return currentAlignment - initialAlignment;
    }
@@ -64,7 +68,6 @@ public class Quaternion implements ROS2Message<Quaternion>
       buffer.writeDouble(y_);
       buffer.writeDouble(z_);
       buffer.writeDouble(w_);
-
    }
 
    @Override
@@ -74,17 +77,20 @@ public class Quaternion implements ROS2Message<Quaternion>
       y_ = buffer.readDouble();
       z_ = buffer.readDouble();
       w_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(Quaternion from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       x_ = from.x_;
       y_ = from.y_;
       z_ = from.z_;
       w_ = from.w_;
-
    }
 
    public double getX()
@@ -127,7 +133,6 @@ public class Quaternion implements ROS2Message<Quaternion>
       this.w_ = w_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -142,7 +147,7 @@ public class Quaternion implements ROS2Message<Quaternion>
       builder.append("w_=");
       builder.append(w_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

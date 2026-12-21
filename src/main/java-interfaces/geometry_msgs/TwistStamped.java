@@ -18,9 +18,14 @@ std_msgs/Header header
 Twist twist
 }</pre>
 */
-public class TwistStamped implements ROS2Message<TwistStamped>
+public class TwistStamped implements ROS2Message<TwistStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::TwistStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/TwistStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_5f0fcd4f81d5d06ad9b4c4c63e3ea51b82d6ae4d0558f1d475229b1121db6f64";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.Twist twist_;
@@ -29,7 +34,6 @@ public class TwistStamped implements ROS2Message<TwistStamped>
    {
       header_ = new std_msgs.Header();
       twist_ = new geometry_msgs.Twist();
-
    }
 
    public TwistStamped(TwistStamped from)
@@ -54,7 +58,6 @@ public class TwistStamped implements ROS2Message<TwistStamped>
    {
       header_.serialize(buffer);
       twist_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class TwistStamped implements ROS2Message<TwistStamped>
    {
       header_.deserialize(buffer);
       twist_.deserialize(buffer);
-
    }
 
    @Override
    public void set(TwistStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       twist_.set(from.twist_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -83,7 +89,6 @@ public class TwistStamped implements ROS2Message<TwistStamped>
       return twist_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class TwistStamped implements ROS2Message<TwistStamped>
       builder.append("twist_=");
       builder.append(twist_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -50,9 +50,14 @@ geometry_msgs/Vector3 linear_acceleration
 float64[9] linear_acceleration_covariance # Row major x, y z
 }</pre>
 */
-public class Imu implements ROS2Message<Imu>
+public class Imu implements ROS2Message<Imu>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::Imu_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/Imu, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_7d9a00ff131080897a5ec7e26e315954b8eae3353c3f995c55faf71574000b5b";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.Quaternion orientation_;
@@ -71,7 +76,6 @@ public class Imu implements ROS2Message<Imu>
       angular_velocity_covariance_ = new double[9];
       linear_acceleration_ = new geometry_msgs.Vector3();
       linear_acceleration_covariance_ = new double[9];
-
    }
 
    public Imu(Imu from)
@@ -87,11 +91,11 @@ public class Imu implements ROS2Message<Imu>
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
       currentAlignment += orientation_.calculateSizeBytes(currentAlignment);
-      currentAlignment += (9 * 8) + CDRBuffer.alignment(currentAlignment, (9 * 8)); // orientation_covariance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + (9 * 8); // orientation_covariance_
       currentAlignment += angular_velocity_.calculateSizeBytes(currentAlignment);
-      currentAlignment += (9 * 8) + CDRBuffer.alignment(currentAlignment, (9 * 8)); // angular_velocity_covariance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + (9 * 8); // angular_velocity_covariance_
       currentAlignment += linear_acceleration_.calculateSizeBytes(currentAlignment);
-      currentAlignment += (9 * 8) + CDRBuffer.alignment(currentAlignment, (9 * 8)); // linear_acceleration_covariance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + (9 * 8); // linear_acceleration_covariance_
 
       return currentAlignment - initialAlignment;
    }
@@ -101,21 +105,11 @@ public class Imu implements ROS2Message<Imu>
    {
       header_.serialize(buffer);
       orientation_.serialize(buffer);
-      for (int i = 0; i < orientation_covariance_.length; ++i)
-      {
-         buffer.writeDouble(orientation_covariance_[i]);
-      }
+      buffer.writeDoubleArray(orientation_covariance_);
       angular_velocity_.serialize(buffer);
-      for (int i = 0; i < angular_velocity_covariance_.length; ++i)
-      {
-         buffer.writeDouble(angular_velocity_covariance_[i]);
-      }
+      buffer.writeDoubleArray(angular_velocity_covariance_);
       linear_acceleration_.serialize(buffer);
-      for (int i = 0; i < linear_acceleration_covariance_.length; ++i)
-      {
-         buffer.writeDouble(linear_acceleration_covariance_[i]);
-      }
-
+      buffer.writeDoubleArray(linear_acceleration_covariance_);
    }
 
    @Override
@@ -123,43 +117,28 @@ public class Imu implements ROS2Message<Imu>
    {
       header_.deserialize(buffer);
       orientation_.deserialize(buffer);
-      for (int i = 0; i < orientation_covariance_.length; ++i)
-      {
-         orientation_covariance_[i] = buffer.readDouble();
-      }
+      buffer.readDoubleArray(orientation_covariance_);
       angular_velocity_.deserialize(buffer);
-      for (int i = 0; i < angular_velocity_covariance_.length; ++i)
-      {
-         angular_velocity_covariance_[i] = buffer.readDouble();
-      }
+      buffer.readDoubleArray(angular_velocity_covariance_);
       linear_acceleration_.deserialize(buffer);
-      for (int i = 0; i < linear_acceleration_covariance_.length; ++i)
-      {
-         linear_acceleration_covariance_[i] = buffer.readDouble();
-      }
-
+      buffer.readDoubleArray(linear_acceleration_covariance_);
    }
 
    @Override
    public void set(Imu from)
    {
-      header_.set(from.header_);
-      orientation_.set(from.orientation_);
-      for (int i = 0; i < orientation_covariance_.length; ++i)
+      if (from == this)
       {
-         orientation_covariance_[i] = from.orientation_covariance_[i];
-      }
-      angular_velocity_.set(from.angular_velocity_);
-      for (int i = 0; i < angular_velocity_covariance_.length; ++i)
-      {
-         angular_velocity_covariance_[i] = from.angular_velocity_covariance_[i];
-      }
-      linear_acceleration_.set(from.linear_acceleration_);
-      for (int i = 0; i < linear_acceleration_covariance_.length; ++i)
-      {
-         linear_acceleration_covariance_[i] = from.linear_acceleration_covariance_[i];
+         return;
       }
 
+      header_.set(from.header_);
+      orientation_.set(from.orientation_);
+      System.arraycopy(from.orientation_covariance_, 0, orientation_covariance_, 0, orientation_covariance_.length);
+      angular_velocity_.set(from.angular_velocity_);
+      System.arraycopy(from.angular_velocity_covariance_, 0, angular_velocity_covariance_, 0, angular_velocity_covariance_.length);
+      linear_acceleration_.set(from.linear_acceleration_);
+      System.arraycopy(from.linear_acceleration_covariance_, 0, linear_acceleration_covariance_, 0, linear_acceleration_covariance_.length);
    }
 
    public std_msgs.Header getHeader()
@@ -197,7 +176,6 @@ public class Imu implements ROS2Message<Imu>
       return linear_acceleration_covariance_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -218,7 +196,7 @@ public class Imu implements ROS2Message<Imu>
       builder.append("linear_acceleration_covariance_=");
       builder.append(java.util.Arrays.toString(linear_acceleration_covariance_));
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

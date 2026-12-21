@@ -17,9 +17,14 @@ std_msgs/Header header
 GoalStatus[] status_list
 }</pre>
 */
-public class GoalStatusArray implements ROS2Message<GoalStatusArray>
+public class GoalStatusArray implements ROS2Message<GoalStatusArray>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "actionlib_msgs::msg::dds_::GoalStatusArray_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of actionlib_msgs/msg/GoalStatusArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_f3230208e8daec53eb7b8da6df1c1d1d4eb095f3082be922661c29a1f855a1bc";
 
    /**
       Stores the statuses for goals that are currently being tracked
@@ -32,7 +37,6 @@ public class GoalStatusArray implements ROS2Message<GoalStatusArray>
    {
       header_ = new std_msgs.Header();
       status_list_ = new IDLObjectSequence<actionlib_msgs.GoalStatus>(actionlib_msgs.GoalStatus.class);
-
    }
 
    public GoalStatusArray(GoalStatusArray from)
@@ -57,7 +61,6 @@ public class GoalStatusArray implements ROS2Message<GoalStatusArray>
    {
       header_.serialize(buffer);
       status_list_.serialize(buffer);
-
    }
 
    @Override
@@ -65,15 +68,18 @@ public class GoalStatusArray implements ROS2Message<GoalStatusArray>
    {
       header_.deserialize(buffer);
       status_list_.deserialize(buffer);
-
    }
 
    @Override
    public void set(GoalStatusArray from)
    {
-      header_.set(from.header_);
-      status_list_.set(from.status_list_);
+      if (from == this)
+      {
+         return;
+      }
 
+      header_.set(from.header_);
+      status_list_.set(from.status_list_, actionlib_msgs.GoalStatus::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -86,7 +92,6 @@ public class GoalStatusArray implements ROS2Message<GoalStatusArray>
       return status_list_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -97,7 +102,7 @@ public class GoalStatusArray implements ROS2Message<GoalStatusArray>
       builder.append("status_list_=");
       builder.append(status_list_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -25,9 +25,14 @@ std_msgs/Header header
 geometry_msgs/PoseStamped[] goals
 }</pre>
 */
-public class Goals implements ROS2Message<Goals>
+public class Goals implements ROS2Message<Goals>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "nav_msgs::msg::dds_::Goals_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of nav_msgs/msg/Goals, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_02305a51633b5c04d8979b878a7577cafd422f8a07465c878b17a920af3759e9";
 
    /**
       This header will store the time at which the poses were computed (not to be confused with the stamps of the poses themselves)
@@ -46,7 +51,6 @@ public class Goals implements ROS2Message<Goals>
    {
       header_ = new std_msgs.Header();
       goals_ = new IDLObjectSequence<geometry_msgs.PoseStamped>(geometry_msgs.PoseStamped.class);
-
    }
 
    public Goals(Goals from)
@@ -71,7 +75,6 @@ public class Goals implements ROS2Message<Goals>
    {
       header_.serialize(buffer);
       goals_.serialize(buffer);
-
    }
 
    @Override
@@ -79,15 +82,18 @@ public class Goals implements ROS2Message<Goals>
    {
       header_.deserialize(buffer);
       goals_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Goals from)
    {
-      header_.set(from.header_);
-      goals_.set(from.goals_);
+      if (from == this)
+      {
+         return;
+      }
 
+      header_.set(from.header_);
+      goals_.set(from.goals_, geometry_msgs.PoseStamped::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -100,7 +106,6 @@ public class Goals implements ROS2Message<Goals>
       return goals_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -111,7 +116,7 @@ public class Goals implements ROS2Message<Goals>
       builder.append("goals_=");
       builder.append(goals_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

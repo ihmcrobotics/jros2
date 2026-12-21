@@ -22,6 +22,11 @@ public class Wrench implements ROS2Message<Wrench>
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Wrench_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Wrench, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_018e8519d57c16adbe97c9fe1460ef21fec7e31bc541de3d653a35895677ce52";
+
    private final geometry_msgs.Vector3 force_;
    private final geometry_msgs.Vector3 torque_;
 
@@ -29,7 +34,6 @@ public class Wrench implements ROS2Message<Wrench>
    {
       force_ = new geometry_msgs.Vector3();
       torque_ = new geometry_msgs.Vector3();
-
    }
 
    public Wrench(Wrench from)
@@ -54,7 +58,6 @@ public class Wrench implements ROS2Message<Wrench>
    {
       force_.serialize(buffer);
       torque_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class Wrench implements ROS2Message<Wrench>
    {
       force_.deserialize(buffer);
       torque_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Wrench from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       force_.set(from.force_);
       torque_.set(from.torque_);
-
    }
 
    public geometry_msgs.Vector3 getForce()
@@ -83,7 +89,6 @@ public class Wrench implements ROS2Message<Wrench>
       return torque_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class Wrench implements ROS2Message<Wrench>
       builder.append("torque_=");
       builder.append(torque_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

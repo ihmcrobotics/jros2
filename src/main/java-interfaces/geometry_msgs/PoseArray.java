@@ -19,9 +19,14 @@ std_msgs/Header header
 Pose[] poses
 }</pre>
 */
-public class PoseArray implements ROS2Message<PoseArray>
+public class PoseArray implements ROS2Message<PoseArray>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::PoseArray_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/PoseArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_af0cc36d190e104d546d168d6b39df04fa4b4ccecf59cb4c9ed328d3d5004aa0";
 
    private final std_msgs.Header header_;
    private final IDLObjectSequence<geometry_msgs.Pose> poses_;
@@ -30,7 +35,6 @@ public class PoseArray implements ROS2Message<PoseArray>
    {
       header_ = new std_msgs.Header();
       poses_ = new IDLObjectSequence<geometry_msgs.Pose>(geometry_msgs.Pose.class);
-
    }
 
    public PoseArray(PoseArray from)
@@ -55,7 +59,6 @@ public class PoseArray implements ROS2Message<PoseArray>
    {
       header_.serialize(buffer);
       poses_.serialize(buffer);
-
    }
 
    @Override
@@ -63,15 +66,18 @@ public class PoseArray implements ROS2Message<PoseArray>
    {
       header_.deserialize(buffer);
       poses_.deserialize(buffer);
-
    }
 
    @Override
    public void set(PoseArray from)
    {
-      header_.set(from.header_);
-      poses_.set(from.poses_);
+      if (from == this)
+      {
+         return;
+      }
 
+      header_.set(from.header_);
+      poses_.set(from.poses_, geometry_msgs.Pose::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -84,7 +90,6 @@ public class PoseArray implements ROS2Message<PoseArray>
       return poses_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -95,7 +100,7 @@ public class PoseArray implements ROS2Message<PoseArray>
       builder.append("poses_=");
       builder.append(poses_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

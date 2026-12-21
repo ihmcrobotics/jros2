@@ -27,6 +27,11 @@ public class Int8 implements ROS2Message<Int8>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Int8_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Int8, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_26525065a403d972cb672f0777e333f0c799ad444ae5fcd79e43d1e73bd0f440";
+
    private byte data_;
 
    public Int8()
@@ -44,7 +49,7 @@ public class Int8 implements ROS2Message<Int8>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -53,21 +58,23 @@ public class Int8 implements ROS2Message<Int8>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeByte(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readByte();
-
    }
 
    @Override
    public void set(Int8 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public byte getData()
@@ -80,7 +87,6 @@ public class Int8 implements ROS2Message<Int8>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -89,7 +95,7 @@ public class Int8 implements ROS2Message<Int8>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -18,9 +18,14 @@ std_msgs/Header header
 Inertia inertia
 }</pre>
 */
-public class InertiaStamped implements ROS2Message<InertiaStamped>
+public class InertiaStamped implements ROS2Message<InertiaStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::InertiaStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/InertiaStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_766be45976252babf7f9d8ac4ae7c912a7ceccf71035622529f27518b695aa09";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.Inertia inertia_;
@@ -29,7 +34,6 @@ public class InertiaStamped implements ROS2Message<InertiaStamped>
    {
       header_ = new std_msgs.Header();
       inertia_ = new geometry_msgs.Inertia();
-
    }
 
    public InertiaStamped(InertiaStamped from)
@@ -54,7 +58,6 @@ public class InertiaStamped implements ROS2Message<InertiaStamped>
    {
       header_.serialize(buffer);
       inertia_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class InertiaStamped implements ROS2Message<InertiaStamped>
    {
       header_.deserialize(buffer);
       inertia_.deserialize(buffer);
-
    }
 
    @Override
    public void set(InertiaStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       inertia_.set(from.inertia_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -83,7 +89,6 @@ public class InertiaStamped implements ROS2Message<InertiaStamped>
       return inertia_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class InertiaStamped implements ROS2Message<InertiaStamped>
       builder.append("inertia_=");
       builder.append(inertia_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

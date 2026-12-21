@@ -57,6 +57,11 @@ public class StatisticDataPoint implements ROS2Message<StatisticDataPoint>
    public static final java.lang.String name = "statistics_msgs::msg::dds_::StatisticDataPoint_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of statistics_msgs/msg/StatisticDataPoint, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_b7e61a407346ea912effb6954023d2d2c9adf8f7bc10f6cae576d350c445f6a5";
+
+   /**
       The statistic type of this data point, defined in StatisticDataType.msg
       Default value should be StatisticDataType.STATISTICS_DATA_TYPE_UNINITIALIZED (0).
    */
@@ -81,8 +86,8 @@ public class StatisticDataPoint implements ROS2Message<StatisticDataPoint>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // data_type_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // data_type_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -92,7 +97,6 @@ public class StatisticDataPoint implements ROS2Message<StatisticDataPoint>
    {
       buffer.writeByte(data_type_);
       buffer.writeDouble(data_);
-
    }
 
    @Override
@@ -100,15 +104,18 @@ public class StatisticDataPoint implements ROS2Message<StatisticDataPoint>
    {
       data_type_ = buffer.readByte();
       data_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(StatisticDataPoint from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       data_type_ = from.data_type_;
       data_ = from.data_;
-
    }
 
    public byte getDataType()
@@ -131,7 +138,6 @@ public class StatisticDataPoint implements ROS2Message<StatisticDataPoint>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -142,7 +148,7 @@ public class StatisticDataPoint implements ROS2Message<StatisticDataPoint>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

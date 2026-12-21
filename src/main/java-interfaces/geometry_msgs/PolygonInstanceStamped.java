@@ -20,9 +20,14 @@ std_msgs/Header header
 geometry_msgs/PolygonInstance polygon
 }</pre>
 */
-public class PolygonInstanceStamped implements ROS2Message<PolygonInstanceStamped>
+public class PolygonInstanceStamped implements ROS2Message<PolygonInstanceStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::PolygonInstanceStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/PolygonInstanceStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_802f37ea4398d7ce547936aab1fd278923716a13c63373887cd896957434ce2f";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.PolygonInstance polygon_;
@@ -31,7 +36,6 @@ public class PolygonInstanceStamped implements ROS2Message<PolygonInstanceStampe
    {
       header_ = new std_msgs.Header();
       polygon_ = new geometry_msgs.PolygonInstance();
-
    }
 
    public PolygonInstanceStamped(PolygonInstanceStamped from)
@@ -56,7 +60,6 @@ public class PolygonInstanceStamped implements ROS2Message<PolygonInstanceStampe
    {
       header_.serialize(buffer);
       polygon_.serialize(buffer);
-
    }
 
    @Override
@@ -64,15 +67,18 @@ public class PolygonInstanceStamped implements ROS2Message<PolygonInstanceStampe
    {
       header_.deserialize(buffer);
       polygon_.deserialize(buffer);
-
    }
 
    @Override
    public void set(PolygonInstanceStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       polygon_.set(from.polygon_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -85,7 +91,6 @@ public class PolygonInstanceStamped implements ROS2Message<PolygonInstanceStampe
       return polygon_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -96,7 +101,7 @@ public class PolygonInstanceStamped implements ROS2Message<PolygonInstanceStampe
       builder.append("polygon_=");
       builder.append(polygon_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

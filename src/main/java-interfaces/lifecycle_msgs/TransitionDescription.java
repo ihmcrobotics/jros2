@@ -26,6 +26,11 @@ public class TransitionDescription implements ROS2Message<TransitionDescription>
    public static final java.lang.String name = "lifecycle_msgs::msg::dds_::TransitionDescription_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of lifecycle_msgs/msg/TransitionDescription, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_c5f1cd4bb1ad2ba0e3329d4ac7015c52a674a72c1faf7974c37a33f4f6048b28";
+
+   /**
       The transition id and label of this description.
    */
    private final lifecycle_msgs.Transition transition_;
@@ -43,7 +48,6 @@ public class TransitionDescription implements ROS2Message<TransitionDescription>
       transition_ = new lifecycle_msgs.Transition();
       start_state_ = new lifecycle_msgs.State();
       goal_state_ = new lifecycle_msgs.State();
-
    }
 
    public TransitionDescription(TransitionDescription from)
@@ -70,7 +74,6 @@ public class TransitionDescription implements ROS2Message<TransitionDescription>
       transition_.serialize(buffer);
       start_state_.serialize(buffer);
       goal_state_.serialize(buffer);
-
    }
 
    @Override
@@ -79,16 +82,19 @@ public class TransitionDescription implements ROS2Message<TransitionDescription>
       transition_.deserialize(buffer);
       start_state_.deserialize(buffer);
       goal_state_.deserialize(buffer);
-
    }
 
    @Override
    public void set(TransitionDescription from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       transition_.set(from.transition_);
       start_state_.set(from.start_state_);
       goal_state_.set(from.goal_state_);
-
    }
 
    public lifecycle_msgs.Transition getTransition()
@@ -106,7 +112,6 @@ public class TransitionDescription implements ROS2Message<TransitionDescription>
       return goal_state_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -119,7 +124,7 @@ public class TransitionDescription implements ROS2Message<TransitionDescription>
       builder.append("goal_state_=");
       builder.append(goal_state_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

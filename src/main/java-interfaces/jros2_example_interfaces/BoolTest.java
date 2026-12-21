@@ -22,6 +22,11 @@ public class BoolTest implements ROS2Message<BoolTest>
 {
    public static final java.lang.String name = "jros2_example_interfaces::msg::dds_::BoolTest_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of jros2_example_interfaces/msg/BoolTest, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_5ca1bf9c8690cb74e952737088a194a7482d665623c354954c5c446549925b58";
+
    private boolean bool_1_;
    private boolean bool_2_;
    private boolean bool_3_;
@@ -29,11 +34,10 @@ public class BoolTest implements ROS2Message<BoolTest>
 
    public BoolTest()
    {
-      bool_1_ = (boolean) true;
-      bool_2_ = (boolean) true;
-      bool_3_ = (boolean) false;
-      bool_4_ = (boolean) false;
-
+      bool_1_ = true;
+      bool_2_ = true;
+      bool_3_ = false;
+      bool_4_ = false;
    }
 
    public BoolTest(BoolTest from)
@@ -47,10 +51,10 @@ public class BoolTest implements ROS2Message<BoolTest>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // bool_1_
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // bool_2_
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // bool_3_
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // bool_4_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // bool_1_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // bool_2_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // bool_3_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // bool_4_
 
       return currentAlignment - initialAlignment;
    }
@@ -62,7 +66,6 @@ public class BoolTest implements ROS2Message<BoolTest>
       buffer.writeBoolean(bool_2_);
       buffer.writeBoolean(bool_3_);
       buffer.writeBoolean(bool_4_);
-
    }
 
    @Override
@@ -72,17 +75,20 @@ public class BoolTest implements ROS2Message<BoolTest>
       bool_2_ = buffer.readBoolean();
       bool_3_ = buffer.readBoolean();
       bool_4_ = buffer.readBoolean();
-
    }
 
    @Override
    public void set(BoolTest from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       bool_1_ = from.bool_1_;
       bool_2_ = from.bool_2_;
       bool_3_ = from.bool_3_;
       bool_4_ = from.bool_4_;
-
    }
 
    public boolean getBool1()
@@ -125,7 +131,6 @@ public class BoolTest implements ROS2Message<BoolTest>
       this.bool_4_ = bool_4_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -140,7 +145,7 @@ public class BoolTest implements ROS2Message<BoolTest>
       builder.append("bool_4_=");
       builder.append(bool_4_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

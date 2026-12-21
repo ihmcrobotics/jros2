@@ -16,9 +16,14 @@ std_msgs/Header header
 Accel accel
 }</pre>
 */
-public class AccelStamped implements ROS2Message<AccelStamped>
+public class AccelStamped implements ROS2Message<AccelStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::AccelStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/AccelStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_ef1df9eabae0a708cc049a061ebcddc4e2a5f745730100ba680e086a9698b165";
 
    /**
       An accel with reference coordinate frame and timestamp
@@ -30,7 +35,6 @@ public class AccelStamped implements ROS2Message<AccelStamped>
    {
       header_ = new std_msgs.Header();
       accel_ = new geometry_msgs.Accel();
-
    }
 
    public AccelStamped(AccelStamped from)
@@ -55,7 +59,6 @@ public class AccelStamped implements ROS2Message<AccelStamped>
    {
       header_.serialize(buffer);
       accel_.serialize(buffer);
-
    }
 
    @Override
@@ -63,15 +66,18 @@ public class AccelStamped implements ROS2Message<AccelStamped>
    {
       header_.deserialize(buffer);
       accel_.deserialize(buffer);
-
    }
 
    @Override
    public void set(AccelStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       accel_.set(from.accel_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -84,7 +90,6 @@ public class AccelStamped implements ROS2Message<AccelStamped>
       return accel_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -95,7 +100,7 @@ public class AccelStamped implements ROS2Message<AccelStamped>
       builder.append("accel_=");
       builder.append(accel_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

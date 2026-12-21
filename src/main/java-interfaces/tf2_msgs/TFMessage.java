@@ -18,12 +18,16 @@ public class TFMessage implements ROS2Message<TFMessage>
 {
    public static final java.lang.String name = "tf2_msgs::msg::dds_::TFMessage_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of tf2_msgs/msg/TFMessage, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_e369d0f05a23ae52508854b66f6aa0437f3449d652e8cbf22d5abe85d020f087";
+
    private final IDLObjectSequence<geometry_msgs.TransformStamped> transforms_;
 
    public TFMessage()
    {
       transforms_ = new IDLObjectSequence<geometry_msgs.TransformStamped>(geometry_msgs.TransformStamped.class);
-
    }
 
    public TFMessage(TFMessage from)
@@ -46,28 +50,29 @@ public class TFMessage implements ROS2Message<TFMessage>
    public void serialize(CDRBuffer buffer)
    {
       transforms_.serialize(buffer);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       transforms_.deserialize(buffer);
-
    }
 
    @Override
    public void set(TFMessage from)
    {
-      transforms_.set(from.transforms_);
+      if (from == this)
+      {
+         return;
+      }
 
+      transforms_.set(from.transforms_, geometry_msgs.TransformStamped::set); // copies the elements, never shares them
    }
 
    public IDLObjectSequence<geometry_msgs.TransformStamped> getTransforms()
    {
       return transforms_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -77,7 +82,7 @@ public class TFMessage implements ROS2Message<TFMessage>
       builder.append("transforms_=");
       builder.append(transforms_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

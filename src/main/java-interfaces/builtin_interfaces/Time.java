@@ -31,6 +31,11 @@ public class Time implements ROS2Message<Time>
    public static final java.lang.String name = "builtin_interfaces::msg::dds_::Time_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of builtin_interfaces/msg/Time, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_b106235e25a4c5ed35098aa0a61a3ee9c9b18d197f398b0e4206cea9acf9c197";
+
+   /**
       The seconds component, valid over all int32 values.
    */
    private int sec_;
@@ -57,8 +62,8 @@ public class Time implements ROS2Message<Time>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // sec_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // nanosec_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // sec_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // nanosec_
 
       return currentAlignment - initialAlignment;
    }
@@ -68,7 +73,6 @@ public class Time implements ROS2Message<Time>
    {
       buffer.writeInt(sec_);
       buffer.writeInt(nanosec_);
-
    }
 
    @Override
@@ -76,15 +80,18 @@ public class Time implements ROS2Message<Time>
    {
       sec_ = buffer.readInt();
       nanosec_ = buffer.readInt();
-
    }
 
    @Override
    public void set(Time from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       sec_ = from.sec_;
       nanosec_ = from.nanosec_;
-
    }
 
    public int getSec()
@@ -107,7 +114,6 @@ public class Time implements ROS2Message<Time>
       this.nanosec_ = nanosec_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -118,7 +124,7 @@ public class Time implements ROS2Message<Time>
       builder.append("nanosec_=");
       builder.append(nanosec_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -18,9 +18,14 @@ std_msgs/Header header
 PoseWithCovariance pose
 }</pre>
 */
-public class PoseWithCovarianceStamped implements ROS2Message<PoseWithCovarianceStamped>
+public class PoseWithCovarianceStamped implements ROS2Message<PoseWithCovarianceStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::PoseWithCovarianceStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/PoseWithCovarianceStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_26432f9803e43727d3c8f668d1fdb3c630f548af631e2f4e31382371bfea3b6e";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.PoseWithCovariance pose_;
@@ -29,7 +34,6 @@ public class PoseWithCovarianceStamped implements ROS2Message<PoseWithCovariance
    {
       header_ = new std_msgs.Header();
       pose_ = new geometry_msgs.PoseWithCovariance();
-
    }
 
    public PoseWithCovarianceStamped(PoseWithCovarianceStamped from)
@@ -54,7 +58,6 @@ public class PoseWithCovarianceStamped implements ROS2Message<PoseWithCovariance
    {
       header_.serialize(buffer);
       pose_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class PoseWithCovarianceStamped implements ROS2Message<PoseWithCovariance
    {
       header_.deserialize(buffer);
       pose_.deserialize(buffer);
-
    }
 
    @Override
    public void set(PoseWithCovarianceStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       pose_.set(from.pose_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -83,7 +89,6 @@ public class PoseWithCovarianceStamped implements ROS2Message<PoseWithCovariance
       return pose_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class PoseWithCovarianceStamped implements ROS2Message<PoseWithCovariance
       builder.append("pose_=");
       builder.append(pose_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

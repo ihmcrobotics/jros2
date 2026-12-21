@@ -1,6 +1,10 @@
-import java.util.Properties
+import com.android.build.api.artifact.SingleArtifact
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Properties
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import javax.inject.Inject
 
 plugins {
    id("com.android.library")
@@ -61,6 +65,10 @@ android {
    namespace = "us.ihmc.jros2"
    compileSdk = 35
 
+   // The Gradle build does not compile or strip native code: src/main/jniLibs holds prebuilt, already stripped
+   // libraries built by scripts/ with NDK r30 (16 KB aligned on arm64-v8a and x86_64), verified by scripts/docker/verify-natives.sh.
+   // No ndkVersion is declared on purpose, so building the AAR never needs (or downloads) an NDK.
+
    defaultConfig {
       minSdk = 26
 
@@ -71,7 +79,6 @@ android {
    buildTypes {
       release {
          isMinifyEnabled = false
-         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       }
    }
 
@@ -82,18 +89,50 @@ android {
 
    sourceSets {
       getByName("main") {
-         java.srcDirs("../src/main/java", "../src/main/java-interfaces")
-         resources.srcDirs("../src/main/resources")
+         // src/main/java: Android-only helpers (us.ihmc.jros2.android). ../src/main/java{,-interfaces}: the shared jros2 sources,
+         // which lint checks against minSdk below.
+         java.srcDirs("src/main/java", "../src/main/java", "../src/main/java-interfaces")
+         resources.srcDirs("src/main/resources", "../src/main/resources")
       }
    }
 
    packaging {
+      // Desktop natives are not usable on Android; the jniLibs are packaged instead.
       resources.excludes.add("**/fastddsjava/native/**")
       jniLibs {
          pickFirsts.add("**/libfastcdr.so*")
          pickFirsts.add("**/libfastdds.so*")
          pickFirsts.add("**/libjnifastddsjava.so")
+         // Already stripped by the native build; keeping them as-is means AGP does not need an NDK to strip.
+         keepDebugSymbols.add("**/*.so")
       }
+   }
+
+   lint {
+      // Gate: jros2 must run on every API level >= minSdk (26). Any call to a newer API is an error and makes
+      // lintRelease/lintDebug (and therefore `check`, see below) fail. This covers the shared ../src/main/java sources
+      // and, with checkTestSources, the androidTest sources (lintDebug).
+      abortOnError = true
+      checkReleaseBuilds = true
+      checkTestSources = true
+      warningsAsErrors = false
+      error += setOf(
+         "NewApi",              // calls, fields and classes above minSdk
+         "InlinedApi",          // constants above minSdk
+         "Override",            // methods that accidentally override newer framework methods
+         "WrongConstant",
+         "BlockedPrivateApi",
+         "SoonBlockedPrivateApi",
+         "DiscouragedPrivateApi"
+      )
+      // Version nags depend on the network and on release dates, not on the code.
+      disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+      // Reports go to build/reports/lint-results-<variant>.{txt,xml,html,sarif}; on failure Gradle also prints the first
+      // error. (Do not set textOutput: AGP 8 copies the report to a file literally named "stdout" in the project dir.)
+      textReport = true
+      xmlReport = true
+      htmlReport = true
+      sarifReport = true
    }
 
    testOptions {
@@ -107,49 +146,157 @@ dependencies {
    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
 
-tasks.register("copyLibcppShared") {
-   doLast {
-      val jniLibsDir = file("src/main/jniLibs")
-      jniLibsDir.mkdirs()
+/**
+ * Packages the enclaves of an SROS2 keystore as androidTest assets (sros2_keystore/enclaves/...) for SROS2OnDeviceTest.
+ * The CA private keys (private/) are never packaged. Without a keystore the assets stay empty and the test is skipped.
+ */
+abstract class Sros2KeystoreAssetsTask : DefaultTask() {
+   @get:Optional
+   @get:InputDirectory
+   @get:PathSensitive(PathSensitivity.RELATIVE)
+   abstract val keystore: DirectoryProperty
 
-      // Find NDK directory
-      val sdkDir = android.sdkDirectory
-      val ndkDir = file("$sdkDir/ndk").listFiles()?.maxByOrNull { it.name } // Get latest NDK version
+   @get:OutputDirectory
+   abstract val outputDirectory: DirectoryProperty
 
-      if (ndkDir != null && ndkDir.exists()) {
-         println("Found NDK: $ndkDir")
-         // Copy libc++_shared.so for each ABI
-         listOf(
-            "arm64-v8a" to "aarch64-linux-android",
-            "armeabi-v7a" to "arm-linux-androideabi",
-            "x86_64" to "x86_64-linux-android"
-         ).forEach { (abi, triple) ->
-            val libcppPath = file("$ndkDir/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$triple/libc++_shared.so")
-            if (libcppPath.exists()) {
-               val abiDir = file("$jniLibsDir/$abi")
-               abiDir.mkdirs()
-               val dest = file("$abiDir/libc++_shared.so")
-               if (!dest.exists()) {
-                  copy {
-                     from(libcppPath)
-                     into(abiDir)
-                  }
-                  println("Copied libc++_shared.so for $abi from $libcppPath")
-               } else {
-                  println("Keeping existing libc++_shared.so for $abi")
-               }
-            } else {
-               println("libc++_shared.so not found at $libcppPath")
+   @get:Inject
+   abstract val fileSystem: FileSystemOperations
+
+   @TaskAction
+   fun copy() {
+      fileSystem.sync {
+         into(outputDirectory)
+         if (keystore.isPresent) {
+            from(keystore) {
+               include("enclaves/**")
+               into("sros2_keystore")
             }
          }
-      } else {
-         println("NDK not found in $sdkDir/ndk")
       }
    }
 }
 
-tasks.named("preBuild") {
-   dependsOn("copyLibcppShared")
+// ./gradlew connectedDebugAndroidTest -Pjros2.sros2Keystore=/path/to/keystore   runs SROS2OnDeviceTest with that keystore
+val sros2KeystoreAssets = tasks.register<Sros2KeystoreAssetsTask>("sros2KeystoreAssets") {
+   keystore.set(providers.gradleProperty("jros2.sros2Keystore").map { layout.projectDirectory.dir(it) })
+   outputDirectory.set(layout.buildDirectory.dir("generated/sros2KeystoreAssets"))
+}
+
+androidComponents {
+   onVariants(selector().withBuildType("debug")) { variant ->
+      variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(sros2KeystoreAssets, Sros2KeystoreAssetsTask::outputDirectory)
+   }
+}
+
+/**
+ * Verifies the content of the release AAR as an app consumes it:
+ *  - jni/<abi>/ holds libc++_shared.so, libfastcdr.so, libfastdds.so and libjnifastddsjava.so for every ABI,
+ *  - proguard.txt carries the consumer keep rules (every rule line of consumer-rules.pro),
+ *  - AndroidManifest.xml declares CHANGE_WIFI_MULTICAST_STATE (needed by ROS2Android.acquireMulticastLock),
+ *  - classes.jar contains the Android helper and the native license notice, and none of the desktop natives
+ *    (fastddsjava/native/...). Java resources of an AAR live inside classes.jar, so the top-level listing alone cannot
+ *    show them.
+ */
+abstract class VerifyAarTask : DefaultTask() {
+   @get:InputFile
+   @get:PathSensitive(PathSensitivity.NONE)
+   abstract val aarFile: RegularFileProperty
+
+   @get:InputFile
+   @get:PathSensitive(PathSensitivity.NONE)
+   abstract val consumerRulesFile: RegularFileProperty
+
+   @get:OutputFile
+   abstract val reportFile: RegularFileProperty
+
+   @TaskAction
+   fun verify() {
+      val aar = aarFile.get().asFile
+      val problems = ArrayList<String>()
+      val topLevel = ArrayList<String>()
+      val classesJar = ArrayList<String>()
+      var proguard = ""
+      var manifest = ""
+
+      ZipFile(aar).use { zip ->
+         for (entry in zip.entries()) {
+            topLevel.add(entry.name)
+         }
+         fun text(name: String) = zip.getEntry(name)?.let { e -> zip.getInputStream(e).use { String(it.readBytes(), Charsets.UTF_8) } }
+         proguard = text("proguard.txt") ?: ""
+         manifest = text("AndroidManifest.xml") ?: ""
+         val classes = zip.getEntry("classes.jar")
+         if (classes == null) {
+            problems.add("classes.jar is missing")
+         } else {
+            ZipInputStream(zip.getInputStream(classes)).use { jar ->
+               while (true) {
+                  val entry = jar.nextEntry ?: break
+                  classesJar.add(entry.name)
+               }
+            }
+         }
+      }
+
+      for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64")) {
+         for (lib in listOf("libc++_shared.so", "libfastcdr.so", "libfastdds.so", "libjnifastddsjava.so")) {
+            if ("jni/$abi/$lib" !in topLevel) {
+               problems.add("jni/$abi/$lib is missing")
+            }
+         }
+      }
+
+      val rules = consumerRulesFile.get().asFile.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+      if (rules.isEmpty()) {
+         problems.add("consumer-rules.pro contains no rules")
+      }
+      val proguardLines = proguard.lines().map { it.trim() }.toSet()
+      rules.filter { it !in proguardLines }.forEach { problems.add("proguard.txt lacks the consumer rule line '$it'") }
+
+      if (!manifest.contains("android.permission.CHANGE_WIFI_MULTICAST_STATE")) {
+         problems.add("AndroidManifest.xml does not declare android.permission.CHANGE_WIFI_MULTICAST_STATE")
+      }
+
+      (topLevel + classesJar).filter { it.contains("fastddsjava/native/") }.forEach {
+         problems.add("$it: desktop natives must not be packaged in the AAR")
+      }
+      for (required in listOf("us/ihmc/jros2/android/ROS2Android.class", "us/ihmc/jros2/ROS2Node.class",
+                              "fastddsjava/android/THIRD_PARTY_LICENSES.txt")) {
+         if (required !in classesJar) {
+            problems.add("classes.jar lacks $required")
+         }
+      }
+
+      val out = reportFile.get().asFile
+      out.parentFile.mkdirs()
+      out.writeText("${aar.name}: ${topLevel.size} entries, classes.jar ${classesJar.size} entries, ${rules.size} consumer rule lines\n" +
+                    (if (problems.isEmpty()) "OK\n" else problems.joinToString("\n", "PROBLEMS:\n", "\n")))
+      if (problems.isNotEmpty()) {
+         throw GradleException("AAR verification failed for ${aar.name}:\n  " + problems.joinToString("\n  "))
+      }
+      logger.lifecycle("AAR OK: ${aar.name} (natives for all ABIs, consumer rules, multicast permission, no desktop natives)")
+   }
+}
+
+// ./gradlew verifyAar   builds the release AAR and checks what apps get from it
+val verifyAar = tasks.register<VerifyAarTask>("verifyAar") {
+   group = "verification"
+   description = "Checks the release AAR: jni libraries for every ABI, consumer rules, manifest permission, no desktop natives."
+   consumerRulesFile.set(layout.projectDirectory.file("consumer-rules.pro"))
+   reportFile.set(layout.buildDirectory.file("reports/aar/verifyAar.txt"))
+}
+
+androidComponents {
+   onVariants(selector().withBuildType("release")) { variant ->
+      verifyAar.configure {
+         aarFile.set(variant.artifacts.get(SingleArtifact.AAR))
+      }
+   }
+}
+
+// `check` runs the gates: the API-level lint of the release variant and the AAR verification.
+tasks.named("check") {
+   dependsOn("lintRelease", verifyAar)
 }
 
 afterEvaluate {

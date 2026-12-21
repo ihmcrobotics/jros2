@@ -71,13 +71,17 @@ public class MultiArrayLayout implements ROS2Message<MultiArrayLayout>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::MultiArrayLayout_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/MultiArrayLayout, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_4c66e6f78e740ac103a94cf63259f968e48c617e7699e829b63c21a5cb50dac6";
+
    private final IDLObjectSequence<std_msgs.MultiArrayDimension> dim_; // Array of dimension properties
    private int data_offset_; // padding bytes at front of data
 
    public MultiArrayLayout()
    {
       dim_ = new IDLObjectSequence<std_msgs.MultiArrayDimension>(std_msgs.MultiArrayDimension.class);
-
    }
 
    public MultiArrayLayout(MultiArrayLayout from)
@@ -92,7 +96,7 @@ public class MultiArrayLayout implements ROS2Message<MultiArrayLayout>
       int initialAlignment = currentAlignment;
 
       currentAlignment += dim_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // data_offset_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // data_offset_
 
       return currentAlignment - initialAlignment;
    }
@@ -102,7 +106,6 @@ public class MultiArrayLayout implements ROS2Message<MultiArrayLayout>
    {
       dim_.serialize(buffer);
       buffer.writeInt(data_offset_);
-
    }
 
    @Override
@@ -110,15 +113,18 @@ public class MultiArrayLayout implements ROS2Message<MultiArrayLayout>
    {
       dim_.deserialize(buffer);
       data_offset_ = buffer.readInt();
-
    }
 
    @Override
    public void set(MultiArrayLayout from)
    {
-      dim_.set(from.dim_);
-      data_offset_ = from.data_offset_;
+      if (from == this)
+      {
+         return;
+      }
 
+      dim_.set(from.dim_, std_msgs.MultiArrayDimension::set); // copies the elements, never shares them
+      data_offset_ = from.data_offset_;
    }
 
    public IDLObjectSequence<std_msgs.MultiArrayDimension> getDim()
@@ -136,7 +142,6 @@ public class MultiArrayLayout implements ROS2Message<MultiArrayLayout>
       this.data_offset_ = data_offset_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -147,7 +152,7 @@ public class MultiArrayLayout implements ROS2Message<MultiArrayLayout>
       builder.append("data_offset_=");
       builder.append(data_offset_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

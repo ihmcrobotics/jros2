@@ -22,6 +22,11 @@ public class Twist implements ROS2Message<Twist>
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Twist_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Twist, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_9c45bf16fe0983d80e3cfe750d6835843d265a9a6c46bd2e609fcddde6fb8d2a";
+
    private final geometry_msgs.Vector3 linear_;
    private final geometry_msgs.Vector3 angular_;
 
@@ -29,7 +34,6 @@ public class Twist implements ROS2Message<Twist>
    {
       linear_ = new geometry_msgs.Vector3();
       angular_ = new geometry_msgs.Vector3();
-
    }
 
    public Twist(Twist from)
@@ -54,7 +58,6 @@ public class Twist implements ROS2Message<Twist>
    {
       linear_.serialize(buffer);
       angular_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class Twist implements ROS2Message<Twist>
    {
       linear_.deserialize(buffer);
       angular_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Twist from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       linear_.set(from.linear_);
       angular_.set(from.angular_);
-
    }
 
    public geometry_msgs.Vector3 getLinear()
@@ -83,7 +89,6 @@ public class Twist implements ROS2Message<Twist>
       return angular_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class Twist implements ROS2Message<Twist>
       builder.append("angular_=");
       builder.append(angular_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

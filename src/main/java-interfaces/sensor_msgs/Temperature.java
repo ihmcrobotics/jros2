@@ -22,9 +22,14 @@ float64 temperature          # Measurement of the Temperature in Degrees Celsius
 float64 variance             # 0 is interpreted as variance unknown.
 }</pre>
 */
-public class Temperature implements ROS2Message<Temperature>
+public class Temperature implements ROS2Message<Temperature>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::Temperature_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/Temperature, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_72514a14126ab9f8a9abec974c78e5610a367b59db5da355ff1fb982d5bad4b8";
 
    private final std_msgs.Header header_; // timestamp is the time the temperature was measured
    private double temperature_; // Measurement of the Temperature in Degrees Celsius.
@@ -33,7 +38,6 @@ public class Temperature implements ROS2Message<Temperature>
    public Temperature()
    {
       header_ = new std_msgs.Header();
-
    }
 
    public Temperature(Temperature from)
@@ -48,8 +52,8 @@ public class Temperature implements ROS2Message<Temperature>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // temperature_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // variance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // temperature_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // variance_
 
       return currentAlignment - initialAlignment;
    }
@@ -60,7 +64,6 @@ public class Temperature implements ROS2Message<Temperature>
       header_.serialize(buffer);
       buffer.writeDouble(temperature_);
       buffer.writeDouble(variance_);
-
    }
 
    @Override
@@ -69,16 +72,19 @@ public class Temperature implements ROS2Message<Temperature>
       header_.deserialize(buffer);
       temperature_ = buffer.readDouble();
       variance_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(Temperature from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       temperature_ = from.temperature_;
       variance_ = from.variance_;
-
    }
 
    public std_msgs.Header getHeader()
@@ -106,7 +112,6 @@ public class Temperature implements ROS2Message<Temperature>
       this.variance_ = variance_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -119,7 +124,7 @@ public class Temperature implements ROS2Message<Temperature>
       builder.append("variance_=");
       builder.append(variance_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

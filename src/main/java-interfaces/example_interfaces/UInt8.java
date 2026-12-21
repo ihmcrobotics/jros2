@@ -23,6 +23,11 @@ public class UInt8 implements ROS2Message<UInt8>
    public static final java.lang.String name = "example_interfaces::msg::dds_::UInt8_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of example_interfaces/msg/UInt8, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_9255b6d0dd98f5b573afbff223131279b788ac45cf051fb462c12dd9a30f4061";
+
+   /**
       This is an example message of using a primitive datatype, uint8.
       If you want to test with this that's fine, but if you are deploying
       it into a system you should create a semantically meaningful message type.
@@ -45,7 +50,7 @@ public class UInt8 implements ROS2Message<UInt8>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -54,21 +59,23 @@ public class UInt8 implements ROS2Message<UInt8>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeByte(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readByte();
-
    }
 
    @Override
    public void set(UInt8 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public byte getData()
@@ -81,7 +88,6 @@ public class UInt8 implements ROS2Message<UInt8>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -90,7 +96,7 @@ public class UInt8 implements ROS2Message<UInt8>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

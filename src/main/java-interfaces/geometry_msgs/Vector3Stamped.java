@@ -22,9 +22,14 @@ std_msgs/Header header
 Vector3 vector
 }</pre>
 */
-public class Vector3Stamped implements ROS2Message<Vector3Stamped>
+public class Vector3Stamped implements ROS2Message<Vector3Stamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::Vector3Stamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/Vector3Stamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_d4829622288cbb443886e7ea94ea5671a3b1be6bab4ad04224432a65f7d7887a";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.Vector3 vector_;
@@ -33,7 +38,6 @@ public class Vector3Stamped implements ROS2Message<Vector3Stamped>
    {
       header_ = new std_msgs.Header();
       vector_ = new geometry_msgs.Vector3();
-
    }
 
    public Vector3Stamped(Vector3Stamped from)
@@ -58,7 +62,6 @@ public class Vector3Stamped implements ROS2Message<Vector3Stamped>
    {
       header_.serialize(buffer);
       vector_.serialize(buffer);
-
    }
 
    @Override
@@ -66,15 +69,18 @@ public class Vector3Stamped implements ROS2Message<Vector3Stamped>
    {
       header_.deserialize(buffer);
       vector_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Vector3Stamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       vector_.set(from.vector_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -87,7 +93,6 @@ public class Vector3Stamped implements ROS2Message<Vector3Stamped>
       return vector_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -98,7 +103,7 @@ public class Vector3Stamped implements ROS2Message<Vector3Stamped>
       builder.append("vector_=");
       builder.append(vector_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

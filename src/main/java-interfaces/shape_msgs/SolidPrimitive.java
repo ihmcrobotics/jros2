@@ -69,11 +69,16 @@ public class SolidPrimitive implements ROS2Message<SolidPrimitive>
 {
    public static final java.lang.String name = "shape_msgs::msg::dds_::SolidPrimitive_";
 
-   public static final byte BOX = 1;
-   public static final byte SPHERE = 2;
-   public static final byte CYLINDER = 3;
-   public static final byte CONE = 4;
-   public static final byte PRISM = 5;
+   /**
+    * RIHS01 type description hash (REP-2011) of shape_msgs/msg/SolidPrimitive, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_2802a15190aadc3f496584df4b0b4c5824d8a0b31aaef839faa75bc34dda38ac";
+
+   public static final byte BOX = (byte) 1;
+   public static final byte SPHERE = (byte) 2;
+   public static final byte CYLINDER = (byte) 3;
+   public static final byte CONE = (byte) 4;
+   public static final byte PRISM = (byte) 5;
    /**
       The type of the shape
    */
@@ -81,29 +86,29 @@ public class SolidPrimitive implements ROS2Message<SolidPrimitive>
    /**
       The dimensions of the shape
    */
+   // Bounded sequence: at most 3 elements. Adding more, or publishing more, throws IllegalArgumentException.
    private final IDLDoubleSequence dimensions_; // At no point will dimensions have a length > 3.
    /**
       For type BOX, the X, Y, and Z dimensions are the length of the corresponding sides of the box.
    */
-   public static final byte BOX_X = 0;
-   public static final byte BOX_Y = 1;
-   public static final byte BOX_Z = 2;
+   public static final byte BOX_X = (byte) 0;
+   public static final byte BOX_Y = (byte) 1;
+   public static final byte BOX_Z = (byte) 2;
    /**
       For the SPHERE type, only one component is used, and it gives the radius of the sphere.
    */
-   public static final byte SPHERE_RADIUS = 0;
-   public static final byte CYLINDER_HEIGHT = 0;
-   public static final byte CYLINDER_RADIUS = 1;
-   public static final byte CONE_HEIGHT = 0;
-   public static final byte CONE_RADIUS = 1;
-   public static final byte PRISM_HEIGHT = 0;
+   public static final byte SPHERE_RADIUS = (byte) 0;
+   public static final byte CYLINDER_HEIGHT = (byte) 0;
+   public static final byte CYLINDER_RADIUS = (byte) 1;
+   public static final byte CONE_HEIGHT = (byte) 0;
+   public static final byte CONE_RADIUS = (byte) 1;
+   public static final byte PRISM_HEIGHT = (byte) 0;
    private final geometry_msgs.Polygon polygon_;
 
    public SolidPrimitive()
    {
       dimensions_ = new IDLDoubleSequence(0, 3);
       polygon_ = new geometry_msgs.Polygon();
-
    }
 
    public SolidPrimitive(SolidPrimitive from)
@@ -117,7 +122,7 @@ public class SolidPrimitive implements ROS2Message<SolidPrimitive>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // type_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // type_
       currentAlignment += dimensions_.calculateSizeBytes(currentAlignment);
       currentAlignment += polygon_.calculateSizeBytes(currentAlignment);
 
@@ -130,7 +135,6 @@ public class SolidPrimitive implements ROS2Message<SolidPrimitive>
       buffer.writeByte(type_);
       dimensions_.serialize(buffer);
       polygon_.serialize(buffer);
-
    }
 
    @Override
@@ -139,16 +143,19 @@ public class SolidPrimitive implements ROS2Message<SolidPrimitive>
       type_ = buffer.readByte();
       dimensions_.deserialize(buffer);
       polygon_.deserialize(buffer);
-
    }
 
    @Override
    public void set(SolidPrimitive from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       type_ = from.type_;
       dimensions_.set(from.dimensions_);
       polygon_.set(from.polygon_);
-
    }
 
    public byte getType()
@@ -170,7 +177,6 @@ public class SolidPrimitive implements ROS2Message<SolidPrimitive>
    {
       return polygon_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -212,7 +218,7 @@ public class SolidPrimitive implements ROS2Message<SolidPrimitive>
       builder.append("polygon_=");
       builder.append(polygon_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

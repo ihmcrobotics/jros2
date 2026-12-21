@@ -18,9 +18,14 @@ std_msgs/Header header
 Point point
 }</pre>
 */
-public class PointStamped implements ROS2Message<PointStamped>
+public class PointStamped implements ROS2Message<PointStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::PointStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/PointStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_4c0296af86e01e562e9e0405d138a01537247580076c58ea38d7923ac1045897";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.Point point_;
@@ -29,7 +34,6 @@ public class PointStamped implements ROS2Message<PointStamped>
    {
       header_ = new std_msgs.Header();
       point_ = new geometry_msgs.Point();
-
    }
 
    public PointStamped(PointStamped from)
@@ -54,7 +58,6 @@ public class PointStamped implements ROS2Message<PointStamped>
    {
       header_.serialize(buffer);
       point_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class PointStamped implements ROS2Message<PointStamped>
    {
       header_.deserialize(buffer);
       point_.deserialize(buffer);
-
    }
 
    @Override
    public void set(PointStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       point_.set(from.point_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -83,7 +89,6 @@ public class PointStamped implements ROS2Message<PointStamped>
       return point_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class PointStamped implements ROS2Message<PointStamped>
       builder.append("point_=");
       builder.append(point_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

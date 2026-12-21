@@ -16,9 +16,14 @@ std_msgs/Header header
 AccelWithCovariance accel
 }</pre>
 */
-public class AccelWithCovarianceStamped implements ROS2Message<AccelWithCovarianceStamped>
+public class AccelWithCovarianceStamped implements ROS2Message<AccelWithCovarianceStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::AccelWithCovarianceStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/AccelWithCovarianceStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_61c9ad8928e71dd95ce791b2f02809ee2a0bbcc42cd0e4047fd00a822a08e444";
 
    /**
       This represents an estimated accel with reference coordinate frame and timestamp.
@@ -30,7 +35,6 @@ public class AccelWithCovarianceStamped implements ROS2Message<AccelWithCovarian
    {
       header_ = new std_msgs.Header();
       accel_ = new geometry_msgs.AccelWithCovariance();
-
    }
 
    public AccelWithCovarianceStamped(AccelWithCovarianceStamped from)
@@ -55,7 +59,6 @@ public class AccelWithCovarianceStamped implements ROS2Message<AccelWithCovarian
    {
       header_.serialize(buffer);
       accel_.serialize(buffer);
-
    }
 
    @Override
@@ -63,15 +66,18 @@ public class AccelWithCovarianceStamped implements ROS2Message<AccelWithCovarian
    {
       header_.deserialize(buffer);
       accel_.deserialize(buffer);
-
    }
 
    @Override
    public void set(AccelWithCovarianceStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       accel_.set(from.accel_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -84,7 +90,6 @@ public class AccelWithCovarianceStamped implements ROS2Message<AccelWithCovarian
       return accel_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -95,7 +100,7 @@ public class AccelWithCovarianceStamped implements ROS2Message<AccelWithCovarian
       builder.append("accel_=");
       builder.append(accel_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

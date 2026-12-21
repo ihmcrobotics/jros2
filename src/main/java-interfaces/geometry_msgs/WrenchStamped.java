@@ -18,9 +18,14 @@ std_msgs/Header header
 Wrench wrench
 }</pre>
 */
-public class WrenchStamped implements ROS2Message<WrenchStamped>
+public class WrenchStamped implements ROS2Message<WrenchStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::WrenchStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/WrenchStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_8dc3deaf06b2ab281f9f9a742a8961c328ca7cec16e3fd6586d3a5c83fa78f77";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.Wrench wrench_;
@@ -29,7 +34,6 @@ public class WrenchStamped implements ROS2Message<WrenchStamped>
    {
       header_ = new std_msgs.Header();
       wrench_ = new geometry_msgs.Wrench();
-
    }
 
    public WrenchStamped(WrenchStamped from)
@@ -54,7 +58,6 @@ public class WrenchStamped implements ROS2Message<WrenchStamped>
    {
       header_.serialize(buffer);
       wrench_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class WrenchStamped implements ROS2Message<WrenchStamped>
    {
       header_.deserialize(buffer);
       wrench_.deserialize(buffer);
-
    }
 
    @Override
    public void set(WrenchStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       wrench_.set(from.wrench_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -83,7 +89,6 @@ public class WrenchStamped implements ROS2Message<WrenchStamped>
       return wrench_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class WrenchStamped implements ROS2Message<WrenchStamped>
       builder.append("wrench_=");
       builder.append(wrench_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

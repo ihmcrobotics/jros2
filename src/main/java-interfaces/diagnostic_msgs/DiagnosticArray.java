@@ -16,9 +16,14 @@ std_msgs/Header header # for timestamp
 DiagnosticStatus[] status # an array of components being reported on
 }</pre>
 */
-public class DiagnosticArray implements ROS2Message<DiagnosticArray>
+public class DiagnosticArray implements ROS2Message<DiagnosticArray>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "diagnostic_msgs::msg::dds_::DiagnosticArray_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of diagnostic_msgs/msg/DiagnosticArray, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_5a8a36efb05fb25070fa0fb3810290c0e6cd4862b54a8fb975a1ee8dc55a333e";
 
    /**
       This message is used to send diagnostic information about the state of the robot.
@@ -30,7 +35,6 @@ public class DiagnosticArray implements ROS2Message<DiagnosticArray>
    {
       header_ = new std_msgs.Header();
       status_ = new IDLObjectSequence<diagnostic_msgs.DiagnosticStatus>(diagnostic_msgs.DiagnosticStatus.class);
-
    }
 
    public DiagnosticArray(DiagnosticArray from)
@@ -55,7 +59,6 @@ public class DiagnosticArray implements ROS2Message<DiagnosticArray>
    {
       header_.serialize(buffer);
       status_.serialize(buffer);
-
    }
 
    @Override
@@ -63,15 +66,18 @@ public class DiagnosticArray implements ROS2Message<DiagnosticArray>
    {
       header_.deserialize(buffer);
       status_.deserialize(buffer);
-
    }
 
    @Override
    public void set(DiagnosticArray from)
    {
-      header_.set(from.header_);
-      status_.set(from.status_);
+      if (from == this)
+      {
+         return;
+      }
 
+      header_.set(from.header_);
+      status_.set(from.status_, diagnostic_msgs.DiagnosticStatus::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -84,7 +90,6 @@ public class DiagnosticArray implements ROS2Message<DiagnosticArray>
       return status_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -95,7 +100,7 @@ public class DiagnosticArray implements ROS2Message<DiagnosticArray>
       builder.append("status_=");
       builder.append(status_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

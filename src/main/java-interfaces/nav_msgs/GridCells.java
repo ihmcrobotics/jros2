@@ -26,9 +26,14 @@ float32 cell_height
 geometry_msgs/Point[] cells
 }</pre>
 */
-public class GridCells implements ROS2Message<GridCells>
+public class GridCells implements ROS2Message<GridCells>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "nav_msgs::msg::dds_::GridCells_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of nav_msgs/msg/GridCells, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_bb99c2f5d0a04750745a81ec6a8147aa373cce5bd17c8cd6507f2413354a6933";
 
    private final std_msgs.Header header_;
    /**
@@ -48,7 +53,6 @@ public class GridCells implements ROS2Message<GridCells>
    {
       header_ = new std_msgs.Header();
       cells_ = new IDLObjectSequence<geometry_msgs.Point>(geometry_msgs.Point.class);
-
    }
 
    public GridCells(GridCells from)
@@ -63,8 +67,8 @@ public class GridCells implements ROS2Message<GridCells>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // cell_width_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // cell_height_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // cell_width_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // cell_height_
       currentAlignment += cells_.calculateSizeBytes(currentAlignment);
 
       return currentAlignment - initialAlignment;
@@ -77,7 +81,6 @@ public class GridCells implements ROS2Message<GridCells>
       buffer.writeFloat(cell_width_);
       buffer.writeFloat(cell_height_);
       cells_.serialize(buffer);
-
    }
 
    @Override
@@ -87,17 +90,20 @@ public class GridCells implements ROS2Message<GridCells>
       cell_width_ = buffer.readFloat();
       cell_height_ = buffer.readFloat();
       cells_.deserialize(buffer);
-
    }
 
    @Override
    public void set(GridCells from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       cell_width_ = from.cell_width_;
       cell_height_ = from.cell_height_;
-      cells_.set(from.cells_);
-
+      cells_.set(from.cells_, geometry_msgs.Point::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -130,7 +136,6 @@ public class GridCells implements ROS2Message<GridCells>
       return cells_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -145,7 +150,7 @@ public class GridCells implements ROS2Message<GridCells>
       builder.append("cells_=");
       builder.append(cells_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

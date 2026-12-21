@@ -58,9 +58,14 @@ geometry_msgs/Twist[] twist
 geometry_msgs/Wrench[] wrench
 }</pre>
 */
-public class MultiDOFJointState implements ROS2Message<MultiDOFJointState>
+public class MultiDOFJointState implements ROS2Message<MultiDOFJointState>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::MultiDOFJointState_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/MultiDOFJointState, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_4d4ded702cfba7ff3ec783835c1a1425f75e53939a430ff355d1fee4b3bbc40b";
 
    private final std_msgs.Header header_;
    private final IDLStringSequence joint_names_;
@@ -75,7 +80,6 @@ public class MultiDOFJointState implements ROS2Message<MultiDOFJointState>
       transforms_ = new IDLObjectSequence<geometry_msgs.Transform>(geometry_msgs.Transform.class);
       twist_ = new IDLObjectSequence<geometry_msgs.Twist>(geometry_msgs.Twist.class);
       wrench_ = new IDLObjectSequence<geometry_msgs.Wrench>(geometry_msgs.Wrench.class);
-
    }
 
    public MultiDOFJointState(MultiDOFJointState from)
@@ -106,7 +110,6 @@ public class MultiDOFJointState implements ROS2Message<MultiDOFJointState>
       transforms_.serialize(buffer);
       twist_.serialize(buffer);
       wrench_.serialize(buffer);
-
    }
 
    @Override
@@ -117,18 +120,21 @@ public class MultiDOFJointState implements ROS2Message<MultiDOFJointState>
       transforms_.deserialize(buffer);
       twist_.deserialize(buffer);
       wrench_.deserialize(buffer);
-
    }
 
    @Override
    public void set(MultiDOFJointState from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       joint_names_.set(from.joint_names_);
-      transforms_.set(from.transforms_);
-      twist_.set(from.twist_);
-      wrench_.set(from.wrench_);
-
+      transforms_.set(from.transforms_, geometry_msgs.Transform::set); // copies the elements, never shares them
+      twist_.set(from.twist_, geometry_msgs.Twist::set); // copies the elements, never shares them
+      wrench_.set(from.wrench_, geometry_msgs.Wrench::set); // copies the elements, never shares them
    }
 
    public std_msgs.Header getHeader()
@@ -156,7 +162,6 @@ public class MultiDOFJointState implements ROS2Message<MultiDOFJointState>
       return wrench_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -173,7 +178,7 @@ public class MultiDOFJointState implements ROS2Message<MultiDOFJointState>
       builder.append("wrench_=");
       builder.append(wrench_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

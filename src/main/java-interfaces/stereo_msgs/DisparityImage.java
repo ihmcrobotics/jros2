@@ -42,9 +42,14 @@ float32 max_disparity
 float32 delta_d
 }</pre>
 */
-public class DisparityImage implements ROS2Message<DisparityImage>
+public class DisparityImage implements ROS2Message<DisparityImage>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "stereo_msgs::msg::dds_::DisparityImage_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of stereo_msgs/msg/DisparityImage, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_1ec1ff6b5bace919e4544a37f2d96ead9f81783701b7b7a4d97a09325ecf2711";
 
    /**
       Separate header for compatibility with current TimeSynchronizer.
@@ -88,7 +93,6 @@ public class DisparityImage implements ROS2Message<DisparityImage>
       header_ = new std_msgs.Header();
       image_ = new sensor_msgs.Image();
       valid_window_ = new sensor_msgs.RegionOfInterest();
-
    }
 
    public DisparityImage(DisparityImage from)
@@ -104,12 +108,12 @@ public class DisparityImage implements ROS2Message<DisparityImage>
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
       currentAlignment += image_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // f_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // t_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // f_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // t_
       currentAlignment += valid_window_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // min_disparity_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // max_disparity_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // delta_d_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // min_disparity_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // max_disparity_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // delta_d_
 
       return currentAlignment - initialAlignment;
    }
@@ -125,7 +129,6 @@ public class DisparityImage implements ROS2Message<DisparityImage>
       buffer.writeFloat(min_disparity_);
       buffer.writeFloat(max_disparity_);
       buffer.writeFloat(delta_d_);
-
    }
 
    @Override
@@ -139,12 +142,16 @@ public class DisparityImage implements ROS2Message<DisparityImage>
       min_disparity_ = buffer.readFloat();
       max_disparity_ = buffer.readFloat();
       delta_d_ = buffer.readFloat();
-
    }
 
    @Override
    public void set(DisparityImage from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       image_.set(from.image_);
       f_ = from.f_;
@@ -153,7 +160,6 @@ public class DisparityImage implements ROS2Message<DisparityImage>
       min_disparity_ = from.min_disparity_;
       max_disparity_ = from.max_disparity_;
       delta_d_ = from.delta_d_;
-
    }
 
    public std_msgs.Header getHeader()
@@ -221,7 +227,6 @@ public class DisparityImage implements ROS2Message<DisparityImage>
       this.delta_d_ = delta_d_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -244,7 +249,7 @@ public class DisparityImage implements ROS2Message<DisparityImage>
       builder.append("delta_d_=");
       builder.append(delta_d_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

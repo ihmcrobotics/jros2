@@ -29,6 +29,11 @@ public class TransitionEvent implements ROS2Message<TransitionEvent>
    public static final java.lang.String name = "lifecycle_msgs::msg::dds_::TransitionEvent_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of lifecycle_msgs/msg/TransitionEvent, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_d5f8873a2f0146498f812d7885c7327ce27e463d36811d8792f35ee38c0d6c38";
+
+   /**
       The time point at which this event occurred.
    */
    private long timestamp_;
@@ -50,7 +55,6 @@ public class TransitionEvent implements ROS2Message<TransitionEvent>
       transition_ = new lifecycle_msgs.Transition();
       start_state_ = new lifecycle_msgs.State();
       goal_state_ = new lifecycle_msgs.State();
-
    }
 
    public TransitionEvent(TransitionEvent from)
@@ -64,7 +68,7 @@ public class TransitionEvent implements ROS2Message<TransitionEvent>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // timestamp_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // timestamp_
       currentAlignment += transition_.calculateSizeBytes(currentAlignment);
       currentAlignment += start_state_.calculateSizeBytes(currentAlignment);
       currentAlignment += goal_state_.calculateSizeBytes(currentAlignment);
@@ -79,7 +83,6 @@ public class TransitionEvent implements ROS2Message<TransitionEvent>
       transition_.serialize(buffer);
       start_state_.serialize(buffer);
       goal_state_.serialize(buffer);
-
    }
 
    @Override
@@ -89,17 +92,20 @@ public class TransitionEvent implements ROS2Message<TransitionEvent>
       transition_.deserialize(buffer);
       start_state_.deserialize(buffer);
       goal_state_.deserialize(buffer);
-
    }
 
    @Override
    public void set(TransitionEvent from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       timestamp_ = from.timestamp_;
       transition_.set(from.transition_);
       start_state_.set(from.start_state_);
       goal_state_.set(from.goal_state_);
-
    }
 
    public long getTimestamp()
@@ -127,7 +133,6 @@ public class TransitionEvent implements ROS2Message<TransitionEvent>
       return goal_state_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -142,7 +147,7 @@ public class TransitionEvent implements ROS2Message<TransitionEvent>
       builder.append("goal_state_=");
       builder.append(goal_state_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

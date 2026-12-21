@@ -23,6 +23,11 @@ public class Char implements ROS2Message<Char>
    public static final java.lang.String name = "example_interfaces::msg::dds_::Char_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of example_interfaces/msg/Char, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_320dcd57e1183fb08463cc3ab50bf7e5ce0ecee39f64d15a9e9eeca3384c91a5";
+
+   /**
       This is an example message of using a primitive datatype, char.
       If you want to test with this that's fine, but if you are deploying
       it into a system you should create a semantically meaningful message type.
@@ -45,7 +50,7 @@ public class Char implements ROS2Message<Char>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -54,21 +59,23 @@ public class Char implements ROS2Message<Char>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeChar(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readChar();
-
    }
 
    @Override
    public void set(Char from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public char getData()
@@ -81,7 +88,6 @@ public class Char implements ROS2Message<Char>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -90,7 +96,7 @@ public class Char implements ROS2Message<Char>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -21,6 +21,11 @@ public class ColorRGBA implements ROS2Message<ColorRGBA>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::ColorRGBA_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/ColorRGBA, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_77a7a5b9ae477306097665106e0413ba74440245b1f3d0c6d6405fe5c7813fe8";
+
    private float r_;
    private float g_;
    private float b_;
@@ -41,10 +46,10 @@ public class ColorRGBA implements ROS2Message<ColorRGBA>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // r_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // g_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // b_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // a_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // r_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // g_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // b_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // a_
 
       return currentAlignment - initialAlignment;
    }
@@ -56,7 +61,6 @@ public class ColorRGBA implements ROS2Message<ColorRGBA>
       buffer.writeFloat(g_);
       buffer.writeFloat(b_);
       buffer.writeFloat(a_);
-
    }
 
    @Override
@@ -66,17 +70,20 @@ public class ColorRGBA implements ROS2Message<ColorRGBA>
       g_ = buffer.readFloat();
       b_ = buffer.readFloat();
       a_ = buffer.readFloat();
-
    }
 
    @Override
    public void set(ColorRGBA from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       r_ = from.r_;
       g_ = from.g_;
       b_ = from.b_;
       a_ = from.a_;
-
    }
 
    public float getR()
@@ -119,7 +126,6 @@ public class ColorRGBA implements ROS2Message<ColorRGBA>
       this.a_ = a_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -134,7 +140,7 @@ public class ColorRGBA implements ROS2Message<ColorRGBA>
       builder.append("a_=");
       builder.append(a_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

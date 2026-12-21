@@ -23,6 +23,11 @@ public class Byte_ implements ROS2Message<Byte_>
    public static final java.lang.String name = "example_interfaces::msg::dds_::Byte_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of example_interfaces/msg/Byte, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_f014e0424be54b8ba7c35490aea4198be92df1de4e88f4e19a2fbbce2e020bb9";
+
+   /**
       This is an example message of using a primitive datatype, byte.
       If you want to test with this that's fine, but if you are deploying
       it into a system you should create a semantically meaningful message type.
@@ -45,7 +50,7 @@ public class Byte_ implements ROS2Message<Byte_>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -54,21 +59,23 @@ public class Byte_ implements ROS2Message<Byte_>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeByte(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readByte();
-
    }
 
    @Override
    public void set(Byte_ from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public byte getData()
@@ -81,7 +88,6 @@ public class Byte_ implements ROS2Message<Byte_>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -90,7 +96,7 @@ public class Byte_ implements ROS2Message<Byte_>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

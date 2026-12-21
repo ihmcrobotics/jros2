@@ -23,6 +23,11 @@ public class Float32 implements ROS2Message<Float32>
    public static final java.lang.String name = "example_interfaces::msg::dds_::Float32_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of example_interfaces/msg/Float32, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_6a112d9235f8e8088d7a2bc77cb955341ac0d5c9870bdc592651a4186bb246f3";
+
+   /**
       This is an example message of using a primitive datatype, float32.
       If you want to test with this that's fine, but if you are deploying
       it into a system you should create a semantically meaningful message type.
@@ -45,7 +50,7 @@ public class Float32 implements ROS2Message<Float32>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -54,21 +59,23 @@ public class Float32 implements ROS2Message<Float32>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeFloat(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readFloat();
-
    }
 
    @Override
    public void set(Float32 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public float getData()
@@ -81,7 +88,6 @@ public class Float32 implements ROS2Message<Float32>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -90,7 +96,7 @@ public class Float32 implements ROS2Message<Float32>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

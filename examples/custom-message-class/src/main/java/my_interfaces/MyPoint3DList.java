@@ -18,6 +18,11 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
 {
    public static final java.lang.String name = "my_interfaces::msg::dds_::MyPoint3DList_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of my_interfaces/msg/MyPoint3DList, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_f2e1b060fe31dc6dcf33ad7c6acf4ce66bba5462fbe91a718273dd506a1acbb7";
+
    private final sensor_msgs.Image s_;
    private final IDLObjectSequence<us.ihmc.MyPoint3DMessage> point_list_;
 
@@ -25,7 +30,12 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
    {
       s_ = new sensor_msgs.Image();
       point_list_ = new IDLObjectSequence<us.ihmc.MyPoint3DMessage>(us.ihmc.MyPoint3DMessage.class);
+   }
 
+   public MyPoint3DList(MyPoint3DList from)
+   {
+      this();
+      set(from);
    }
 
    @Override
@@ -44,7 +54,6 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
    {
       s_.serialize(buffer);
       point_list_.serialize(buffer);
-
    }
 
    @Override
@@ -52,15 +61,18 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
    {
       s_.deserialize(buffer);
       point_list_.deserialize(buffer);
-
    }
 
    @Override
    public void set(MyPoint3DList from)
    {
-      s_.set(from.s_);
-      point_list_.set(from.point_list_);
+      if (from == this)
+      {
+         return;
+      }
 
+      s_.set(from.s_);
+      point_list_.set(from.point_list_, us.ihmc.MyPoint3DMessage::set); // copies the elements, never shares them
    }
 
    public sensor_msgs.Image getS()
@@ -73,7 +85,6 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
       return point_list_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -83,8 +94,7 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
       builder.append(s_);
       builder.append("point_list_=");
       builder.append(point_list_);
-
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -47,6 +47,11 @@ public class FloatingPointRange implements ROS2Message<FloatingPointRange>
    public static final java.lang.String name = "rcl_interfaces::msg::dds_::FloatingPointRange_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of rcl_interfaces/msg/FloatingPointRange, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_e6af23a23c177fee5f3075c8b1e435162a9b63c863d78c06017460b49684262d";
+
+   /**
       Start value for valid values, inclusive.
    */
    private double from_value_;
@@ -92,9 +97,9 @@ public class FloatingPointRange implements ROS2Message<FloatingPointRange>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // from_value_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // to_value_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // step_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // from_value_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // to_value_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // step_
 
       return currentAlignment - initialAlignment;
    }
@@ -105,7 +110,6 @@ public class FloatingPointRange implements ROS2Message<FloatingPointRange>
       buffer.writeDouble(from_value_);
       buffer.writeDouble(to_value_);
       buffer.writeDouble(step_);
-
    }
 
    @Override
@@ -114,16 +118,19 @@ public class FloatingPointRange implements ROS2Message<FloatingPointRange>
       from_value_ = buffer.readDouble();
       to_value_ = buffer.readDouble();
       step_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(FloatingPointRange from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       from_value_ = from.from_value_;
       to_value_ = from.to_value_;
       step_ = from.step_;
-
    }
 
    public double getFromValue()
@@ -156,7 +163,6 @@ public class FloatingPointRange implements ROS2Message<FloatingPointRange>
       this.step_ = step_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -169,7 +175,7 @@ public class FloatingPointRange implements ROS2Message<FloatingPointRange>
       builder.append("step_=");
       builder.append(step_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

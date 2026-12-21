@@ -36,6 +36,11 @@ public class MapMetaData implements ROS2Message<MapMetaData>
    public static final java.lang.String name = "nav_msgs::msg::dds_::MapMetaData_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of nav_msgs/msg/MapMetaData, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_2772d4b2000ef2b35dbaeb80fd3946c1369f817fb4f75677d916d27c17d763c8";
+
+   /**
       The time at which the map was loaded
    */
    private final builtin_interfaces.Time map_load_time_;
@@ -61,7 +66,6 @@ public class MapMetaData implements ROS2Message<MapMetaData>
    {
       map_load_time_ = new builtin_interfaces.Time();
       origin_ = new geometry_msgs.Pose();
-
    }
 
    public MapMetaData(MapMetaData from)
@@ -76,9 +80,9 @@ public class MapMetaData implements ROS2Message<MapMetaData>
       int initialAlignment = currentAlignment;
 
       currentAlignment += map_load_time_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // resolution_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // width_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // height_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // resolution_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // width_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // height_
       currentAlignment += origin_.calculateSizeBytes(currentAlignment);
 
       return currentAlignment - initialAlignment;
@@ -92,7 +96,6 @@ public class MapMetaData implements ROS2Message<MapMetaData>
       buffer.writeInt(width_);
       buffer.writeInt(height_);
       origin_.serialize(buffer);
-
    }
 
    @Override
@@ -103,18 +106,21 @@ public class MapMetaData implements ROS2Message<MapMetaData>
       width_ = buffer.readInt();
       height_ = buffer.readInt();
       origin_.deserialize(buffer);
-
    }
 
    @Override
    public void set(MapMetaData from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       map_load_time_.set(from.map_load_time_);
       resolution_ = from.resolution_;
       width_ = from.width_;
       height_ = from.height_;
       origin_.set(from.origin_);
-
    }
 
    public builtin_interfaces.Time getMapLoadTime()
@@ -157,7 +163,6 @@ public class MapMetaData implements ROS2Message<MapMetaData>
       return origin_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -174,7 +179,7 @@ public class MapMetaData implements ROS2Message<MapMetaData>
       builder.append("origin_=");
       builder.append(origin_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

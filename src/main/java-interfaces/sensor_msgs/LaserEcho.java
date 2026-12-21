@@ -24,12 +24,16 @@ public class LaserEcho implements ROS2Message<LaserEcho>
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::LaserEcho_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/LaserEcho, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_0fbc05a0db7d37fe52c0f0375356db55da0046f7ef5bd27ca6b34bd0582bc952";
+
    private final IDLFloatSequence echoes_; // Multiple values of ranges or intensities.
 
    public LaserEcho()
    {
       echoes_ = new IDLFloatSequence();
-
    }
 
    public LaserEcho(LaserEcho from)
@@ -52,28 +56,29 @@ public class LaserEcho implements ROS2Message<LaserEcho>
    public void serialize(CDRBuffer buffer)
    {
       echoes_.serialize(buffer);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       echoes_.deserialize(buffer);
-
    }
 
    @Override
    public void set(LaserEcho from)
    {
-      echoes_.set(from.echoes_);
+      if (from == this)
+      {
+         return;
+      }
 
+      echoes_.set(from.echoes_);
    }
 
    public IDLFloatSequence getEchoes()
    {
       return echoes_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -83,7 +88,7 @@ public class LaserEcho implements ROS2Message<LaserEcho>
       builder.append("echoes_=");
       builder.append(echoes_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

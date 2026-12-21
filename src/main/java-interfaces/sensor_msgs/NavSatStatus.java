@@ -44,10 +44,15 @@ public class NavSatStatus implements ROS2Message<NavSatStatus>
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::NavSatStatus_";
 
-   public static final byte STATUS_NO_FIX = -1; // unable to fix position
-   public static final byte STATUS_FIX = 0; // unaugmented fix
-   public static final byte STATUS_SBAS_FIX = 1; // with satellite-based augmentation
-   public static final byte STATUS_GBAS_FIX = 2; // with ground-based augmentation
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/NavSatStatus, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_d1ed3befa628e09571bd273b888ba1c1fd187c9a5e0006b385d7e5e9095a3204";
+
+   public static final byte STATUS_NO_FIX = (byte) -1; // unable to fix position
+   public static final byte STATUS_FIX = (byte) 0; // unaugmented fix
+   public static final byte STATUS_SBAS_FIX = (byte) 1; // with satellite-based augmentation
+   public static final byte STATUS_GBAS_FIX = (byte) 2; // with ground-based augmentation
    private byte status_;
    public static final int SERVICE_GPS = 1;
    public static final int SERVICE_GLONASS = 2;
@@ -70,8 +75,8 @@ public class NavSatStatus implements ROS2Message<NavSatStatus>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // status_
-      currentAlignment += 2 + CDRBuffer.alignment(currentAlignment, 2); // service_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // status_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 2) + 2; // service_
 
       return currentAlignment - initialAlignment;
    }
@@ -81,7 +86,6 @@ public class NavSatStatus implements ROS2Message<NavSatStatus>
    {
       buffer.writeByte(status_);
       buffer.writeUInt16(service_);
-
    }
 
    @Override
@@ -89,15 +93,18 @@ public class NavSatStatus implements ROS2Message<NavSatStatus>
    {
       status_ = buffer.readByte();
       service_ = buffer.readUInt16();
-
    }
 
    @Override
    public void set(NavSatStatus from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       status_ = from.status_;
       service_ = from.service_;
-
    }
 
    public byte getStatus()
@@ -119,7 +126,6 @@ public class NavSatStatus implements ROS2Message<NavSatStatus>
    {
       this.service_ = service_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -147,7 +153,7 @@ public class NavSatStatus implements ROS2Message<NavSatStatus>
       builder.append("service_=");
       builder.append(service_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

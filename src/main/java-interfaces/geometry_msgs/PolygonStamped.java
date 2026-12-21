@@ -18,9 +18,14 @@ std_msgs/Header header
 Polygon polygon
 }</pre>
 */
-public class PolygonStamped implements ROS2Message<PolygonStamped>
+public class PolygonStamped implements ROS2Message<PolygonStamped>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "geometry_msgs::msg::dds_::PolygonStamped_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of geometry_msgs/msg/PolygonStamped, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_b7cf07932f1523d4b4088075945c1a0141f7cd21da87cc940fc61652e9138b46";
 
    private final std_msgs.Header header_;
    private final geometry_msgs.Polygon polygon_;
@@ -29,7 +34,6 @@ public class PolygonStamped implements ROS2Message<PolygonStamped>
    {
       header_ = new std_msgs.Header();
       polygon_ = new geometry_msgs.Polygon();
-
    }
 
    public PolygonStamped(PolygonStamped from)
@@ -54,7 +58,6 @@ public class PolygonStamped implements ROS2Message<PolygonStamped>
    {
       header_.serialize(buffer);
       polygon_.serialize(buffer);
-
    }
 
    @Override
@@ -62,15 +65,18 @@ public class PolygonStamped implements ROS2Message<PolygonStamped>
    {
       header_.deserialize(buffer);
       polygon_.deserialize(buffer);
-
    }
 
    @Override
    public void set(PolygonStamped from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       polygon_.set(from.polygon_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -83,7 +89,6 @@ public class PolygonStamped implements ROS2Message<PolygonStamped>
       return polygon_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -94,7 +99,7 @@ public class PolygonStamped implements ROS2Message<PolygonStamped>
       builder.append("polygon_=");
       builder.append(polygon_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

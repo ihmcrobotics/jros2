@@ -30,9 +30,14 @@ float64 fluid_pressure       # Absolute pressure reading in Pascals.
 float64 variance             # 0 is interpreted as variance unknown
 }</pre>
 */
-public class FluidPressure implements ROS2Message<FluidPressure>
+public class FluidPressure implements ROS2Message<FluidPressure>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::FluidPressure_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/FluidPressure, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_22dfb2b145a0bd5a31a1ac3882a1b32148b51d9b2f3bab250290d66f3595bc32";
 
    private final std_msgs.Header header_; // timestamp of the measurement
    private double fluid_pressure_; // Absolute pressure reading in Pascals.
@@ -41,7 +46,6 @@ public class FluidPressure implements ROS2Message<FluidPressure>
    public FluidPressure()
    {
       header_ = new std_msgs.Header();
-
    }
 
    public FluidPressure(FluidPressure from)
@@ -56,8 +60,8 @@ public class FluidPressure implements ROS2Message<FluidPressure>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // fluid_pressure_
-      currentAlignment += 8 + CDRBuffer.alignment(currentAlignment, 8); // variance_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // fluid_pressure_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 8) + 8; // variance_
 
       return currentAlignment - initialAlignment;
    }
@@ -68,7 +72,6 @@ public class FluidPressure implements ROS2Message<FluidPressure>
       header_.serialize(buffer);
       buffer.writeDouble(fluid_pressure_);
       buffer.writeDouble(variance_);
-
    }
 
    @Override
@@ -77,16 +80,19 @@ public class FluidPressure implements ROS2Message<FluidPressure>
       header_.deserialize(buffer);
       fluid_pressure_ = buffer.readDouble();
       variance_ = buffer.readDouble();
-
    }
 
    @Override
    public void set(FluidPressure from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       fluid_pressure_ = from.fluid_pressure_;
       variance_ = from.variance_;
-
    }
 
    public std_msgs.Header getHeader()
@@ -114,7 +120,6 @@ public class FluidPressure implements ROS2Message<FluidPressure>
       this.variance_ = variance_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -127,7 +132,7 @@ public class FluidPressure implements ROS2Message<FluidPressure>
       builder.append("variance_=");
       builder.append(variance_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

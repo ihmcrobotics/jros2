@@ -22,6 +22,11 @@ public class Clock implements ROS2Message<Clock>
    public static final java.lang.String name = "rosgraph_msgs::msg::dds_::Clock_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of rosgraph_msgs/msg/Clock, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_692f7a66e93a3c83e71765d033b60349ba68023a8c689a79e48078bcb5c58564";
+
+   /**
       This message communicates the current time.
 
       For more information, see https://design.ros2.org/articles/clock_and_time.html.
@@ -31,7 +36,6 @@ public class Clock implements ROS2Message<Clock>
    public Clock()
    {
       clock_ = new builtin_interfaces.Time();
-
    }
 
    public Clock(Clock from)
@@ -54,28 +58,29 @@ public class Clock implements ROS2Message<Clock>
    public void serialize(CDRBuffer buffer)
    {
       clock_.serialize(buffer);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       clock_.deserialize(buffer);
-
    }
 
    @Override
    public void set(Clock from)
    {
-      clock_.set(from.clock_);
+      if (from == this)
+      {
+         return;
+      }
 
+      clock_.set(from.clock_);
    }
 
    public builtin_interfaces.Time getClock()
    {
       return clock_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -85,7 +90,7 @@ public class Clock implements ROS2Message<Clock>
       builder.append("clock_=");
       builder.append(clock_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

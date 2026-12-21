@@ -27,6 +27,11 @@ public class Float32 implements ROS2Message<Float32>
 {
    public static final java.lang.String name = "std_msgs::msg::dds_::Float32_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of std_msgs/msg/Float32, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_7170d3d8f841f7be3172ce5f4f59f3a4d7f63b0447e8b33327601ad64d83d6e2";
+
    private float data_;
 
    public Float32()
@@ -44,7 +49,7 @@ public class Float32 implements ROS2Message<Float32>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // data_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // data_
 
       return currentAlignment - initialAlignment;
    }
@@ -53,21 +58,23 @@ public class Float32 implements ROS2Message<Float32>
    public void serialize(CDRBuffer buffer)
    {
       buffer.writeFloat(data_);
-
    }
 
    @Override
    public void deserialize(CDRBuffer buffer)
    {
       data_ = buffer.readFloat();
-
    }
 
    @Override
    public void set(Float32 from)
    {
-      data_ = from.data_;
+      if (from == this)
+      {
+         return;
+      }
 
+      data_ = from.data_;
    }
 
    public float getData()
@@ -80,7 +87,6 @@ public class Float32 implements ROS2Message<Float32>
       this.data_ = data_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -89,7 +95,7 @@ public class Float32 implements ROS2Message<Float32>
       builder.append("data_=");
       builder.append(data_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -27,6 +27,11 @@ public class ParameterEventDescriptors implements ROS2Message<ParameterEventDesc
 {
    public static final java.lang.String name = "rcl_interfaces::msg::dds_::ParameterEventDescriptors_";
 
+   /**
+    * RIHS01 type description hash (REP-2011) of rcl_interfaces/msg/ParameterEventDescriptors, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_456f90915d72ef69379e702ef3ba2a115098ff677eab9c0080fa11239c6b147e";
+
    private final IDLObjectSequence<rcl_interfaces.ParameterDescriptor> new_parameters_;
    private final IDLObjectSequence<rcl_interfaces.ParameterDescriptor> changed_parameters_;
    private final IDLObjectSequence<rcl_interfaces.ParameterDescriptor> deleted_parameters_;
@@ -36,7 +41,6 @@ public class ParameterEventDescriptors implements ROS2Message<ParameterEventDesc
       new_parameters_ = new IDLObjectSequence<rcl_interfaces.ParameterDescriptor>(rcl_interfaces.ParameterDescriptor.class);
       changed_parameters_ = new IDLObjectSequence<rcl_interfaces.ParameterDescriptor>(rcl_interfaces.ParameterDescriptor.class);
       deleted_parameters_ = new IDLObjectSequence<rcl_interfaces.ParameterDescriptor>(rcl_interfaces.ParameterDescriptor.class);
-
    }
 
    public ParameterEventDescriptors(ParameterEventDescriptors from)
@@ -63,7 +67,6 @@ public class ParameterEventDescriptors implements ROS2Message<ParameterEventDesc
       new_parameters_.serialize(buffer);
       changed_parameters_.serialize(buffer);
       deleted_parameters_.serialize(buffer);
-
    }
 
    @Override
@@ -72,16 +75,19 @@ public class ParameterEventDescriptors implements ROS2Message<ParameterEventDesc
       new_parameters_.deserialize(buffer);
       changed_parameters_.deserialize(buffer);
       deleted_parameters_.deserialize(buffer);
-
    }
 
    @Override
    public void set(ParameterEventDescriptors from)
    {
-      new_parameters_.set(from.new_parameters_);
-      changed_parameters_.set(from.changed_parameters_);
-      deleted_parameters_.set(from.deleted_parameters_);
+      if (from == this)
+      {
+         return;
+      }
 
+      new_parameters_.set(from.new_parameters_, rcl_interfaces.ParameterDescriptor::set); // copies the elements, never shares them
+      changed_parameters_.set(from.changed_parameters_, rcl_interfaces.ParameterDescriptor::set); // copies the elements, never shares them
+      deleted_parameters_.set(from.deleted_parameters_, rcl_interfaces.ParameterDescriptor::set); // copies the elements, never shares them
    }
 
    public IDLObjectSequence<rcl_interfaces.ParameterDescriptor> getNewParameters()
@@ -99,7 +105,6 @@ public class ParameterEventDescriptors implements ROS2Message<ParameterEventDesc
       return deleted_parameters_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -112,7 +117,7 @@ public class ParameterEventDescriptors implements ROS2Message<ParameterEventDesc
       builder.append("deleted_parameters_=");
       builder.append(deleted_parameters_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

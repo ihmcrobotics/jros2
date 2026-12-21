@@ -48,9 +48,14 @@ float32[] intensities        # intensity data [device-specific units].  If your
                              # the array empty.
 }</pre>
 */
-public class LaserScan implements ROS2Message<LaserScan>
+public class LaserScan implements ROS2Message<LaserScan>, ROS2Message.WithHeader
 {
    public static final java.lang.String name = "sensor_msgs::msg::dds_::LaserScan_";
+
+   /**
+    * RIHS01 type description hash (REP-2011) of sensor_msgs/msg/LaserScan, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_64c191398013af96509d518dac71d5164f9382553fce5c1f8cca5be7924bd828";
 
    private final std_msgs.Header header_; // timestamp in the header is the acquisition time of
    private float angle_min_; // start angle of the scan [rad]
@@ -75,7 +80,6 @@ public class LaserScan implements ROS2Message<LaserScan>
       header_ = new std_msgs.Header();
       ranges_ = new IDLFloatSequence();
       intensities_ = new IDLFloatSequence();
-
    }
 
    public LaserScan(LaserScan from)
@@ -90,13 +94,13 @@ public class LaserScan implements ROS2Message<LaserScan>
       int initialAlignment = currentAlignment;
 
       currentAlignment += header_.calculateSizeBytes(currentAlignment);
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // angle_min_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // angle_max_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // angle_increment_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // time_increment_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // scan_time_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // range_min_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // range_max_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // angle_min_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // angle_max_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // angle_increment_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // time_increment_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // scan_time_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // range_min_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // range_max_
       currentAlignment += ranges_.calculateSizeBytes(currentAlignment);
       currentAlignment += intensities_.calculateSizeBytes(currentAlignment);
 
@@ -116,7 +120,6 @@ public class LaserScan implements ROS2Message<LaserScan>
       buffer.writeFloat(range_max_);
       ranges_.serialize(buffer);
       intensities_.serialize(buffer);
-
    }
 
    @Override
@@ -132,12 +135,16 @@ public class LaserScan implements ROS2Message<LaserScan>
       range_max_ = buffer.readFloat();
       ranges_.deserialize(buffer);
       intensities_.deserialize(buffer);
-
    }
 
    @Override
    public void set(LaserScan from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       header_.set(from.header_);
       angle_min_ = from.angle_min_;
       angle_max_ = from.angle_max_;
@@ -148,7 +155,6 @@ public class LaserScan implements ROS2Message<LaserScan>
       range_max_ = from.range_max_;
       ranges_.set(from.ranges_);
       intensities_.set(from.intensities_);
-
    }
 
    public std_msgs.Header getHeader()
@@ -236,7 +242,6 @@ public class LaserScan implements ROS2Message<LaserScan>
       return intensities_;
    }
 
-
    @Override
    public java.lang.String toString()
    {
@@ -263,7 +268,7 @@ public class LaserScan implements ROS2Message<LaserScan>
       builder.append("intensities_=");
       builder.append(intensities_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }

@@ -102,6 +102,11 @@ public class MenuEntry implements ROS2Message<MenuEntry>
    public static final java.lang.String name = "visualization_msgs::msg::dds_::MenuEntry_";
 
    /**
+    * RIHS01 type description hash (REP-2011) of visualization_msgs/msg/MenuEntry, computed from the definition above.
+    */
+   public static final java.lang.String typeHash = "RIHS01_22170c387c70fd4236232ec902de8604e72ff027342c7c0f28ad9f68c64c51d6";
+
+   /**
       ID is a number for each menu entry.  Must be unique within the
       control, and should never be 0.
    */
@@ -126,16 +131,15 @@ public class MenuEntry implements ROS2Message<MenuEntry>
       ROSRUN: execute "rosrun" with arguments given in the command field (above).
       ROSLAUNCH: execute "roslaunch" with arguments given in the command field (above).
    */
-   public static final byte FEEDBACK = 0;
-   public static final byte ROSRUN = 1;
-   public static final byte ROSLAUNCH = 2;
+   public static final byte FEEDBACK = (byte) 0;
+   public static final byte ROSRUN = (byte) 1;
+   public static final byte ROSLAUNCH = (byte) 2;
    private byte command_type_;
 
    public MenuEntry()
    {
-      title_ = new StringBuilder();
-      command_ = new StringBuilder();
-
+      title_ = new StringBuilder(16);
+      command_ = new StringBuilder(16);
    }
 
    public MenuEntry(MenuEntry from)
@@ -149,11 +153,11 @@ public class MenuEntry implements ROS2Message<MenuEntry>
    {
       int initialAlignment = currentAlignment;
 
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // id_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4); // parent_id_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4) + (1 * title_.length()) + 1; // title_
-      currentAlignment += 4 + CDRBuffer.alignment(currentAlignment, 4) + (1 * command_.length()) + 1; // command_
-      currentAlignment += 1 + CDRBuffer.alignment(currentAlignment, 1); // command_type_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // id_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4; // parent_id_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4 + CDRBuffer.utf8Length(title_) + 1; // title_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 4) + 4 + CDRBuffer.utf8Length(command_) + 1; // command_
+      currentAlignment += CDRBuffer.alignment(currentAlignment, 1) + 1; // command_type_
 
       return currentAlignment - initialAlignment;
    }
@@ -166,7 +170,6 @@ public class MenuEntry implements ROS2Message<MenuEntry>
       buffer.writeString(title_);
       buffer.writeString(command_);
       buffer.writeByte(command_type_);
-
    }
 
    @Override
@@ -177,20 +180,23 @@ public class MenuEntry implements ROS2Message<MenuEntry>
       buffer.readString(title_);
       buffer.readString(command_);
       command_type_ = buffer.readByte();
-
    }
 
    @Override
    public void set(MenuEntry from)
    {
+      if (from == this)
+      {
+         return;
+      }
+
       id_ = from.id_;
       parent_id_ = from.parent_id_;
-      title_.delete(0, title_.length());
-      title_.insert(0, from.title_);
-      command_.delete(0, command_.length());
-      command_.insert(0, from.command_);
+      title_.setLength(0);
+      title_.append(from.title_);
+      command_.setLength(0);
+      command_.append(from.command_);
       command_type_ = from.command_type_;
-
    }
 
    public int getId()
@@ -218,30 +224,70 @@ public class MenuEntry implements ROS2Message<MenuEntry>
       return title_;
    }
 
+   /**
+    * Returns a new {@link java.lang.String} with the content of title (allocates). {@link #getTitle()} gives
+    * allocation-free access to the {@link java.lang.StringBuilder} itself.
+    */
    public java.lang.String getTitleAsString()
    {
       return title_.toString();
    }
 
+   /**
+    * Replaces the content of title with {@code s}. Allocation-free while {@code s} fits in the capacity of the field.
+    */
    public void setTitle(java.lang.String s)
    {
-      this.title_.delete(0, this.title_.length());
-      this.title_.insert(0, s);
+      this.title_.setLength(0);
+      this.title_.append(s);
+   }
+
+   /**
+    * Replaces the content of title with {@code s}, for example a reused {@link java.lang.StringBuilder}. Allocation-free while
+    * {@code s} fits in the capacity of the field.
+    */
+   public void setTitle(java.lang.CharSequence s)
+   {
+      if (s != this.title_)
+      {
+         this.title_.setLength(0);
+         this.title_.append(s);
+      }
    }
    public StringBuilder getCommand()
    {
       return command_;
    }
 
+   /**
+    * Returns a new {@link java.lang.String} with the content of command (allocates). {@link #getCommand()} gives
+    * allocation-free access to the {@link java.lang.StringBuilder} itself.
+    */
    public java.lang.String getCommandAsString()
    {
       return command_.toString();
    }
 
+   /**
+    * Replaces the content of command with {@code s}. Allocation-free while {@code s} fits in the capacity of the field.
+    */
    public void setCommand(java.lang.String s)
    {
-      this.command_.delete(0, this.command_.length());
-      this.command_.insert(0, s);
+      this.command_.setLength(0);
+      this.command_.append(s);
+   }
+
+   /**
+    * Replaces the content of command with {@code s}, for example a reused {@link java.lang.StringBuilder}. Allocation-free while
+    * {@code s} fits in the capacity of the field.
+    */
+   public void setCommand(java.lang.CharSequence s)
+   {
+      if (s != this.command_)
+      {
+         this.command_.setLength(0);
+         this.command_.append(s);
+      }
    }
    public byte getCommandType()
    {
@@ -252,7 +298,6 @@ public class MenuEntry implements ROS2Message<MenuEntry>
    {
       this.command_type_ = command_type_;
    }
-
 
    @Override
    public java.lang.String toString()
@@ -276,7 +321,7 @@ public class MenuEntry implements ROS2Message<MenuEntry>
       builder.append("command_type_=");
       builder.append(command_type_);
 
-      builder.append("}");
+      builder.append('}');
       return builder.toString();
    }
 }
