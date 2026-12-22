@@ -83,6 +83,15 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Run tests
         env:
           ROS_DISTRO: ${{ matrix.ros_distro }}
@@ -153,6 +162,15 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Run allocation tests
         env:
           ROS_DISTRO: jazzy
@@ -191,6 +209,17 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-android-${{ runner.os }}-${{ hashFiles('android/build.gradle.kts', 'android/settings.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'build.gradle.kts', 'settings.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-android-${{ runner.os }}-
+            gradle-${{ runner.os }}-
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -285,6 +314,17 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-android-${{ runner.os }}-${{ hashFiles('android/build.gradle.kts', 'android/settings.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties', 'build.gradle.kts', 'settings.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-android-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
@@ -346,10 +386,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Native check and unit tests in alpine:3.22 (OpenJDK 17)
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD:/w" -w /w -e GITHUB_ACTIONS -e JROS2_EXPECTED_NATIVE_ABI -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=0 alpine:3.22 sh -euc '
+          mkdir -p "$HOME/.gradle"
+          docker run --rm -v "$PWD:/w" -v "$HOME/.gradle:/root/.gradle" -w /w -e GITHUB_ACTIONS -e JROS2_EXPECTED_NATIVE_ABI -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=0 alpine:3.22 sh -euc '
             apk add --no-cache openjdk17 bash git libstdc++ binutils
             cat /etc/alpine-release
             ldd --version 2>&1 | head -1 || true
@@ -395,6 +445,15 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Verify riscv64 natives are bundled
         run: ls -la src/main/resources/fastddsjava/native/linux-riscv64/
 
@@ -433,6 +492,15 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Setup Docker
         uses: docker/setup-buildx-action@v4
@@ -494,6 +562,15 @@ jobs:
           distribution: ${{ matrix.java_dist }}
           architecture: ${{ matrix.java_arch }}
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Check that the JVM runs natively on ARM64
         if: matrix.check_arm64
         shell: bash
@@ -519,7 +596,7 @@ jobs:
           ) &
           watcher=$!
           set +e
-          ./gradlew test
+          ./gradlew --no-daemon test
           result=$?
           kill "$watcher" 2>/dev/null
           wait "$watcher" 2>/dev/null
