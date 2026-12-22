@@ -70,6 +70,8 @@ public class ROS2QoSProfile
    public static final ROS2QoSProfile SERVICES_DEFAULT = preset(History.KEEP_LAST, 10, Reliability.RELIABLE, Durability.VOLATILE, DURATION_UNSPECIFIED);
    /** {@code rmw_qos_profile_parameter_events}: KEEP_LAST 1000, RELIABLE, VOLATILE. */
    public static final ROS2QoSProfile PARAMETER_EVENTS = preset(History.KEEP_LAST, 1000, Reliability.RELIABLE, Durability.VOLATILE, DURATION_UNSPECIFIED);
+   /** {@code rcl_action_qos_profile_status_default}: KEEP_LAST 1, RELIABLE, TRANSIENT_LOCAL. */
+   public static final ROS2QoSProfile ACTION_STATUS_DEFAULT = preset(History.KEEP_LAST, 1, Reliability.RELIABLE, Durability.TRANSIENT_LOCAL, DURATION_UNSPECIFIED);
    /**
     * {@code rmw_qos_profile_system_default}: every policy is left to the Fast-DDS defaults (history KEEP_LAST 1; a DataWriter is
     * RELIABLE and TRANSIENT_LOCAL, a DataReader BEST_EFFORT and VOLATILE).

@@ -42,7 +42,7 @@ ihmc.sourceSetProject("generator").gradlePlugin {
       create("jros2Generator") {
          id = "us.ihmc.jros2.generator"
          displayName = "jros2 Interface Generator"
-         description = "Gradle plugin to generate Java ROS 2 interface classes from .msg files"
+         description = "Gradle plugin to generate Java ROS 2 interface classes from .msg, .srv and .action files"
          tags.set(listOf("jros2", "ros2"))
          implementationClass = "us.ihmc.jros2.generator.jros2GeneratorPlugin"
       }
@@ -182,6 +182,8 @@ val jros2DefaultInterfacePackagePaths = listOf(
     projectDir.resolve("ros2_interfaces").resolve("example_interfaces").absolutePath,
 
     // rcl_interfaces used as dependency to common_interfaces; we include it here
+    projectDir.resolve("ros2_interfaces").resolve("unique_identifier_msgs").absolutePath,
+    projectDir.resolve("ros2_interfaces").resolve("rcl_interfaces").resolve("action_msgs").absolutePath,
     projectDir.resolve("ros2_interfaces").resolve("rcl_interfaces").resolve("builtin_interfaces").absolutePath,
     projectDir.resolve("ros2_interfaces").resolve("rcl_interfaces").resolve("lifecycle_msgs").absolutePath,
     projectDir.resolve("ros2_interfaces").resolve("rcl_interfaces").resolve("rcl_interfaces").absolutePath,
@@ -195,6 +197,7 @@ val jros2DefaultInterfacePackagePaths = listOf(
     projectDir.resolve("ros2_interfaces").resolve("common_interfaces").resolve("sensor_msgs").absolutePath,
     projectDir.resolve("ros2_interfaces").resolve("common_interfaces").resolve("shape_msgs").absolutePath,
     projectDir.resolve("ros2_interfaces").resolve("common_interfaces").resolve("std_msgs").absolutePath,
+    projectDir.resolve("ros2_interfaces").resolve("common_interfaces").resolve("std_srvs").absolutePath,
     projectDir.resolve("ros2_interfaces").resolve("common_interfaces").resolve("stereo_msgs").absolutePath,
     projectDir.resolve("ros2_interfaces").resolve("common_interfaces").resolve("trajectory_msgs").absolutePath,
     projectDir.resolve("ros2_interfaces").resolve("common_interfaces").resolve("visualization_msgs").absolutePath,

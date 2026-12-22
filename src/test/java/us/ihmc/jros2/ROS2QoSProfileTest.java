@@ -67,6 +67,8 @@ public class ROS2QoSProfileTest
       assertProfile(ROS2QoSProfile.ROSOUT, History.KEEP_LAST, 1000, Reliability.RELIABLE, Durability.TRANSIENT_LOCAL, Duration.ofSeconds(10));
       // rclcpp ClockQoS
       assertProfile(ROS2QoSProfile.CLOCK, History.KEEP_LAST, 1, Reliability.BEST_EFFORT, Durability.VOLATILE, Duration.ZERO);
+      // rcl_action_server_options_default().status_service_qos
+      assertProfile(ROS2QoSProfile.ACTION_STATUS_DEFAULT, History.KEEP_LAST, 1, Reliability.RELIABLE, Durability.TRANSIENT_LOCAL, Duration.ZERO);
    }
 
    @Test
@@ -91,7 +93,8 @@ public class ROS2QoSProfileTest
                                   ROS2QoSProfile.PARAMETER_EVENTS,
                                   ROS2QoSProfile.SYSTEM_DEFAULT,
                                   ROS2QoSProfile.ROSOUT,
-                                  ROS2QoSProfile.CLOCK};
+                                  ROS2QoSProfile.CLOCK,
+                                  ROS2QoSProfile.ACTION_STATUS_DEFAULT};
       for (ROS2QoSProfile preset : presets)
       {
          ROS2QoSProfile before = new ROS2QoSProfile(preset);

@@ -101,6 +101,7 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
     */
    private final ReentrantLock writeLock;
    private final CDRBuffer writeBuffer;
+   private final long[] writtenSequenceNumberOut = new long[1];
    private int lastPayloadSizeBytes;
    private final EndpointSupport.RateLimiter writeErrorLog;
 
@@ -311,6 +312,122 @@ public class ROS2Publisher<T extends ROS2Message<T>> implements MessageStatistic
          {
             gate.exit();
          }
+      }
+   }
+
+   /**
+    * Publishes {@code message} with RTPS {@code WriteParams} (for ROS 2 service request/response correlation).
+    *
+    * @param message            the message to serialize and write
+    * @param relatedIdentity    optional related sample identity attached to the write
+    * @param writtenIdentityOut optional output filled with the written sample's identity on success
+    * @return true if the write succeeded, false if closed or Fast-DDS returned an error
+    * @throws UnsupportedOperationException if the loaded native library is older than ABI v3
+    */
+   boolean publishWithParams(T message, SampleIdentity relatedIdentity, SampleIdentity writtenIdentityOut)
+   {
+      if (fastddsjava.abiVersion() < fastddsjava.ABI_V3)
+      {
+         throw new UnsupportedOperationException("ROS 2 services require fastddsjava native ABI v" + fastddsjava.ABI_V3 + " or newer (loaded ABI v"
+                                                 + fastddsjava.abiVersion() + ")");
+      }
+      if (!gate.enter())
+      {
+         return false;
+      }
+      try
+      {
+         int payloadSizeBytes;
+         int ret;
+
+         writeLock.lock();
+         try
+         {
+            writeBuffer.rewind();
+
+            int estimatedSizeBytes = PAYLOAD_HEADER_SIZE + message.calculateSizeBytes(0);
+            if (estimatedSizeBytes > writeBuffer.getBufferUnsafe().capacity())
+            {
+               writeBuffer.ensureRemainingCapacity(estimatedSizeBytes);
+            }
+
+            writeBuffer.writePayloadHeader();
+            message.serialize(writeBuffer);
+            ByteBuffer buffer = writeBuffer.getBufferUnsafe();
+            payloadSizeBytes = buffer.position();
+
+            byte[] relatedGuid = relatedIdentity != null ? relatedIdentity.getWriterGuid().getValue() : null;
+            long relatedSeq = relatedIdentity != null ? relatedIdentity.getSequenceNumber() : SampleIdentity.UNKNOWN_SEQUENCE_NUMBER;
+            byte[] sampleGuidOut = writtenIdentityOut != null ? writtenIdentityOut.getWriterGuid().getValue() : null;
+            long[] sampleSeqOut = writtenIdentityOut != null ? writtenSequenceNumberOut : null;
+
+            ret = writeNativeWithParams(buffer, payloadSizeBytes, relatedGuid, relatedSeq, sampleGuidOut, sampleSeqOut);
+            if (ret == RETCODE_OK && writtenIdentityOut != null)
+            {
+               writtenIdentityOut.setSequenceNumber(writtenSequenceNumberOut[0]);
+            }
+         }
+         finally
+         {
+            writeLock.unlock();
+         }
+
+         if (ret != RETCODE_OK)
+         {
+            EndpointSupport.logRetcode(writeErrorLog, EndpointSupport.WRITE, topic.getName(), ret);
+            return false;
+         }
+
+         if (statisticsEnabled)
+         {
+            recordStatistics(message, payloadSizeBytes);
+         }
+         return true;
+      }
+      finally
+      {
+         gate.exit();
+      }
+   }
+
+   private int writeNativeWithParams(ByteBuffer buffer,
+                                     int length,
+                                     byte[] relatedGuid,
+                                     long relatedSeq,
+                                     byte[] sampleGuidOut,
+                                     long[] sampleSeqOut)
+   {
+      if (trackIntraprocessParticipant)
+      {
+         participant.enterUserCallback();
+         try
+         {
+            return fastddsjava.dataWriterWriteBufferWithParams(fastddsDataWriter, buffer, length, relatedGuid, relatedSeq, sampleGuidOut, sampleSeqOut);
+         }
+         finally
+         {
+            participant.exitUserCallback();
+         }
+      }
+      return fastddsjava.dataWriterWriteBufferWithParams(fastddsDataWriter, buffer, length, relatedGuid, relatedSeq, sampleGuidOut, sampleSeqOut);
+   }
+
+   /**
+    * @return true if this writer is currently matched with the reader identified by {@code readerGuid}
+    */
+   boolean isMatchedWith(Guid readerGuid)
+   {
+      if (readerGuid == null || fastddsjava.abiVersion() < fastddsjava.ABI_V3 || !gate.enter())
+      {
+         return false;
+      }
+      try
+      {
+         return fastddsjava.dataWriterIsMatchedWith(fastddsDataWriter, readerGuid.getValue());
+      }
+      finally
+      {
+         gate.exit();
       }
    }
 

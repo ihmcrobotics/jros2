@@ -67,10 +67,24 @@ public interface ROS2Message<T extends ROS2Message<T>> extends CDRSerializable
     */
    static String getTypeHashFromMessageClass(Class<?> topicType)
    {
+      return readTypeHashField(topicType, "typeHash");
+   }
+
+   /**
+    * Returns the RIHS01 type description hash (REP-2011) of the enclosing ROS 2 service for a generated service request
+    * or response class ({@code public static final String serviceTypeHash}), or null if absent or malformed.
+    */
+   static String getServiceTypeHashFromMessageClass(Class<?> messageType)
+   {
+      return readTypeHashField(messageType, "serviceTypeHash");
+   }
+
+   private static String readTypeHashField(Class<?> messageType, String fieldName)
+   {
       Object value;
       try
       {
-         Field field = topicType.getField("typeHash");
+         Field field = messageType.getField(fieldName);
          value = field.get(null);
       }
       catch (NoSuchFieldException | IllegalAccessException | NullPointerException e)

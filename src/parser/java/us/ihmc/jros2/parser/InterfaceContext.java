@@ -54,6 +54,9 @@ public abstract class InterfaceContext
    private String javaClassName;
    private String javaPackageName;
    private String typeHash;
+   private String serviceTypeHash;
+   private boolean serviceSection;
+   private String extraImplements;
 
    protected InterfaceContext(String schema)
    {
@@ -145,6 +148,17 @@ public abstract class InterfaceContext
    }
 
    /**
+    * Resolves the ROS 2 type name ({@code pkg/msg/Type} or {@code pkg/action/Type}) of a nested non-builtin field
+    * referenced from this interface.
+    */
+   public String resolveNestedRosTypeName(String fieldType)
+   {
+      int slash = fieldType.lastIndexOf('/');
+      String typePackage = slash >= 0 ? fieldType.substring(0, slash) : packageName;
+      return typePackage + "/msg/" + fieldType.substring(slash + 1);
+   }
+
+   /**
     * @return true if the interface has no fields other than constants. ROS 2 then adds the member
     *       {@code uint8 structure_needs_at_least_one_member}, which is serialized as one byte.
     */
@@ -183,6 +197,45 @@ public abstract class InterfaceContext
    public void setTypeHash(String typeHash)
    {
       this.typeHash = typeHash;
+   }
+
+   /**
+    * @return true if this message is the request or response of a ROS 2 service (or of an action's derived service)
+    */
+   public boolean isServiceSection()
+   {
+      return serviceSection;
+   }
+
+   public void setServiceSection(boolean serviceSection)
+   {
+      this.serviceSection = serviceSection;
+   }
+
+   /**
+    * @return the RIHS01 type hash of the enclosing service ({@code pkg/srv/Srv} or {@code pkg/action/Act_SendGoal}), or null
+    */
+   public String getServiceTypeHash()
+   {
+      return serviceTypeHash;
+   }
+
+   public void setServiceTypeHash(String serviceTypeHash)
+   {
+      this.serviceTypeHash = serviceTypeHash;
+   }
+
+   /**
+    * @return an optional additional interface (fully qualified) implemented by the generated class, or null
+    */
+   public String getExtraImplements()
+   {
+      return extraImplements;
+   }
+
+   public void setExtraImplements(String extraImplements)
+   {
+      this.extraImplements = extraImplements;
    }
 
    public String getDDSName()

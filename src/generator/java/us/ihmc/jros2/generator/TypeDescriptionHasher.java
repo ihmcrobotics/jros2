@@ -120,6 +120,17 @@ public final class TypeDescriptionHasher
       }
    }
 
+   /**
+    * Fields of {@code service_msgs/msg/ServiceEventInfo} (ROS 2 Iron+), used when computing RIHS01 hashes of services
+    * ({@code pkg/srv/Srv} and action {@code _SendGoal} / {@code _GetResult} services).
+    */
+   static final String SERVICE_EVENT_INFO_TYPE_NAME = "service_msgs/msg/ServiceEventInfo";
+   private static final List<FieldDescription> SERVICE_EVENT_INFO_FIELDS = Collections.unmodifiableList(java.util.Arrays.asList(
+         new FieldDescription("event_type", FIELD_TYPE_UINT8, 0, 0, ""),
+         new FieldDescription("stamp", FIELD_TYPE_NESTED_TYPE, 0, 0, "builtin_interfaces/msg/Time"),
+         new FieldDescription("client_gid", FIELD_TYPE_UINT8 + ARRAY_OFFSET, 16, 0, ""),
+         new FieldDescription("sequence_number", 8, 0, 0, "")));
+
    private final Function<String, ? extends InterfaceContext> resolver;
    private final Map<String, List<FieldDescription>> cache = new HashMap<>();
 
@@ -152,11 +163,54 @@ public final class TypeDescriptionHasher
    }
 
    /**
+    * Computes the RIHS01 type hash of a ROS 2 service ({@code pkg/srv/Srv} or {@code pkg/action/Act_SendGoal} /
+    * {@code pkg/action/Act_GetResult}), matching {@code rosidl_generator_type_description} (REP-2011).
+    *
+    * @param serviceRosTypeName ROS service type name, e.g. {@code example_interfaces/srv/AddTwoInts}
+    * @param requestContext     parsed request message
+    * @param responseContext    parsed response message
+    * @return the RIHS01 hash string
+    * @throws UnresolvedTypeException if a referenced type cannot be resolved
+    */
+   public String hashService(String serviceRosTypeName, InterfaceContext requestContext, InterfaceContext responseContext)
+   {
+      return hashOfJson(hashableServiceJson(serviceRosTypeName, requestContext, responseContext));
+   }
+
+   /**
+    * @return the canonical JSON that is hashed for a ROS 2 service
+    */
+   public String hashableServiceJson(String serviceRosTypeName, InterfaceContext requestContext, InterfaceContext responseContext)
+   {
+      String requestTypeName = requestContext.getRosTypeName();
+      String responseTypeName = responseContext.getRosTypeName();
+      String eventTypeName = serviceRosTypeName + "_Event";
+
+      List<FieldDescription> serviceFields = java.util.Arrays.asList(
+            new FieldDescription("request_message", FIELD_TYPE_NESTED_TYPE, 0, 0, requestTypeName),
+            new FieldDescription("response_message", FIELD_TYPE_NESTED_TYPE, 0, 0, responseTypeName),
+            new FieldDescription("event_message", FIELD_TYPE_NESTED_TYPE, 0, 0, eventTypeName));
+
+      List<FieldDescription> eventFields = java.util.Arrays.asList(
+            new FieldDescription("info", FIELD_TYPE_NESTED_TYPE, 0, 0, SERVICE_EVENT_INFO_TYPE_NAME),
+            new FieldDescription("request", FIELD_TYPE_NESTED_TYPE + BOUNDED_SEQUENCE_OFFSET, 1, 0, requestTypeName),
+            new FieldDescription("response", FIELD_TYPE_NESTED_TYPE + BOUNDED_SEQUENCE_OFFSET, 1, 0, responseTypeName));
+
+      Map<String, List<FieldDescription>> synthetic = new HashMap<>();
+      synthetic.put(requestTypeName, describe(requestContext));
+      synthetic.put(responseTypeName, describe(responseContext));
+      synthetic.put(eventTypeName, eventFields);
+      synthetic.put(SERVICE_EVENT_INFO_TYPE_NAME, SERVICE_EVENT_INFO_FIELDS);
+
+      return hashableJson(serviceRosTypeName, serviceFields, synthetic);
+   }
+
+   /**
     * @return the canonical JSON that is hashed for {@code context}
     */
    public String hashableJson(InterfaceContext context)
    {
-      return hashableJson(context.getRosTypeName(), describe(context));
+      return hashableJson(context.getRosTypeName(), describe(context), Collections.emptyMap());
    }
 
    /**
@@ -164,10 +218,10 @@ public final class TypeDescriptionHasher
     */
    public String hashableJson(String typeName)
    {
-      return hashableJson(typeName, fieldsOf(typeName, null));
+      return hashableJson(typeName, fieldsOf(typeName, null, Collections.emptyMap()), Collections.emptyMap());
    }
 
-   private String hashableJson(String typeName, List<FieldDescription> topLevelFields)
+   private String hashableJson(String typeName, List<FieldDescription> topLevelFields, Map<String, List<FieldDescription>> overrides)
    {
       TreeSet<String> referencedTypes = new TreeSet<>(); // String natural order == Python sorted() for ASCII names
       Deque<String[]> queue = new ArrayDeque<>(); // {type name, referencing type name}
@@ -182,7 +236,7 @@ public final class TypeDescriptionHasher
          String[] next = queue.pop();
          if (referencedTypes.add(next[0]))
          {
-            for (FieldDescription field : fieldsOf(next[0], next[1]))
+            for (FieldDescription field : fieldsOf(next[0], next[1], overrides))
             {
                if (!field.getNestedTypeName().isEmpty())
                   queue.add(new String[] {field.getNestedTypeName(), next[0]});
@@ -200,15 +254,20 @@ public final class TypeDescriptionHasher
          if (!first)
             json.append(", ");
          first = false;
-         appendIndividualTypeDescription(json, referencedType, fieldsOf(referencedType, typeName));
+         appendIndividualTypeDescription(json, referencedType, fieldsOf(referencedType, typeName, overrides));
       }
       json.append("]}");
       return json.toString();
    }
 
-   private List<FieldDescription> fieldsOf(String typeName, String referencedBy)
+   private List<FieldDescription> fieldsOf(String typeName, String referencedBy, Map<String, List<FieldDescription>> overrides)
    {
-      List<FieldDescription> fields = cache.get(typeName);
+      List<FieldDescription> fields = overrides.get(typeName);
+      if (fields != null)
+      {
+         return fields;
+      }
+      fields = cache.get(typeName);
       if (fields == null)
       {
          InterfaceContext context = resolver.apply(typeName);
@@ -254,9 +313,7 @@ public final class TypeDescriptionHasher
       String nestedTypeName = "";
       if (!builtin)
       {
-         int slash = type.lastIndexOf('/');
-         String typePackage = slash >= 0 ? type.substring(0, slash) : context.getPackageName();
-         nestedTypeName = typePackage + "/msg/" + type.substring(slash + 1);
+         nestedTypeName = context.resolveNestedRosTypeName(type);
       }
 
       long stringCapacity = bounded ? field.getStringLength() : 0;

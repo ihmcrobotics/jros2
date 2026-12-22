@@ -21,6 +21,7 @@
 -keepclassmembers class * implements us.ihmc.jros2.ROS2Message {
     public static final java.lang.String name;
     public static final java.lang.String typeHash;
+    public static final java.lang.String serviceTypeHash;
     public <init>();
     public std_msgs.Header *();
 }

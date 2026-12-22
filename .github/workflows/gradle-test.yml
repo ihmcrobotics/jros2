@@ -17,7 +17,7 @@ on:
 env:
   # Native ABI (fastddsjava.abiVersion()) that the committed Android, musl and riscv64 natives must implement. They must
   # also be built with DDS-Security. Checked by NativeLibraryLoadTest (Android) and examples/native-check.
-  JROS2_EXPECTED_NATIVE_ABI: '2'
+  JROS2_EXPECTED_NATIVE_ABI: '3'
 
 jobs:
   # Pull requests run the fast representative matrix (Humble + Jazzy + allocation + Android lint/AAR/R8 + musl + desktop +

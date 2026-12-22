@@ -319,4 +319,45 @@ public class ROS2GraphTest
          }
       }
    }
+
+   @Test
+   @Timeout(60)
+   public void testServiceActionAndParameterEndpointsAreAnnounced() throws InterruptedException
+   {
+      System.setProperty(COMPATIBILITY_PROPERTY, "IRON_PLUS");
+      try (ROS2Node node = new ROS2Node("full_graph_node", ROS2NodeOptions.defaults().namespace("/g")))
+      {
+         ROS2Graph graph = node.getParticipant().getGraph();
+         ParticipantEntitiesInfo empty = ParticipantEntitiesInfo.fromBytes(graph.getLastSamples().get(0), 16);
+         assertEquals(0, empty.getNodeEntitiesInfoSeq().get(0).getReaderGids().size());
+         assertEquals(0, empty.getNodeEntitiesInfoSeq().get(0).getWriterGids().size());
+
+         // Service: +1 reader (rq) +1 writer (rr)
+         ROS2Service<example_interfaces.AddTwoInts_Request, example_interfaces.AddTwoInts_Response> svc =
+               node.createService("add", example_interfaces.AddTwoInts.TYPE, (r, s) -> {});
+         ParticipantEntitiesInfo withSvc = ParticipantEntitiesInfo.fromBytes(graph.getLastSamples().get(0), 16);
+         assertEquals(1, withSvc.getNodeEntitiesInfoSeq().get(0).getReaderGids().size());
+         assertEquals(1, withSvc.getNodeEntitiesInfoSeq().get(0).getWriterGids().size());
+
+         // Action server: 3 services (3 readers + 3 writers) + 2 publishers (feedback + status) = +3 readers, +5 writers
+         ROS2ActionServer<example_interfaces.Fibonacci_Goal, example_interfaces.Fibonacci_Result, example_interfaces.Fibonacci_Feedback> act =
+               node.createActionServer("fib", example_interfaces.Fibonacci.TYPE, h -> {});
+         ParticipantEntitiesInfo withAct = ParticipantEntitiesInfo.fromBytes(graph.getLastSamples().get(0), 16);
+         assertEquals(4, withAct.getNodeEntitiesInfoSeq().get(0).getReaderGids().size());
+         assertEquals(6, withAct.getNodeEntitiesInfoSeq().get(0).getWriterGids().size());
+
+         // Parameters: 6 services (6 readers + 6 writers) + 1 /parameter_events publisher = +6 readers, +7 writers
+         node.declareParameter("rate", 10);
+         ParticipantEntitiesInfo withParams = ParticipantEntitiesInfo.fromBytes(graph.getLastSamples().get(0), 16);
+         assertEquals(10, withParams.getNodeEntitiesInfoSeq().get(0).getReaderGids().size());
+         assertEquals(13, withParams.getNodeEntitiesInfoSeq().get(0).getWriterGids().size());
+
+         // Destroying service & action removes their endpoints from the graph
+         assertTrue(node.destroyActionServer(act));
+         assertTrue(node.destroyService(svc));
+         ParticipantEntitiesInfo afterDestroy = ParticipantEntitiesInfo.fromBytes(graph.getLastSamples().get(0), 16);
+         assertEquals(6, afterDestroy.getNodeEntitiesInfoSeq().get(0).getReaderGids().size());
+         assertEquals(7, afterDestroy.getNodeEntitiesInfoSeq().get(0).getWriterGids().size());
+      }
+   }
 }

@@ -333,8 +333,10 @@ public class SROS2Test
       PropertyPolicyType policy = configuration.profile.getRtps().getPropertiesPolicy();
       assertNotNull(policy);
       List<PropertyType> properties = ((PropertyPolicyType.Properties) policy.getPropertiesOrBinaryProperties().get(0)).getProperty();
-      assertEquals(9, properties.size());
+      assertEquals(10, properties.size());
       assertEquals("dds.sec.auth.plugin", properties.get(0).getName());
+      assertEquals("fastdds.type_propagation", properties.get(9).getName());
+      assertEquals("disabled", properties.get(9).getValue());
 
       ProfilesXML profilesXML = new ProfilesXML();
       profilesXML.addParticipantProfile(configuration.profile);

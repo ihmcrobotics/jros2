@@ -165,7 +165,7 @@ public class TypeDescriptionHasherTest
       Map<String, String> bundledDefinitions = jros2InterfaceGenerator.loadBundledDefinitions();
       TypeDescriptionHasher bundledHasher = new TypeDescriptionHasher(resolver(true));
 
-      assertEquals(179, bundledDefinitions.size(), "bundled definitions resource");
+      assertEquals(183, bundledDefinitions.size(), "bundled definitions resource");
       int matchedJazzy = 0;
       for (String typeName : bundledDefinitions.keySet())
       {
@@ -193,7 +193,25 @@ public class TypeDescriptionHasherTest
          assertNotNull(expected, "no reference hash for " + typeName);
          assertEquals(expected, classHash, typeName);
       }
-      assertEquals(173, matchedJazzy, "all bundled types except Range and jros2_example_interfaces equal Jazzy");
+      assertEquals(177, matchedJazzy, "all bundled types except Range and jros2_example_interfaces equal Jazzy");
+   }
+
+   @Test
+   public void testBundledServiceAndActionHashesMatchJazzy()
+   {
+      // Official ROS 2 Jazzy RIHS01 hashes for services and actions
+      assertEquals("RIHS01_e118de6bf5eeb66a2491b5bda11202e7b68f198d6f67922cf30364858239c81a", example_interfaces.AddTwoInts.typeHash);
+      assertEquals("RIHS01_000c5fd92d6b2e1a05949348f584d6d652adea1e92d691792011ac2273508302", example_interfaces.AddTwoInts_Request.typeHash);
+      assertEquals(example_interfaces.AddTwoInts.typeHash, example_interfaces.AddTwoInts_Request.serviceTypeHash);
+      assertEquals("RIHS01_5888399dedec5ccc85ea6451949fd2c9f97bfdf963f9a588821639fcd31b5d19", std_srvs.Empty.typeHash);
+      assertEquals("RIHS01_458eaf200a3f63d9cc53d19436edebc0c140ef4c93ca75d5bd4ce19fd7759e35", std_srvs.Empty_Request.typeHash);
+      assertEquals("RIHS01_0a2858b3f60df644a61d0fa44cfc923a3d3628e0ad9c8ad8534b1a2c92a413dc", std_srvs.Empty_Response.typeHash);
+      assertEquals("RIHS01_573d8b0a534451d7bc2ac8c5ffde8ac14b8593b7001175d0cd6516dcbeb8689a", action_msgs.CancelGoal.typeHash);
+      assertEquals("RIHS01_56eed9a67e169f9cb6c1f987bc88f868c14a8fc9f743a263bc734c154015d7e0", rcl_interfaces.SetParameters.typeHash);
+      assertEquals("RIHS01_d1a57fb2a4afe8c21e34fb10db206f16ce6729b28531141472df92277c55b557", example_interfaces.Fibonacci_SendGoal_Request.serviceTypeHash);
+      assertEquals("RIHS01_1b0de0d5d29dc955d92f546706568428632771db13ec84c15ec1c1a59f424a57", example_interfaces.Fibonacci_GetResult_Request.serviceTypeHash);
+      assertEquals(example_interfaces.AddTwoInts.typeHash, ROS2Message.getServiceTypeHashFromMessageClass(example_interfaces.AddTwoInts_Request.class));
+      assertNull(ROS2Message.getServiceTypeHashFromMessageClass(std_msgs.String_.class));
    }
 
    @Test
@@ -278,6 +296,6 @@ public class TypeDescriptionHasherTest
       {
          assertEquals(entry.getValue(), hasher.hash(entry.getKey()), entry.getKey());
       }
-      assertEquals(190, jazzy.size());
+      assertEquals(194, jazzy.size());
    }
 }
