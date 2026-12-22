@@ -49,7 +49,7 @@ cd android
 ./gradlew assembleRelease verifyAar lintRelease
 bash src/androidTest/sros2/make-test-keystore.sh /tmp/sros2-keystore
 ./gradlew connectedDebugAndroidTest -Pjros2.sros2Keystore=/tmp/sros2-keystore \
-   -Pandroid.testInstrumentationRunnerArguments.expectedAbiVersion=2 \
+   -Pandroid.testInstrumentationRunnerArguments.expectedAbiVersion=3 \
    -Pandroid.testInstrumentationRunnerArguments.expectSecurity=true
 cd ..
 ```
@@ -79,8 +79,6 @@ Optionally regenerate with the published plugin and check that nothing changes (
 ```
 ./gradlew jros2GenerateDefaultInterfaces
 ```
-Do not use `jros2GenerateDefaultInterfaces` while the root build still applies plugin 1.5.1: that plugin drops the type
-hashes and the CDR fixes of the bundled classes.
 
 Publish the base library
 ```

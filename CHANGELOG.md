@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.6.0)
+## 1.6.0
 
 Read [Migration from 1.5.x](README.md#migration-from-15x) before upgrading: several defaults changed to match ROS 2.
 
@@ -64,6 +64,19 @@ Read [Migration from 1.5.x](README.md#migration-from-15x) before upgrading: seve
   `FASTDDS_INRAPROCESS_DELIVERY` of 1.5.x is still read when the correct one is not set.
 
 ### Added
+- ROS 2 services (`ROS2Service`, `ROS2Client`, `ROS2ServiceType`, `ROS2ServiceCallback`, `SampleIdentity`,
+  `SampleInfo.getSampleIdentity()` / `getRelatedSampleIdentity()`), wire-compatible with `rclcpp` and `rclpy`
+  (including Kilted+ `sertypehash` RIHS01 `serviceTypeHash` and graph registration).
+- ROS 2 parameters (`ROS2Parameter`, `ROS2ParameterType`, `ROS2ParameterDescriptor`, `ROS2ParameterCallback`,
+  `ROS2SetParametersResult`, `ROS2Node.declareParameter` / `getParameter` / `getParameters` / `setParameter` /
+  `setParameters` / `undeclareParameter`), with lazy `rcl_interfaces` services and `/parameter_events` publication.
+- ROS 2 actions (`ROS2ActionServer`, `ROS2ActionClient`, `ROS2ActionType`, `ROS2GoalStatus`, `ROS2GoalResponse`,
+  `ROS2CancelResponse`, `ROS2ActionResult`, `ROS2ClientGoalHandle`, `ROS2ServerGoalHandle`, `ROS2FeedbackCallback`,
+  `ROS2ActionServerCallbacks`), plus `ROS2QoSProfile.ACTION_STATUS_DEFAULT`.
+- `.srv` and `.action` parsing and code generation (with zero-reflection `TYPE` constants and RIHS01 `serviceTypeHash`),
+  and bundled `unique_identifier_msgs`, `action_msgs`, and `std_srvs` interfaces.
+- Native ABI v3 across all 13 desktop and Android platforms: zero-copy `writeWithRelatedSampleIdentity`,
+  `SampleIdentity` / `RelatedSampleIdentity` reading, and participant/endpoint GUID accessors.
 - Nodes appear in the ROS 2 graph: each participant publishes `ros_discovery_info`, so `ros2 node list`,
   `ros2 node info` and `ros2 topic info -v` show jros2 nodes and their endpoints. Humble (24-byte GID) and Iron+ (16-byte
   GID) formats are selected with `JROS2_GRAPH_COMPATIBILITY` / `jros2.graph.compatibility` (`AUTO`, `IRON_PLUS`, `HUMBLE`,
@@ -158,7 +171,7 @@ Read [Migration from 1.5.x](README.md#migration-from-15x) before upgrading: seve
 - One topic name can have only one message type per participant; a second type throws `IllegalArgumentException`.
 - Linux native libraries are named by SONAME (`libfastcdr.so.2`, `libfastdds.so.3.6`), and every platform directory has a
   `natives.list` load-order manifest.
-- The macOS and Windows native libraries are rebuilt with jros2's Fast-DDS patches and native ABI v2, without DDS-Security.
+- The macOS and Windows native libraries are rebuilt with jros2's Fast-DDS patches and native ABI v3, without DDS-Security.
   macOS 12 is now the minimum (it was 14).
 - The Linux, musl and Android native libraries are rebuilt from pinned sources: Fast-DDS 3.6.2 with DDS-Security and a
   private static OpenSSL 3.5.9, Fast-CDR 2.3.5, Release builds, glibc 2.31 baseline, Android NDK r30. Some are larger
@@ -172,7 +185,6 @@ Read [Migration from 1.5.x](README.md#migration-from-15x) before upgrading: seve
   no segment size is set. Custom transports and Android (UDPv4) are unchanged.
 
 ### Deprecated
-- `ROS2Node.createService`, `declareParameter` and `getParameter`. They throw `UnsupportedOperationException`.
 - The protected field `ROS2Publisher.closeLock`, which is no longer used.
 
 ### Known limitations

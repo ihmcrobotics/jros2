@@ -20,7 +20,7 @@ plugins {
    id("java-gradle-plugin")
    id("us.ihmc.ihmc-build")
 
-   id("us.ihmc.jros2.generator") version "1.5.1"
+   id("us.ihmc.jros2.generator") version "1.6.0"
 }
 
 ihmc {
@@ -208,8 +208,7 @@ val jros2DefaultInterfacePackagePaths = listOf(
 
 // Generates with the published generator plugin (see the plugins block for its version)
 tasks.register<jros2GenTask>("jros2GenerateDefaultInterfaces") {
-    description = "Generate ROS 2 default interfaces source files with the published generator plugin. Until a plugin newer than 1.5.1 is " +
-                  "published this drops the type hashes and CDR fixes of the bundled classes; use jros2GenerateDefaultInterfacesLocal instead"
+    description = "Generate ROS 2 default interfaces source files with the published generator plugin"
     group = Char.MIN_VALUE + "jros2" // Hack to prevent Gradle from capitalizing jros2
     packagePaths = jros2DefaultInterfacePackagePaths
     outputDir = sourceSets["main"].java.srcDirs.find { it.name == "java-interfaces" }.toString()

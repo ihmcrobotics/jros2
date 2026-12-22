@@ -39,8 +39,8 @@ Requires Java 17 or newer. Works on NVIDIA Jetson and on Raspberry Pi 2 or newer
 - UTF-8 strings and wide strings, byte-compatible with rclcpp and rclpy
 - SROS2 / DDS-Security (Linux, Linux musl and Android)
 - ROS 2 discovery settings: `ROS_DOMAIN_ID`, `ROS_LOCALHOST_ONLY`, `ROS_AUTOMATIC_DISCOVERY_RANGE`, `ROS_STATIC_PEERS`
-- Supports custom message types
-- Generate Java classes from ROS 2 .msg files
+- Supports custom message, service, and action types
+- Generate Java classes from ROS 2 `.msg`, `.srv`, and `.action` files
 - Shared DDS participants (`ROS2Context`), callback executors and scheduling settings for the Fast-DDS threads
 - Large messages (camera images) through shared memory without Fast-DDS's repair delay (see
   [Large messages and shared memory](#large-messages-and-shared-memory))
@@ -49,15 +49,14 @@ Requires Java 17 or newer. Works on NVIDIA Jetson and on Raspberry Pi 2 or newer
 - Fully thread-safe
 - Async and allocation-free API: publishing, receiving and statistics allocate nothing on the Java heap in steady state
   (see [Allocation-free hot paths](#allocation-free-hot-paths))
-- (soon) ROS 2 services
-- (soon) ROS 2 actions
-- (soon) ROS 2 parameters
+- ROS 2 services (`ROS2Service`, `ROS2Client`)
+- ROS 2 actions (`ROS2ActionServer`, `ROS2ActionClient`)
+- ROS 2 parameters (`declareParameter`, `getParameter`, `setParameters`, `rcl_interfaces` services, `/parameter_events`)
 
 ## Usage
 Read in-depth documentation on the [Wiki](https://github.com/ihmcrobotics/jros2/wiki)!
 
-The `develop` branch documents the upcoming 1.6.0 release. See [CHANGELOG.md](CHANGELOG.md) for what changed since
-1.5.1, and [Migration from 1.5.x](#migration-from-15x) before upgrading.
+See [CHANGELOG.md](CHANGELOG.md) for what changed in 1.6.0, and [Migration from 1.5.x](#migration-from-15x) before upgrading.
 
 ### Gradle
 
@@ -76,7 +75,7 @@ dependencyResolutionManagement {
 Add the dependency in `build.gradle.kts`:
 ```kotlin
 dependencies {
-  implementation("us.ihmc:jros2:1.5.1")
+  implementation("us.ihmc:jros2:1.6.0")
 }
 ```
 
@@ -98,7 +97,7 @@ Add the dependency:
   <dependency>
     <groupId>us.ihmc</groupId>
     <artifactId>jros2</artifactId>
-    <version>1.5.1</version>
+    <version>1.6.0</version>
   </dependency>
 </dependencies>
 ```
@@ -124,7 +123,7 @@ dependencyResolutionManagement {
 Add the dependency in your app's `build.gradle.kts`:
 ```kotlin
 dependencies {
-    implementation("us.ihmc:jros2-android:1.5.1")
+    implementation("us.ihmc:jros2-android:1.6.0")
 }
 ```
 
@@ -205,6 +204,7 @@ match their rmw counterparts:
 | `BEST_EFFORT` | KEEP_LAST 10 | BEST_EFFORT | VOLATILE |
 | `SENSOR_DATA` | KEEP_LAST 5 | BEST_EFFORT | VOLATILE |
 | `PARAMETERS`, `PARAMETER_EVENTS` | KEEP_LAST 1000 | RELIABLE | VOLATILE |
+| `ACTION_STATUS_DEFAULT` | KEEP_LAST 1 | RELIABLE | TRANSIENT_LOCAL |
 | `ROSOUT` | KEEP_LAST 1000 | RELIABLE | TRANSIENT_LOCAL, lifespan 10 s |
 | `CLOCK` | KEEP_LAST 1 | BEST_EFFORT | VOLATILE |
 | `SYSTEM_DEFAULT` | Fast-DDS defaults | Fast-DDS defaults | Fast-DDS defaults |
@@ -556,9 +556,9 @@ exact context; see [Allocation-free hot paths](#allocation-free-hot-paths)).
 
 ### Generating message classes
 
-The Gradle plugin `us.ihmc.jros2.generator` generates Java classes from the `.msg` files of ROS 2 packages with a
+The Gradle plugin `us.ihmc.jros2.generator` generates Java classes from the `.msg`, `.srv`, and `.action` files of ROS 2 packages with a
 `jros2GenTask`. See [examples/custom-message-class](examples/custom-message-class). Generated classes carry the RIHS01
-type hash of the message (`typeHash`). When your messages reference types that jros2 does not bundle, list the packages
+type hash (`typeHash`, and `serviceTypeHash` for services). When your interfaces reference types that jros2 does not bundle, list the packages
 that define them in `dependencyPaths` (for example `/opt/ros/jazzy/share`), so their hashes can be computed. The parser
 follows `rosidl_adapter` and fails generation with a clear message on lines that ROS 2 rejects.
 
@@ -612,9 +612,7 @@ messages without fields, and copy nested message sequences by reference in `set(
   `offer()` returns false. `AsyncROS2Node.close()` first writes the queued messages, for up to 2 s.
 - **Stricter `.msg` parser.** Lines that 1.5.x silently ignored now fail generation: for example constant arrays, bounded
   string constants, default values for nested types, `time`/`duration` fields, duplicate names and out-of-range defaults.
-- **Deprecated.** `ROS2Node.createService`, `declareParameter` and `getParameter` are deprecated and throw
-  `UnsupportedOperationException` (1.5.x threw `RuntimeException("Not yet implemented")`). The protected
-  `ROS2Publisher.closeLock` is deprecated and no longer used.
+- **Deprecated.** The protected `ROS2Publisher.closeLock` is deprecated and no longer used.
 - **One message type per topic and participant.** Using one topic name with two message types in one node (or one
   `ROS2Context`) throws an `IllegalArgumentException`.
 - **Graph traffic.** Every participant now has one more DataWriter for the ROS graph. Because of it, a subscription can see
