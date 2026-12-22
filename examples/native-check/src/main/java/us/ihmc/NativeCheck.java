@@ -101,10 +101,7 @@ public final class NativeCheck
             throw new CheckFailedException("natives were built without DDS-Security");
          }
 
-         ROS2QoSProfile qos = new ROS2QoSProfile();
-         qos.reliability(ROS2QoSProfile.Reliability.RELIABLE);
-         qos.history(ROS2QoSProfile.History.KEEP_LAST);
-         qos.depth(10);
+         ROS2QoSProfile qos = ROS2QoSProfile.DEFAULT;
 
          // 1. std_msgs/String
          ROS2Topic<std_msgs.String_> chatter = new ROS2Topic<>("/jros2_check/chatter", std_msgs.String_.class);

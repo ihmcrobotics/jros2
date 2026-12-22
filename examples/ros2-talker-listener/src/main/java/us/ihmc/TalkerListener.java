@@ -38,25 +38,30 @@ public class TalkerListener
        */
       ROS2Topic<example_interfaces.String_> topic = new ROS2Topic<>("/chatter", example_interfaces.String_.class);
 
-      /*
-       * Set up the subscription
-       */
-      ROS2Node subscriptionNode = new ROS2Node("minimal_subscriber", 0); // Make sure to .close() the ROS2Node when done using it!
-      Runtime.getRuntime().addShutdownHook(new Thread(subscriptionNode::close, "SubscriptionShutdown"));
+      // Uses ROS_DOMAIN_ID if set (default 0). Make sure to .close() nodes when done.
+      ROS2Node subscriptionNode = new ROS2Node("minimal_subscriber");
+      ROS2Node publisherNode = new ROS2Node("minimal_publisher");
+
+      Runtime.getRuntime().addShutdownHook(new Thread(() ->
+      {
+         publisherNode.close();
+         subscriptionNode.close();
+      }, "TalkerListenerShutdown"));
+
+      // Reuse one message instance on the receive path to stay allocation-free.
+      example_interfaces.String_ received = new example_interfaces.String_();
       subscriptionNode.createSubscription(topic, reader ->
       {
-         // Subscription callback
-         System.out.printf("I heard: '%s'%n", reader.read().getData());
+         if (reader.read(received))
+         {
+            System.out.printf("I heard: '%s'%n", received.getData());
+         }
       });
 
-      /*
-       * Set up the publisher
-       */
-      ROS2Node publisherNode = new ROS2Node("minimal_publisher", 0); // Make sure to .close() the ROS2Node when done using it!
-      Runtime.getRuntime().addShutdownHook(new Thread(publisherNode::close, "PublisherShutdown"));
       ROS2Publisher<example_interfaces.String_> publisher = publisherNode.createPublisher(topic);
       Thread publishThread = new Thread(new Runnable()
       {
+         private final example_interfaces.String_ message = new example_interfaces.String_();
          private int count;
 
          @Override
@@ -64,7 +69,7 @@ public class TalkerListener
          {
             while (!publisherNode.isClosed())
             {
-               example_interfaces.String_ message = new example_interfaces.String_();
+               message.getData().setLength(0);
                message.getData().append("Hello world: ").append(count++);
                System.out.printf("Publishing: '%s'%n", message.getData());
 

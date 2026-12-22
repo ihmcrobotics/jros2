@@ -687,5 +687,5 @@ data: 'Hello world: 2'
 [...]
 ```
 
-More examples are in [examples](examples): shared memory transport, an OpenCV webcam publisher, custom message classes,
-and a native library check.
+More examples are in [examples](examples): services, parameters, actions, shared `ROS2Context` and `AsyncROS2Node`,
+shared memory transport, custom `.msg`/`.srv`/`.action` generation, an OpenCV webcam publisher, and a native library check.

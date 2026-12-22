@@ -94,6 +94,7 @@ public class MyPoint3DList implements ROS2Message<MyPoint3DList>
       builder.append(s_);
       builder.append("point_list_=");
       builder.append(point_list_);
+
       builder.append('}');
       return builder.toString();
    }

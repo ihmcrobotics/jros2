@@ -12,7 +12,12 @@ version = "1.0.0"
 repositories {
    mavenLocal()
    mavenCentral()
-   maven { url = uri("https://robotlabfiles.ihmc.us/repository/") }
+   maven {
+      url = uri("https://robotlabfiles.ihmc.us/repository/")
+      content {
+         includeGroupByRegex("us\\.ihmc.*")
+      }
+   }
 }
 
 dependencies {
@@ -28,7 +33,7 @@ tasks.register<jros2GenTask>("generateMessages") {
       projectDir.resolve("my_interfaces").absolutePath
    )
 
-   // Generated files will go in the src/main/java source set
+   // Generated .msg, .srv, and .action classes go into src/main/java
    outputDir = sourceSets["main"].java.srcDirs.find { it.name == "java" }.toString()
 
    typeToClass = mapOf("my_interfaces/MyPoint3D" to "us.ihmc.MyPoint3DMessage")

@@ -1,6 +1,6 @@
 plugins {
-    id("java")
-    id("application")
+   id("java")
+   id("application")
 }
 
 group = "us.ihmc"
@@ -9,13 +9,18 @@ version = "1.0.0"
 repositories {
    mavenLocal()
    mavenCentral()
-   maven { url = uri("https://robotlabfiles.ihmc.us/repository/") }
+   maven {
+      url = uri("https://robotlabfiles.ihmc.us/repository/")
+      content {
+         includeGroup("us.ihmc")
+      }
+   }
 }
 
 dependencies {
-    implementation("us.ihmc:jros2:1.6.0")
+   implementation("us.ihmc:jros2:1.6.0")
 }
 
 application {
-    mainClass.set("us.ihmc.ShmExample")
+   mainClass.set("us.ihmc.ShmExample")
 }

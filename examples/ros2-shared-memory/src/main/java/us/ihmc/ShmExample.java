@@ -15,46 +15,110 @@
  */
 package us.ihmc;
 
-import example_interfaces.Empty;
+import sensor_msgs.Image;
 import us.ihmc.fastddsjava.profiles.TransportDescriptorTypeTools;
-import us.ihmc.fastddsjava.profiles.gen.TransportDescriptorType;
 import us.ihmc.jros2.ROS2Node;
+import us.ihmc.jros2.ROS2NodeOptions;
 import us.ihmc.jros2.ROS2Publisher;
+import us.ihmc.jros2.ROS2QoSProfile;
 import us.ihmc.jros2.ROS2Topic;
 
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.LockSupport;
 
 /**
- * Demo on creating a ROS2Node with only Shared Memory Transport.
+ * Demonstrates shared-memory transport configuration in jros2:
+ * <ol>
+ *    <li>Large messages (1 MB camera images) with {@link ROS2NodeOptions#shmSegmentSize(long)} so fragments fit
+ *        without Fast-DDS's 512 KiB repair delay (jros2 defaults to 4 MiB; here we configure 8 MiB explicitly).</li>
+ *    <li>Restricting a node to Shared Memory transport only via {@link ROS2NodeOptions#transports}.</li>
+ * </ol>
  */
 public class ShmExample
 {
    public static void main(String[] args) throws InterruptedException
    {
-      int domainId = 0;
-      TransportDescriptorType shmTransport = TransportDescriptorTypeTools.createSHMDescriptor();
-      ROS2Node shmNode = new ROS2Node("shm_node", domainId, shmTransport);
-      ROS2Topic<Empty> emptyTopic = new ROS2Topic<>("/empty_test_topic", Empty.class);
-      ROS2Publisher<Empty> publisher = shmNode.createPublisher(emptyTopic);
+      // 1. Large image transfer over shared memory with an explicit 8 MiB segment (default in jros2 is 4 MiB).
+      ROS2Topic<Image> imageTopic = new ROS2Topic<>("/shm_example/image", Image.class, ROS2QoSProfile.SENSOR_DATA);
+      int frameCount = 5;
+      CountDownLatch framesReceived = new CountDownLatch(frameCount);
 
-      Thread publishThread = new Thread(() ->
+      ROS2NodeOptions largeShmOptions = ROS2NodeOptions.defaults().shmSegmentSize(8L << 20);
+      try (ROS2Node publisherNode = new ROS2Node("shm_image_publisher", largeShmOptions);
+           ROS2Node subscriberNode = new ROS2Node("shm_image_subscriber", largeShmOptions))
       {
-         while (!publisher.isClosed())
+         Image receivedImage = new Image();
+         var subscription = subscriberNode.createSubscription(imageTopic, reader ->
          {
-            publisher.publish(new Empty());
+            if (reader.read(receivedImage))
+            {
+               System.out.printf("Received %dx%d %s image (%d bytes) over SHM%n",
+                                 receivedImage.getWidth(),
+                                 receivedImage.getHeight(),
+                                 receivedImage.getEncoding(),
+                                 receivedImage.getData().size());
+               framesReceived.countDown();
+            }
+         });
 
-            LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(1));
+         ROS2Publisher<Image> publisher = publisherNode.createPublisher(imageTopic);
+         // Wait for both sides to match before publishing BEST_EFFORT samples.
+         if (!publisher.waitForSubscription(5000) || !subscription.waitForPublisher(5000))
+         {
+            throw new IllegalStateException("Image publisher and subscription did not match within 5 s");
          }
-      }, "PublishThread");
-      publishThread.start();
 
-      shmNode.createSubscription(emptyTopic, reader -> System.out.println("Received empty message"));
+         Image image = new Image();
+         image.setWidth(640);
+         image.setHeight(512);
+         image.setStep(640 * 3);
+         image.setEncoding("rgb8");
+         byte[] pixels = new byte[640 * 512 * 3];
+         for (int i = 0; i < pixels.length; i++)
+         {
+            pixels[i] = (byte) (i & 0xFF);
+         }
+         image.getData().addAll(pixels);
 
-      LockSupport.parkNanos(TimeUnit.SECONDS.toNanos(5));
+         for (int i = 0; i < frameCount; i++)
+         {
+            publisher.publish(image);
+            Thread.sleep(50);
+         }
 
-      shmNode.close();
+         if (!framesReceived.await(5, TimeUnit.SECONDS))
+         {
+            throw new IllegalStateException("Expected " + frameCount + " SHM images, still waiting on " + framesReceived.getCount());
+         }
+      }
 
-      publishThread.join();
+      // 2. SHM-only participant (no UDPv4 sockets opened; communicates only with processes on the same host).
+      ROS2Topic<example_interfaces.Empty> pingTopic = new ROS2Topic<>("/shm_example/ping", example_interfaces.Empty.class);
+      CountDownLatch pingReceived = new CountDownLatch(1);
+      ROS2NodeOptions shmOnlyOptions = ROS2NodeOptions.defaults().transports(TransportDescriptorTypeTools.createSHMDescriptor());
+
+      try (ROS2Node shmOnlyNode = new ROS2Node("shm_only_node", shmOnlyOptions))
+      {
+         var pingSubscription = shmOnlyNode.createSubscription(pingTopic, reader ->
+         {
+            if (reader.read() != null)
+            {
+               System.out.println("Received message on SHM-only node");
+               pingReceived.countDown();
+            }
+         });
+
+         ROS2Publisher<example_interfaces.Empty> publisher = shmOnlyNode.createPublisher(pingTopic);
+         if (!publisher.waitForSubscription(5000) || !pingSubscription.waitForPublisher(5000))
+         {
+            throw new IllegalStateException("SHM-only publisher and subscription did not match within 5 s");
+         }
+
+         publisher.publish(new example_interfaces.Empty());
+         if (!pingReceived.await(5, TimeUnit.SECONDS))
+         {
+            throw new IllegalStateException("Did not receive SHM-only message within 5 s");
+         }
+      }
    }
 }
